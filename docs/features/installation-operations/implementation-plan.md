@@ -47,11 +47,11 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 4. [x] Establecer requisitos de portabilidad: backend sin estado local obligatorio, almacenamiento desacoplado, coordinación de workers/migraciones, configuración externa y readiness.
 5. [x] Auditar Files de Bee Cuore y documentar el contrato de servicio y la separación propuesta entre dominio, metadatos y adaptador binario.
 6. [ ] Definir e implementar ports/adaptadores concretos y pruebas de contrato cuando se autorice implementación.
-6. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
-7. [ ] Definir requisitos mínimos medidos del host y configuración previa.
-8. [ ] Definir secuencia de servicios y readiness.
-9. [ ] Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
-10. [ ] Definir idempotencia, reintentos y comportamiento ante fallos parciales.
+7. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
+8. [ ] Definir requisitos mínimos medidos del host y configuración previa.
+9. [ ] Definir secuencia de servicios y readiness.
+10. [ ] Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
+11. [ ] Definir idempotencia, reintentos y comportamiento ante fallos parciales.
 
 **Criterio de salida:** instalación limpia reproducible y segura, con ownership claro entre instalador y bootstrap.
 
