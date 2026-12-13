@@ -51,21 +51,27 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 ### Fase 3. Persistencia y backup
 
-1. Inventariar base de datos, archivos, paquetes y secretos necesarios.
-2. Definir captura consistente entre almacenes.
-3. Definir manifiesto, checksums y cifrado.
-4. Definir destino off-site, retención y alertas.
-5. Definir autorización y auditoría de operaciones de backup.
+1. [x] Inventariar base de datos, archivos, paquetes, configuración y secretos necesarios.
+2. [x] Definir la unidad de recuperación y el manifiesto que vincula todos los componentes.
+3. [x] Especificar coordinador, lease y barrera de escritura para obtener un punto consistente.
+4. [x] Definir captura coordinada, checksums, cifrado y estados completed/incomplete.
+5. [x] Especificar verificación, custodia de secretos y recuperación fuera del host.
+6. [x] Definir restauración aislada y validaciones cruzadas entre metadatos y almacenes.
+7. [ ] Elegir herramientas concretas de snapshot/backup para el stack Lite.
+8. [ ] Elegir destino remoto, formato de cifrado, política de claves y retención.
+9. [ ] Definir estrategia full/incremental, frecuencia, alertas y restore drills.
 
-**Criterio de salida:** backup verificable que incluye todos los datos necesarios para reconstruir una instalación.
+**Criterio de salida:** backup verificable de un punto consistente que reconstruye todos los almacenes y secretos necesarios, demostrado mediante restore drill.
 
 ### Fase 4. Restore y recuperación
 
-1. Diseñar restore drill aislado.
-2. Definir restauración coordinada de datos, archivos, paquetes y claves.
-3. Definir runbook de recuperación de producción.
-4. Acordar RPO/RTO por perfil.
-5. Definir invalidación de sesiones/secretos potencialmente comprometidos tras restaurar.
+1. [x] Definir restauración aislada desde un manifiesto de backup completo.
+2. [x] Definir orden de restauración y verificación cruzada de base de datos, archivos y paquetes.
+3. [x] Definir tratamiento de secretos y claves necesarias para descifrar.
+4. [ ] Diseñar y ejecutar restore drill aislado con artefactos reales.
+5. [ ] Definir runbook de recuperación de producción y conservación de evidencia.
+6. [ ] Acordar RPO/RTO por perfil.
+7. [ ] Definir invalidación de sesiones/secretos potencialmente comprometidos tras restaurar.
 
 **Criterio de salida:** prueba de restauración reproducible, sin sobrescribir producción, con integridad funcional demostrada.
 
@@ -125,7 +131,8 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 - [x] Especificar el registro, descriptor, coordinador, exclusión mutua y estrategias de recuperación de migraciones del core.
 - [ ] Elegir la interfaz operativa y cerrar compatibilidad de releases para el ejecutor.
 - [ ] Definir política de continuidad/rotación de claves y recuperación de secretos.
-- [ ] Definir snapshot/ventana consistente para backup coordinado de MongoDB + archivos + paquetes.
+- [x] Especificar snapshot/ventana consistente y barrera de escritura para backup coordinado de MongoDB + archivos + paquetes.
+- [ ] Elegir e implementar el mecanismo de snapshot/backup concreto y verificarlo con restore drill.
 
 ## Riesgos principales
 
