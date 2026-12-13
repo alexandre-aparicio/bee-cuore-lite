@@ -37,22 +37,23 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 - [x] Contrastar con el contrato de eventos del runtime de módulos.
 - [x] Contrastar con la sección de estado compartido de instalación/operación.
 - [x] Registrar una inconsistencia estática entre publicación y suscripción de `messages.realtime`, pendiente de prueba de integración.
-- [ ] Auditar todos los consumidores frontend y módulos que utilicen eventos/streaming.
-- [ ] Revisar pruebas existentes de WebSocket, SSE, eventos y autorización; separar tests encontrados de tests ejecutados.
+- [x] Inventariar las llamadas explícitas al event bus en los plugins de primera parte y clasificar productores/consumidores conocidos.
+- [x] Revisar las pruebas existentes de tickets, WebSocket, SSE y autorización; documentar su cobertura sin ejecutarlas.
+- [x] Revisar los consumidores frontend de los flujos realtime identificados (notificaciones y templates) y confirmar que la bandeja de mensajes actual es una preview sin transporte conectado.
+- [ ] Completar una búsqueda adicional de usos indirectos de APIs realtime en paquetes externos y módulos cargados dinámicamente.
 - [ ] Confirmar el comportamiento de cierre/revocación de sockets mediante pruebas en la referencia.
 
 ## Plan de trabajo
 
 ### Fase 1. Cerrar auditoría de referencia
 
-1. Inventariar todos los topics y productores/consumidores del event bus.
-2. Revisar pruebas unitarias e integración de eventos, WebSocket, SSE y permisos.
-3. Verificar con pruebas la inconsistencia de namespace de `messages.realtime`.
-4. Verificar cierre de conexiones ante logout, revocación, desactivación de usuario y cambio de membership.
-5. Confirmar qué otros flujos realtime existen y si comparten infraestructura.
-6. Documentar hallazgos adicionales sin corregir código de Bee Cuore.
+1. Completar la búsqueda de usos indirectos de APIs realtime en módulos externos y frontend dinámico.
+2. Verificar con pruebas la inconsistencia de namespace de `messages.realtime`.
+3. Verificar cierre de conexiones ante logout, revocación, desactivación de usuario y cambio de membership.
+4. Confirmar si existen consumidores externos para `subscription.updated` y `plugin.entitlement.updated`.
+5. Documentar hallazgos adicionales sin corregir código de Bee Cuore.
 
-**Criterio de salida:** inventario completo de canales, eventos, consumidores, seguridad y limitaciones de la referencia.
+**Criterio de salida:** inventario estático de primera parte y cobertura de pruebas existentes documentados; pendientes las verificaciones dinámicas de namespace, revocación y consumidores externos.
 
 ### Fase 2. Cerrar contratos de Lite
 
