@@ -72,36 +72,48 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 
 ## Estado actual de Lite
 
-Documentación global en `main`:
-- visión general;
-- posicionamiento;
-- comparación entre ediciones;
-- criterios de gobierno y estado.
+La documentación de funcionalidades se mantiene en ramas independientes. La presencia de una especificación no implica que la funcionalidad esté implementada en Lite.
 
-Funcionalidades con documentación en ramas independientes:
-- `feat/tenant-organization-model`: especificación del modelo single-tenant, organización, membership y roles.
-- `feat/identity-and-accounts`: especificación transversal `docs/01-architecture/identity-and-accounts.md` y plan `docs/features/identity-and-accounts/implementation-plan.md`. Cubre cuenta local, bootstrap Owner, autenticación, sesiones, contraseñas, MFA, recuperación, identidades externas y auditoría. En curso; decisiones operativas pendientes y contrato de bootstrap coordinado con Tenant por cerrar. No implica implementación en Lite.
+### Funcionalidades documentadas
 
-La especificación de una funcionalidad no certifica que esté implementada.
+- `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles Lite (Owner, Admin, Member y Guest). Especificación documental; pendiente cerrar dependencias con el bootstrap de identidad. No implica implementación.
+- `feat/identity-and-accounts`: `docs/01-architecture/identity-and-accounts.md` y `docs/features/identity-and-accounts/implementation-plan.md`. Cubre cuenta local, bootstrap Owner mediante `OWNER_USERNAME` y `OWNER_PASSWORD`, autenticación, sesiones, contraseñas, MFA, recuperación, identidades externas y auditoría. Especificación documental; quedan decisiones operativas y coordinación final con Tenant. No implica implementación.
+- `feat/module-engine`: manifiesto v1, runtime/registro universal, capacidades, dependencias, permisos, lifecycle, instalación/actualización, jobs durables, migraciones, recuperación, trust/firma/certificación y entitlements. El documento canónico transversal es `docs/01-architecture/module-ecosystem.md`; las especificaciones de detalle están en `docs/features/module-engine/`. Especificación consolidada; faltan ratificar decisiones v1, schema ejecutable y servicios/pruebas de Lite. No implica implementación.
+- `feat/template-engine`: `docs/features/template-engine/template-engine-architecture.md`. Especificación basada exclusivamente en el motor nuevo de templates de Bee Cuore. Cubre targets public/dashboard, manifests, registro, composición, configuración declarativa de header/sidebar y páginas, componentes compartidos, apariencia, selección, preview y persistencia. Quedan por inventariar las superficies definitivas de Lite y ratificar decisiones v1. No implica implementación.
+- `feat/installation-operations`: `docs/features/installation-operations/installation-operations-architecture.md` y `implementation-plan.md`. Especificación avanzada del ciclo operativo del producto completo. Incluye auditoría de despliegue y almacenamiento, estrategia portable de Compose a cloud, adaptador de almacenamiento de archivos, estado compartido y multi-instancia, sesiones, caché, realtime local, workers/jobs, migraciones globales del core, publicación/actualización de releases y backup coordinado. No implica implementación ni validación operativa.
 
-## Funcionalidades en especificación
+### Estado detallado de instalación y operación
 
-- `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles.
-- `feat/module-engine`: especificación del motor universal. Incluye el plan de implementación, contrato propuesto del manifiesto v1 (`module-manifest-v1.md`) y contrato del runtime/registro universal (`module-runtime-contract.md`): descriptor normalizado, estados, capacidades versionadas, permisos por edición, carga y límites de seguridad. En curso; falta ratificar decisiones pendientes, publicar schema ejecutable y convertir capacidades en servicios probados. No implica implementación en Lite.
-- `feat/identity-and-accounts`: identidad, cuentas y autenticación, con especificación y plan existentes. No debe volver a documentarse como una feature nueva; las tareas siguientes deben limitarse a cerrar decisiones pendientes y dependencias con Tenant.
-- `feat/installation-operations`: auditoría y especificación del ciclo operativo del producto completo (instalación, actualización del core, backup/restore, recuperación, healthchecks y diagnóstico). Excluye bootstrap de identidad y lifecycle de módulos para evitar duplicaciones. Ya documenta almacenamiento/secretos, contrato global de migraciones del core (registro, checksums, lease, checkpoints, preflight y recuperación), manifiesto de release, publicación inmutable, actualización controlada y matriz de fallos. En curso; quedan por decidir perfil de despliegue, herramienta de mantenimiento, registro/firma de artefactos, backup coordinado, RPO/RTO y política de distribución. No implica implementación en Lite.
-- `feat/template-engine`: auditoría de la rama `agente-dos` de Bee Cuore y especificación basada exclusivamente en su motor nuevo de templates (`docs/features/template-engine/template-engine-architecture.md`). Documenta targets public/dashboard, manifiestos y registro, composición nativa Aura/Aura Unstyled/Obsidian, configuración declarativa de header/sidebar y páginas, componentes compartidos, apariencia, selección, preview, persistencia y límites entre presentación y dominio. En curso; falta inventariar las superficies/páginas definitivas de Lite y ratificar las decisiones v1. No implica implementación en Lite.
+En `feat/installation-operations` ya están documentados los siguientes contratos y auditorías:
+
+- Instalación inicial y propuesta de perfil Compose single-host, sin fijar requisitos mínimos de hardware ni cerrar el perfil soportado.
+- Evolución de despliegue hacia AWS/Azure: portabilidad, backend sin estado local obligatorio, almacenamiento desacoplado, coordinación multi-instancia y servicios gestionados. No se ha elegido proveedor ni orquestador.
+- Files: auditoría del servicio de referencia y propuesta de separación entre servicio de dominio, repositorio de metadatos y adaptador binario. Faltan ports/adaptadores concretos y pruebas de contrato.
+- Estado compartido: sesiones persistidas, caché no autoritativa, realtime/event bus local y workers con jobs persistidos/leases. Se han documentado los requisitos de multi-instancia; falta estudiar el contrato completo de comunicaciones y tiempo real.
+- Migraciones globales del core: descriptor, registro persistente, checksums, lease, preflight, checkpoints, compatibilidad y estrategias de recuperación. Falta elegir e implementar la interfaz/herramienta operativa.
+- Releases: manifiesto inmutable, procedencia, integridad, pipeline de publicación, promoción y actualización controlada. Faltan decisiones de política y su implementación.
+- Backup coordinado: unidad de recuperación de base de datos, archivos, paquetes, configuración y secretos; barrera de escritura, manifiesto, checksums y verificación. La copia fría coordinada es un candidato provisional, no una decisión cerrada. Faltan herramienta concreta, destino, política, RPO/RTO y restore drill real.
+- Diagnóstico y cierre: healthchecks, observabilidad y procedimientos están especificados parcialmente; faltan implementación y pruebas operativas.
+
+La auditoría de referencia se realizó sobre Bee Cuore, rama `agente-dos`. Los archivos y SHA inspeccionados están registrados en los documentos de cada feature. No se ejecutaron scripts, builds, backups, restores, pruebas ni CI durante estas auditorías.
 
 ## Siguientes bloques de trabajo
 
 No se volverán a crear documentos para materias ya cubiertas. Antes de abrir una feature nueva se comprobará su cobertura en las especificaciones existentes.
 
-- Identidad, cuentas y autenticación: ya documentada en `feat/identity-and-accounts`; pendiente cerrar las decisiones operativas y coordinar el bootstrap con Tenant.
-- Motor de módulos: el documento canónico ya incluye manifiesto, lifecycle, instalación/actualización de módulos, jobs durables, migraciones, recuperación, entitlements y trust/firma/certificación a nivel de contrato.
-- Motor de templates: documentado en `feat/template-engine` usando exclusivamente el motor nuevo de Bee Cuore.
-- **Bloque en curso:** `feat/installation-operations` ya contiene auditoría de despliegue y almacenamiento de Bee Cuore `agente-dos`, contrato de migraciones globales del core y flujo de publicación/actualización de releases. No volver a documentar estos contratos desde cero. Continuar con el diseño del backup coordinado de base de datos/archivos/paquetes/claves, restore drill, RPO/RTO y cierre de decisiones operativas.
-- Marketplace comercial, distribución y licenciamiento: solo abrir una especificación propia si la auditoría detecta requisitos de producto que no estén ya cubiertos por el contrato de módulos; no duplicar entitlements ni firma.
-- APIs, SDK y compatibilidad: pendiente de definir tras cerrar los contratos de identidad, módulos y operación.
+1. **Comunicaciones y tiempo real:** bloque siguiente de auditoría. Estudiar HTTP/API, SSE/WebSocket si existen, autenticación del stream, tickets, eventos de dominio, reconexión, recuperación, distribución entre instancias y contratos de consumo del frontend/módulos. Contrastar con la sección de estado compartido de `feat/installation-operations` y con el runtime de módulos. Ampliar la documentación existente si el alcance pertenece a instalación/operación; crear feature independiente solo si la auditoría demuestra que tiene ciclo de vida y responsabilidades propias.
+2. **Contratos de API y SDK:** pendiente. Definir después de revisar los contratos HTTP, capacidades y servicios de módulos, evitando duplicar el manifiesto/runtime.
+3. **Inventario funcional de Lite:** pendiente. Delimitar las superficies y funcionalidades incluidas en Lite, sus dependencias y exclusiones frente a Bee Cuore.
+4. **Revisión de coherencia arquitectónica:** pendiente. Contrastar identidad, Tenant, módulos, templates, almacenamiento, comunicaciones e instalación para detectar responsabilidades duplicadas o contratos incompatibles.
+
+### Límites de alcance y no duplicación
+
+- Identidad, cuentas y autenticación no se volverán a especificar como una feature nueva; solo se cerrarán decisiones y dependencias pendientes.
+- El motor de módulos ya cubre manifiesto, lifecycle, instalación/actualización, jobs durables, migraciones de módulos, recuperación, entitlements y trust/firma/certificación.
+- El motor de templates se documenta usando exclusivamente el motor nuevo de Bee Cuore.
+- Instalación y operación no redefinirá bootstrap de Owner, Tenant ni lifecycle de módulos.
+- La sección de estado compartido ya existe en instalación y operación. El trabajo de comunicaciones deberá completarla sin repetir sesiones, caché o jobs.
+- Marketplace, distribución y licenciamiento solo tendrán especificación propia si aparecen requisitos de producto no cubiertos por el contrato de módulos.
 
 El orden puede ajustarse tras la auditoría técnica y el análisis de dependencias.
 
