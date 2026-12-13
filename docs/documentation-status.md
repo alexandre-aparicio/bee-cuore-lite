@@ -68,7 +68,7 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 
 ## Arquitectura transversal de módulos
 
-- `docs/01-architecture/module-ecosystem.md`: especificación inicial del ecosistema compartido Lite/Cuore, límites y propiedad de datos de módulos, dependencias, extensiones padre/hijo, manifiesto, compatibilidad, confianza/firma, estados separados y ciclo de vida durable de instalación/actualización/desinstalación. Basada en ramas recientes de Bee Cuore. **Estado:** base documental; decisiones Lite y alcance de primera versión pendientes de ratificación. No implica implementación.
+- `docs/01-architecture/module-ecosystem.md`: **documento canónico del sistema universal de módulos**. Consolida la auditoría de las ramas recientes de Bee Cuore, separa diseño/código/pruebas/aceptación, unifica conceptualmente módulos nativos y paquetes, define manifiesto, capacidades, dependencias, extensiones, confianza/firma/certificación, entitlements, frontend/backend, ciclo de vida durable, migraciones, recuperación, seguridad y criterios de aceptación. Incluye hashes de los archivos de código contrastados. **Estado:** especificación consolidada para Lite; decisiones de v1 e implementación pendientes. No implica que el motor esté implementado ni que las pruebas de Bee Cuore se hayan ejecutado en esta revisión.
 
 ## Estado actual de Lite
 
