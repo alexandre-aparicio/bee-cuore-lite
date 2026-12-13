@@ -36,7 +36,7 @@ El runtime de módulos es la autoridad para las capacidades y permisos. Esta fea
 - [x] Inspeccionar baseline tecnológico del servidor y el cliente HTTP Angular de Documents.
 - [x] Documentar divergencias observadas de schemas, errores, paginación, idempotencia y token handling.
 - [ ] Completar el inventario de todas las rutas y handlers de plugins de primera parte y sus schemas.
-- [ ] Inspeccionar patrones de cliente HTTP/frontend y generación de tipos.
+- [x] Inspeccionar el cliente HTTP de Documents como muestra; falta ampliar el inventario a los demás clientes frontend y generación de tipos.
 - [ ] Revisar flujos de credenciales de dispositivo e integraciones externas sin redefinir identidad.
 
 **Criterio de salida:** inventario completo de contratos HTTP, autenticación y servicios host con evidencia de código y pruebas. El inventario inicial y la muestra de tests ya están documentados; falta cobertura exhaustiva.
@@ -59,8 +59,8 @@ El runtime de módulos es la autoridad para las capacidades y permisos. Esta fea
 2. Definir cliente frontend sin exponer tokens brutos.
 3. Definir errores tipados, timeouts, reintentos y cancelación.
 4. Asegurar que el cliente frontend no recibe ni expone refresh tokens y que la sesión queda gestionada por el host.
-4. Definir compatibilidad/deprecación de capacidades.
-5. Crear ejemplos de módulos y fixtures de contrato.
+5. Definir compatibilidad/deprecación de capacidades.
+6. Crear ejemplos de módulos y fixtures de contrato.
 
 **Criterio de salida:** un módulo puede consumir servicios host sin acceso a internals ni acoplamiento a la infraestructura.
 
