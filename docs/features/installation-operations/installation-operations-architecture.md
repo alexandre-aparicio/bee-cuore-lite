@@ -167,6 +167,17 @@ No se establece ahora que Lite deba usar un servicio concreto de AWS o Azure, ni
 
 **Criterio de aceptación arquitectónico:** la aplicación no debe necesitar cambios de dominio para pasar de una instancia a varias; las diferencias deben quedar en adaptadores, configuración, infraestructura y procedimientos operativos. Esto deberá demostrarse con pruebas de despliegue cuando comience la implementación.
 
+Referencias oficiales para evaluar perfiles cloud (no constituyen una selección de proveedor):
+
+- AWS, *Building a Containerized and Scalable Web Application on AWS*: https://docs.aws.amazon.com/solutions/building-a-containerized-and-scalable-web-application-on-aws/
+- AWS, *Amazon ECS documentation*: https://aws.amazon.com/documentation-overview/ecs/
+- Microsoft Azure, *Azure Container Apps overview*: https://learn.microsoft.com/en-us/azure/container-apps/overview
+- Microsoft, *Architecture best practices for Azure Container Apps*: https://learn.microsoft.com/en-us/azure/well-architected/service-guides/azure-container-apps
+- MongoDB, *Atlas multi-cloud database service*: https://www.mongodb.com/docs/atlas/
+
+Estas plataformas muestran que existe una ruta de crecimiento basada en contenedores administrados y servicios de datos/almacenamiento gestionados. Sus capacidades, límites, disponibilidad regional y costes son específicos de cada servicio y deberán compararse antes de adoptar uno.
+
+
 
 
 Referencias oficiales utilizadas para este perfil:
