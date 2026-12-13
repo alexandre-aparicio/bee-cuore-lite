@@ -64,7 +64,7 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 
 ## Estándar tecnológico global
 
-- `docs/00-product/technology-stack.md`: inventario de versiones, imágenes y servicios observados en Bee Cuore `agente-dos`; reglas de compatibilidad backend y Native Federation para módulos; discrepancia detectada con el ADR histórico de federación. Pendiente de auditoría del VPS y de verificar la madurez real de CI; no representa una actualización del código.
+- `docs/00-product/technology-stack.md`: inventario de versiones, imágenes y servicios observados en Bee Cuore `agente-dos`; reglas de compatibilidad backend y Native Federation; proceso de compilación/empaquetado de módulos y riesgos de fuentes duplicadas de versión; discrepancia detectada con el ADR histórico de federación. Pendiente de auditoría del VPS y de verificar la madurez real de CI; no representa una actualización del código.
 
 ## Estado actual de Lite
 
