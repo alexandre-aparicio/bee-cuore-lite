@@ -195,7 +195,7 @@ Todo evento de plataforma o módulo que atraviese límites de proceso deberá te
 | `schemaVersion` | Versión del payload |
 | `occurredAt` | Instante UTC de creación |
 | `producer` | Módulo/capacidad que lo publica |
-| `tenantScope` | Organización/ámbito autorizado, cuando aplique |
+| `tenantId` | Tenant derivado del contexto autenticado del servidor, cuando el evento tenga ámbito organizativo |
 | `correlationId` | Trazabilidad de una petición o flujo |
 | `causationId` | Evento/comando que originó el evento, si aplica |
 | `payload` | Datos mínimos necesarios para el consumidor |
@@ -206,7 +206,7 @@ Reglas:
 - validar el schema en publicación y consumo;
 - limitar tamaño, frecuencia y número de suscripciones;
 - versionar cambios incompatibles;
-- propagar correlación y contexto de seguridad sin convertir el payload en una credencial;
+- propagar correlación y contexto de seguridad sin convertir el payload en una credencial;\n- derivar `tenantId` del contexto validado del host; un módulo no puede asignar el ámbito de otro Tenant ni usar un valor enviado por el cliente como prueba de pertenencia;
 - deduplicar por `eventId` en consumidores que produzcan efectos.
 
 Los contratos `events.publish.v1` y `events.subscribe.v1` del runtime siguen siendo la puerta de entrada para módulos. Este documento no crea una API paralela para ellos.
