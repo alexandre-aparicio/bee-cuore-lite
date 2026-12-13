@@ -455,13 +455,27 @@ No crear varias templates antes de que el shell, el registro y la primera págin
 - Los componentes comunes conservan accesibilidad, IDs y contratos.
 - Tests de componente, integración y E2E cubren selección, preview, persistencia, responsive y permisos.
 
-## 19. Evidencia inspeccionada en Bee Cuore
+## 19. Pruebas y brechas de trazabilidad observadas
+
+En Bee Cuore existen mecanismos automatizados relacionados con templates:
+- `apps/web/e2e/templates.spec.ts`: prepara preferencias y APIs simuladas; comprueba targets public/dashboard, modos, atributos activos, tokens calculados, pantallas del dashboard, navegación sin recarga al cambiar modo y capturas visuales.
+- `apps/web/scripts/check-template-tokens.mjs`: valida el contrato de tokens, tokens no declarados, identidad/target/modos del manifest, bloques por modo, duplicados y cobertura de tokens; puede generar o bloquear por contraste.
+- `apps/web/package.json`: declara `check:template-tokens`, `audit:styles`, `lint:styles`, `test:e2e` y build de producción.
+
+**Brecha importante detectada:** el E2E consultado enumera Aurora/Editorial/Studio y Midnight/Paper/Glass como templates de prueba, mientras que `packages/index.ts` en la misma rama declara Aura/Aura Unstyled/Obsidian y Public Basic/Public Minimal como catálogo seleccionable actual, dejando los anteriores en `LEGACY_TEMPLATE_MANIFESTS`. El E2E puede seguir comprobando compatibilidad visual legacy, pero no demuestra por sí solo la cobertura del catálogo nativo actualmente seleccionable. Lite debe evitar esta deriva: el catálogo de pruebas debe derivarse del registro o comprobar explícitamente tanto catálogo actual como compatibilidad legacy.
+
+La existencia de estos tests y scripts no demuestra que se hayan ejecutado en esta auditoría. Tampoco se verificó CI ni build.
+
+## 20. Evidencia inspeccionada en Bee Cuore
 
 Repositorio: `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
 
 | Archivo | Blob SHA | Evidencia |
 |---|---|---|
 | `apps/web/src/app/templates/template-engine.service.ts` | `debb06b25bab60066c125cf94991297f8a5941cb` | Registro, selección, preview, instalación declarativa, persistencia, sesión, target y sincronización de apariencia. |
+| `apps/web/e2e/templates.spec.ts` | `3889512971ddde1481834a227ecf55d888b21b65` | Cobertura E2E declarada para targets, modos, tokens, pantallas y cambio de apariencia. |
+| `apps/web/scripts/check-template-tokens.mjs` | `0a2700e2863b3e2126721c22a3c684653d38f41b` | Validación estática del contrato semántico y contraste. |
+| `apps/web/package.json` | `c6a1698425d7a17b16c8f5e78e6de063a0047e6f` | Scripts disponibles de checks, auditoría de estilos, E2E y build.
 | `apps/web/src/app/templates/template.types.ts` | `fdadda79ac0df0ad9d99f4457570d65bf8da8f7b ` | Tipos de manifest, target, modo y page metadata. |
 | `apps/web/src/app/templates/packages/index.ts` | `5e178bebdd916d2bea92c46ab8da7241e606e970` | Catálogo seleccionable, legacy, configs por template. |
 | `apps/web/src/app/templates/packages/aura/manifest.ts` | `dad64acd1e29fd6f6c7de162dbf14b009d351ab8` | Manifest Aura y metadatos de páginas. |
