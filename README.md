@@ -24,6 +24,7 @@ Lite comparte con Bee Cuore el enfoque de plataforma extensible y el contrato t�
 - [Lite frente a Bee Cuore](docs/00-product/lite-vs-bee-cuore.md)
 
 ### Gobierno y arquitectura
+- [Estándar tecnológico y versiones](docs/00-product/technology-stack.md)
 - [Estado de documentación](docs/documentation-status.md)
 
 ## Desarrollo por funcionalidades
