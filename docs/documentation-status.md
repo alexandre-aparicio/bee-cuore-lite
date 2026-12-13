@@ -64,7 +64,7 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 
 ## Estándar tecnológico global
 
-- `docs/00-product/technology-stack.md`: baseline tecnológico propuesto para MongoDB, Node.js, Angular y TypeScript, contrastado con Bee Cuore `agente-dos`. Pendiente de validación mediante CI y pruebas; no representa todavía una actualización del código.
+- `docs/00-product/technology-stack.md`: inventario de versiones, imágenes y servicios observados en Bee Cuore `agente-dos`; reglas de compatibilidad backend y Native Federation para módulos; discrepancia detectada con el ADR histórico de federación. Pendiente de auditoría del VPS y de verificar la madurez real de CI; no representa una actualización del código.
 
 ## Estado actual de Lite
 
