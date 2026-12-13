@@ -1,0 +1,302 @@
+# Comunicaciones y tiempo real — arquitectura de Bee Cuore Lite
+
+## Estado y alcance
+
+- **Rama:** `feat/communications-realtime`.
+- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Estado en Lite:** auditoría inicial y propuesta arquitectónica; no implementado ni verificado.
+- **Objetivo:** definir cómo se comunican frontend, backend, módulos y procesos de fondo, y cómo se distribuyen eventos y actualizaciones en tiempo real en una instalación pequeña y en despliegues con varias instancias.
+
+Esta especificación es complementaria, no sustitutiva:
+- El contrato universal de módulos ya define `events.publish.v1` y `events.subscribe.v1`, permisos, namespaces y esquemas de payload.
+- La arquitectura de instalación y operación ya define sesiones persistidas, estado compartido, workers, leases, caché y el requisito de distribución entre instancias.
+- Identidad y cuentas sigue siendo la autoridad de sesiones y autenticación.
+
+Este documento concreta el plano de comunicaciones y entrega de eventos. No vuelve a definir identidad, permisos de negocio, lifecycle de módulos ni jobs durables.
+
+## 1. Principios
+
+1. **La API HTTP es el contrato funcional principal.** El tiempo real comunica que algo ha cambiado; no sustituye las operaciones de consulta ni las reglas de negocio.
+2. **La persistencia es la fuente de verdad.** Un mensaje, notificación, cambio de estado o trabajo importante debe poder recuperarse mediante una consulta autorizada aunque se pierda una conexión push.
+3. **Separar evento de transporte.** Los módulos publican eventos declarados mediante el host; no administran directamente sockets, conexiones de usuario ni infraestructura de mensajería.
+4. **Autorización en servidor.** Ocultar un evento en la interfaz no concede ni revoca permisos. El backend valida identidad, sesión, organización y permisos tanto al aceptar una suscripción como al entregar información protegida.
+5. **Local-first, multi-instance-ready.** Una instalación de una instancia puede usar un adaptador local, pero el contrato no debe depender de memoria local ni requerir cambios de dominio al distribuirse entre réplicas.
+6. **Entrega recuperable, no promesa de exactly-once.** Las conexiones pueden interrumpirse y los eventos pueden repetirse o perderse en tránsito. Se requieren identificadores, deduplicación y recuperación desde datos persistidos.
+7. **No elegir ahora un broker.** Redis, un broker dedicado, un servicio cloud o un mecanismo basado en la base de datos son decisiones de infraestructura posteriores a medir carga y requisitos. El dominio depende de interfaces, no del proveedor.
+
+## 2. Modelo de comunicación
+
+| Canal | Uso | Autoridad |
+|---|---|---|
+| HTTP/HTTPS request-response | Consultas, comandos, CRUD, autenticación, estado y operaciones de módulos | Contrato funcional y autorización |
+| Eventos internos | Comunicación desacoplada entre capacidades backend | Contrato de eventos versionado |
+| Push server-to-client | Avisos y cambios que deben reflejarse sin polling continuo | Señal de actualización; no fuente de verdad |
+| Jobs durables | Operaciones largas o reintentables | Contrato de jobs del runtime y del core |
+| Integraciones externas | Webhooks y APIs de terceros, cuando se definan | Contrato específico, firma y política de reintentos |
+
+No se utilizará una conexión persistente para mantener viva una operación de negocio larga. La petición HTTP acepta la operación y devuelve su identificador; el job durable ejecuta el trabajo y la interfaz consulta o recibe cambios de estado.
+
+## 3. Auditoría de Bee Cuore `agente-dos`
+
+La auditoría distingue comportamiento observado en código de propuestas para Lite. Los SHA siguientes identifican los blobs inspeccionados.
+
+### 3.1 HTTP y registro de plugins
+
+- Fastify es el servidor HTTP y `@fastify/websocket` se registra en el host.
+- El plugin manager monta cada plugin en un scope Fastify independiente y le proporciona un event bus con namespace propio.
+- Los plugins exponen rutas HTTP en su scope. Las rutas privadas verifican JWT y vuelven a resolver el contexto persistido de usuario/sesión/membership.
+- Los paquetes frontend reciben contexto del host y navegan mediante el registro frontend. El registro inspeccionado contiene un contexto tipado con `accessToken`; el contrato Lite de módulos ya propone no propagar tokens por defecto.
+
+Evidencia:
+- `src/index.ts`: `d634f698bd801886b61512dc670024b2fd55cbbf`.
+- `src/core/plugin-manager.ts`: `202cc6fa97de58cf6396a79bd86d3b829869fcd6`.
+- `src/core/types.ts`: `013ae5344a91e81d2a67855e998ba2cacc4b2c24`.
+- `src/plugins/auth/auth.guard.ts`: `3f211a5eef7f4e4eacd6a654b3a475da93ef06bd`.
+- `apps/web/src/app/plugins/plugin-frontend-registry.service.ts`: `349a1be8e17b56a812f2df25f46916a51541b64e`.
+
+### 3.2 Event bus interno
+
+`BeeEventBus` mantiene listeners en un `Map` local al proceso. Los eventos no incluidos en `sharedEvents` se prefijan con el nombre del plugin. `forPlugin()` comparte el mapa de listeners del proceso, pero no crea distribución entre procesos o servidores.
+
+En el arranque de la referencia, `src/index.ts` construye explícitamente el bus con:
+- `bee.started`
+- `auth.login`
+- `notification.request`
+- `membership.status.changed`
+
+El valor por defecto del constructor también incluye `messages.realtime`, pero esa lista por defecto no se utiliza cuando el arranque pasa su propia lista explícita.
+
+**Incidencia estática detectada:** `messages.plugin.ts` emite `messages.realtime`; `notifications.plugin.ts` escucha `messages.realtime`. Como el evento no está en la lista explícita de eventos compartidos, el plugin manager les asigna namespaces distintos (`messages:messages.realtime` y `notifications:messages.realtime`). La entrega entre esos dos listeners no coincide con el código inspeccionado. Debe confirmarse con una prueba de integración en Bee Cuore antes de atribuirle impacto en ejecución. No se modifica la referencia durante esta documentación.
+
+Evidencia:
+- `src/core/event-bus.ts`: `ea647a56a17f1dbe1762854396adc7067584dd6e`.
+- `src/index.ts`: `d634f698bd801886b61512dc670024b2fd55cbbf`.
+- `src/core/plugin-manager.ts`: `202cc6fa97de58cf6396a79bd86d3b829869fcd6`.
+- `src/plugins/messages/messages.plugin.ts`: `0bbdf25610ec700cf440876bad4710a084037d0e`.
+- `src/plugins/notifications/notifications.plugin.ts`: `197430eb3f1a0ae5af54bd4c37d74321cf696357`.
+
+### 3.3 WebSocket de notificaciones y mensajes
+
+El plugin Notifications:
+- emite un ticket mediante `POST /notifications/realtime-ticket`, tras autenticar la sesión de dashboard;
+- almacena tickets en un `BoundedTicketStore` en memoria, de un solo uso, con TTL de 30 segundos y capacidad máxima de 5.000;
+- vincula el ticket a usuario, tenant, sesión e IP;
+- consume el ticket en `GET /realtime` con upgrade WebSocket;
+- al abrir la conexión vuelve a consultar sesión persistida, usuario activo, membership activa y estado de la organización;
+- mantiene los sockets conectados en un `Set` local del proceso;
+- entrega `notification:new` y `message:new` a sockets conectados a ese mismo proceso.
+
+Las notificaciones se guardan en MongoDB antes de enviarse al socket. Los mensajes también se guardan antes de emitir su evento interno. La persistencia permite consultar el estado por HTTP, pero el socket no ofrece replay/cursor de eventos en el código inspeccionado.
+
+El cliente Angular obtiene un ticket por HTTP usando Bearer token y luego abre WebSocket con el ticket en la URL. Ante cierre intenta reconectar con un retardo fijo de cinco segundos. No se observó backoff exponencial con jitter ni un protocolo de replay en ese cliente.
+
+La sesión y membership se validan durante el handshake. En el handler WebSocket inspeccionado no se observa una revalidación periódica de sesión ni una notificación explícita de revocación para cerrar conexiones ya abiertas. Debe tratarse como una brecha que Lite debe resolver; no asumir que la autorización del handshake basta para toda la vida de la conexión.
+
+Límites de escalabilidad:
+- tickets, conexiones y suscriptores viven en memoria de una instancia;
+- el event bus también es local;
+- un evento producido en una réplica no se entrega automáticamente a sockets conectados a otra;
+- los límites globales de conexiones son globales solo dentro del proceso Fastify.
+
+Evidencia:
+- `src/plugins/notifications/notifications.plugin.ts`: `197430eb3f1a0ae5af54bd4c37d74321cf696357`.
+- `src/core/realtime-limits.ts`: `0c9fc782787c92ce4c50f23aa09fec802026d388`.
+- `apps/web/src/app/notifications/notification-center.component.ts`: `9432ccabd20edb226944c0dcfcd3b42e8c166a7b`.
+- `src/plugins/messages/messages.plugin.ts`: `0bbdf25610ec700cf440876bad4710a084037d0e`.
+
+### 3.4 SSE para cambios de templates
+
+El plugin Auth ofrece un flujo Server-Sent Events para cambios de templates:
+- el cliente solicita un ticket público o autenticado mediante HTTP;
+- el ticket es de un solo uso, con TTL de 30 segundos, y se vincula a IP y, en el caso privado, a claims/usuario;
+- `GET /templates/events` consume el ticket y envía un snapshot inicial;
+- los cambios posteriores se escriben a los suscriptores de un `Map` local indexado por tenant;
+- se envía un comentario keep-alive cada cinco segundos;
+- para los streams privados se vuelve a resolver el contexto de tenant en el heartbeat y se cierra el stream si deja de ser válido;
+- el flujo no emite campos SSE `id:` ni implementa historial/replay de cambios.
+
+El cliente obtiene el ticket por HTTP y usa `EventSource`. Ante error cierra el stream y solicita un ticket nuevo tras una espera fija de tres segundos. El stream es una mejora de interfaz: la selección y preferencias se consultan y persisten mediante HTTP.
+
+Este transporte tampoco distribuye actualizaciones entre instancias: el mapa de suscriptores y el broadcast están dentro del proceso que recibió la petición.
+
+Evidencia:
+- `src/plugins/auth/auth.plugin.ts`: `6ca47df7d351b31461d522c183557e151a5df3ab`.
+- `src/core/realtime-limits.ts`: `0c9fc782787c92ce4c50f23aa09fec802026d388`.
+- `apps/web/src/app/templates/template-engine.service.ts`: `debb06b25bab60066c125cf94991297f8a5941cb`.
+
+### 3.5 Conclusión de la auditoría
+
+Bee Cuore tiene mecanismos útiles de referencia —HTTP, event bus namespaced, WebSocket, SSE, tickets de un solo uso y límites de conexión—, pero la entrega realtime observada está ligada al proceso local. No se encontró en los archivos revisados un broker/pub-sub distribuido, un registro durable genérico de eventos ni un protocolo común de replay para las conexiones.
+
+La auditoría no demuestra que todos los módulos de Bee Cuore carezcan de otros mecanismos de integración; el alcance aquí son los archivos enumerados y los flujos identificados.
+
+## 4. Arquitectura propuesta para Lite
+
+### 4.1 Separar cuatro responsabilidades
+
+1. **Domain Event Publisher:** acepta eventos declarados por una capacidad autorizada. Valida namespace, schema, tamaño, límites y permisos.
+2. **Event Delivery Adapter:** distribuye eventos a los consumidores registrados. Puede tener implementación local en una instalación de una instancia y una implementación compartida cuando haya varias réplicas.
+3. **Realtime Gateway:** mantiene conexiones SSE/WebSocket, autentica y autoriza suscripciones, aplica límites y entrega mensajes a clientes conectados.
+4. **Durable Event Store / Outbox:** conserva los eventos cuya entrega o recuperación sea necesaria. No todos los eventos internos necesitan persistencia; la política debe distinguir eventos efímeros de eventos críticos.
+
+Estas responsabilidades no deben quedar acopladas a MongoDB, Redis, AWS, Azure, Fastify ni Angular en el dominio.
+
+### 4.2 Contrato de evento
+
+Todo evento de plataforma o módulo que atraviese límites de proceso deberá tener un envelope versionado, como mínimo:
+
+| Campo | Función |
+|---|---|
+| `eventId` | Identificador único para deduplicación |
+| `eventType` | Nombre namespaced, por ejemplo `messages.message-created` |
+| `schemaVersion` | Versión del payload |
+| `occurredAt` | Instante UTC de creación |
+| `producer` | Módulo/capacidad que lo publica |
+| `tenantScope` | Organización/ámbito autorizado, cuando aplique |
+| `correlationId` | Trazabilidad de una petición o flujo |
+| `causationId` | Evento/comando que originó el evento, si aplica |
+| `payload` | Datos mínimos necesarios para el consumidor |
+
+Reglas:
+- no incluir access tokens, refresh tokens, secretos ni credenciales;
+- evitar datos personales o contenido completo si basta con un identificador opaco;
+- validar el schema en publicación y consumo;
+- limitar tamaño, frecuencia y número de suscripciones;
+- versionar cambios incompatibles;
+- propagar correlación y contexto de seguridad sin convertir el payload en una credencial;
+- deduplicar por `eventId` en consumidores que produzcan efectos.
+
+Los contratos `events.publish.v1` y `events.subscribe.v1` del runtime siguen siendo la puerta de entrada para módulos. Este documento no crea una API paralela para ellos.
+
+### 4.3 Eventos efímeros y eventos durables
+
+No todos los eventos requieren el mismo tratamiento:
+
+- **Efímeros:** presencia, indicador de escritura o actualización visual no crítica. Pueden perderse; el cliente vuelve a consultar estado.
+- **Durables:** mensaje creado, notificación persistida, cambio de permisos, estado de un job o transición que un consumidor debe procesar. Deben poder recuperarse desde persistencia/outbox o desde el recurso de dominio.
+- **Señales realtime:** avisos para que la interfaz invalide/refresque datos. No sustituyen la persistencia del evento de dominio.
+
+Para evitar la ventana de fallo entre guardar un cambio y publicar su evento, los eventos durables deberán usar outbox transaccional o un mecanismo equivalente soportado por el almacenamiento elegido. La implementación concreta depende de la base de datos y su capacidad transaccional; no se presupone MongoDB.
+
+### 4.4 Gateway realtime
+
+El gateway debe ser una capacidad del host y no propiedad de cada módulo. Los módulos declaran topics/eventos permitidos y sus permisos; el host:
+- autentica la solicitud de conexión;
+- valida sesión, usuario activo, organización y permisos;
+- autoriza cada topic y filtra por ámbito;
+- emite un ticket corto, de un solo uso y limitado a una audiencia/stream;
+- limita conexiones por usuario, IP y sistema;
+- aplica heartbeat, cierre ordenado y limpieza de recursos;
+- rechaza mensajes cliente-servidor no declarados;
+- no expone secretos en query strings, logs ni telemetría.
+
+El ticket debe permitir que EventSource y clientes WebSocket completen el handshake sin incluir el access token en la URL. Debe quedar ligado a la sesión y al ámbito de autorización, con expiración breve y consumo atómico. La vinculación estricta a IP se evaluará frente a proxies, redes móviles y balanceadores; no se copiará sin validar su efecto.
+
+La conexión no congela los permisos en el momento del handshake. Lite debe definir cómo propagar revocación, cierre de sesión, cambio de membership y suspensión de organización a conexiones ya abiertas, y establecer un límite máximo de revalidación si el transporte no recibe invalidaciones inmediatas.
+
+### 4.5 Transporte
+
+No se ratifica todavía SSE ni WebSocket como transporte único.
+
+- SSE es adecuado para flujo unidireccional servidor-cliente y encaja con snapshots y notificaciones de cambios; requiere HTTP streaming y una estrategia explícita de reanudación.
+- WebSocket permite comunicación bidireccional, pero no debe convertirse en un canal RPC genérico ni permitir que módulos gestionen directamente sockets.
+- HTTP sigue siendo el canal para comandos, consultas y recuperación del estado.
+- La selección por caso de uso debe considerar autenticación browser, balanceador/proxy, límites de conexiones, observabilidad, coste de operación y reconexión.
+
+Se puede empezar con SSE para señales unidireccionales si cubre los casos reales; no se elegirá WebSocket por defecto solo porque exista en la referencia.
+
+### 4.6 Reconexión, cursor y recuperación
+
+Para eventos durables:
+- cada evento entregable tiene ID monotónico o cursor opaco dentro de su stream;
+- el cliente conserva el último cursor confirmado;
+- tras reconectar, el servidor valida que el cursor pertenece al usuario/tenant y ofrece replay desde ese punto;
+- si el cursor ha expirado o no es recuperable, el servidor devuelve una señal de reset y el cliente obtiene un snapshot HTTP completo;
+- el cliente deduplica por ID y no asume orden global entre topics distintos.
+
+Para eventos efímeros basta reconectar y refrescar el estado actual. No se prometerá entrega exactamente una vez por el mero hecho de usar WebSocket o SSE.
+
+La política de reintentos tendrá backoff exponencial acotado y jitter, respetará límites del servidor, distinguirá fallos temporales de errores de autorización y evitará bucles rápidos tras credenciales inválidas.
+
+### 4.7 Multi-instancia y cloud
+
+Para soportar varias réplicas:
+- el gateway de cualquier instancia debe poder recibir eventos originados en otra;
+- el adaptador de entrega debe distribuir eventos a los gateways suscritos;
+- los tickets y límites que deban ser globales no pueden depender exclusivamente de un `Map` local;
+- las sesiones persistidas siguen siendo la fuente de verdad;
+- el balanceador debe admitir el transporte elegido, timeouts apropiados, drenaje y cierre ordenado;
+- el despliegue no debe requerir sticky sessions como sustituto de un bus compartido;
+- la indisponibilidad del transporte push no debe bloquear operaciones HTTP ni corromper datos.
+
+No se selecciona tecnología de broker ni servicio cloud en esta fase. Se definirán ports y criterios de contrato antes de comparar proveedores.
+
+## 5. Límites con otras funcionalidades
+
+| Área | Responsabilidad propia | No duplicar aquí |
+|---|---|---|
+| Identidad y cuentas | Sesiones, MFA, revocación y recuperación | Modelo de autenticación |
+| Tenant/organización | Ámbito organizativo y membership | Resolución de tenant |
+| Motor de módulos | Manifiestos, capacidades y permisos `events.*` | Segundo runtime de módulos |
+| Jobs del core/módulos | Ejecución durable de trabajos largos | Cola alternativa para jobs |
+| Instalación y operación | Despliegue, salud, estado compartido y operación multi-instancia | Repetir backup/migraciones/worker |
+| API/SDK | Contratos públicos HTTP y cliente para consumidores | Catálogo paralelo de eventos |
+
+## 6. Criterios de aceptación
+
+- Dos módulos autorizados pueden publicar y consumir un evento versionado mediante el host, sin acceder al mapa interno del bus.
+- Un módulo no puede suscribirse a topics no declarados o no autorizados.
+- Los eventos respetan aislamiento de organización y permisos al publicar y al entregar.
+- El contenido de eventos no incluye tokens, secretos ni datos no necesarios.
+- La pérdida de una conexión no pierde el estado persistido ni impide recuperarlo por HTTP.
+- Un evento durable puede recuperarse después de reiniciar un proceso o cambiar de instancia.
+- Los consumidores toleran duplicados y eventos fuera de orden cuando el contrato no garantiza orden.
+- Un usuario que cierra sesión o pierde membership deja de recibir datos protegidos dentro del límite de revocación definido.
+- Una instancia puede recibir un evento producido en otra sin sticky sessions.
+- Los tickets son de un solo uso, breves, ligados a sesión/audiencia y no contienen credenciales reutilizables.
+- La caída del sistema push no bloquea operaciones HTTP ni jobs.
+- Los límites de conexiones y publicación se aplican de forma coherente en instalación single-instance y multi-instance.
+- El apagado/drain cierra conexiones y libera recursos sin aceptar nuevos streams durante el cierre.
+- La reconexión usa backoff y recuperación por cursor/snapshot según el tipo de evento.
+- Las pruebas cubren autorización, aislamiento, revocación, duplicados, pérdida de conexión, reinicio y dos instancias.
+
+## 7. Decisiones pendientes
+
+1. Casos de uso realtime de v1: notificaciones, mensajes, cambios de configuración, progreso de jobs y presencia.
+2. Qué eventos son efímeros y cuáles durables, y cuánto tiempo se retienen.
+3. Si v1 necesita replay genérico o si algunos flujos pueden recuperarse mediante snapshot HTTP.
+4. Transporte inicial: SSE, WebSocket o ambos, según los casos reales.
+5. Mecanismo de outbox/entrega compartida y tecnología del adaptador multi-instancia.
+6. Política de revocación y frecuencia máxima de revalidación de conexiones.
+7. Cuotas por usuario, organización, IP, instancia y sistema.
+8. Compatibilidad con proxy/balanceador, timeouts y estrategia de drenaje.
+9. API/SDK para consumidores externos y módulos frontend.
+10. Métricas, trazas, logs y política de datos sensibles.
+
+No se elige Redis, Kafka, RabbitMQ, NATS, MongoDB Change Streams ni un servicio cloud sin comparar requisitos, soporte operativo y coste.
+
+## 8. Evidencia y límites de auditoría
+
+Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
+
+| Archivo | Blob SHA |
+|---|---|
+| `src/index.ts` | `d634f698bd801886b61512dc670024b2fd55cbbf` |
+| `src/core/event-bus.ts` | `ea647a56a17f1dbe1762854396adc7067584dd6e` |
+| `src/core/plugin-manager.ts` | `202cc6fa97de58cf6396a79bd86d3b829869fcd6` |
+| `src/core/types.ts` | `013ae5344a91e81d2a67855e998ba2cacc4b2c24` |
+| `src/core/realtime-limits.ts` | `0c9fc782787c92ce4c50f23aa09fec802026d388` |
+| `src/plugins/auth/auth.plugin.ts` | `6ca47df7d351b31461d522c183557e151a5df3ab` |
+| `src/plugins/auth/auth.guard.ts` | `3f211a5eef7f4e4eacd6a654b3a475da93ef06bd` |
+| `src/plugins/notifications/notifications.plugin.ts` | `197430eb3f1a0ae5af54bd4c37d74321cf696357` |
+| `src/plugins/messages/messages.plugin.ts` | `0bbdf25610ec700cf440876bad4710a084037d0e` |
+| `apps/web/src/app/notifications/notification-center.component.ts` | `9432ccabd20edb226944c0dcfcd3b42e8c166a7b` |
+| `apps/web/src/app/templates/template-engine.service.ts` | `debb06b25bab60066c125cf94991297f8a5941cb` |
+| `apps/web/src/app/plugins/plugin-frontend-registry.service.ts` | `349a1be8e17b56a812f2df25f46916a51541b64e` |
+
+También se contrastaron:
+- `docs/features/module-engine/module-runtime-contract.md`, que ya declara `events.publish.v1` y `events.subscribe.v1`;
+- `docs/features/installation-operations/installation-operations-architecture.md`, sección de estado compartido y multi-instancia;
+- `docs/01-architecture/identity-and-accounts.md`, contrato de sesiones y autorización.
+
+No se ejecutaron pruebas, builds, CI ni despliegues. Las incidencias identificadas son hallazgos de inspección estática y requieren pruebas para confirmar comportamiento en ejecución.
