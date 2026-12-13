@@ -4,7 +4,7 @@
 
 - **Rama:** `feat/api-and-sdk-contracts`.
 - **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
-- **Estado:** auditoría inicial y propuesta de estructura; pendiente completar inventario y ratificar decisiones. No implementado ni verificado en Lite.
+- **Estado:** especificación documental cerrada como arquitectura y baseline de diseño. Las decisiones enumeradas como pendientes siguen siendo propuestas sujetas a ratificación antes de implementar. No implementado ni verificado en Lite.
 - **Objetivo:** definir un contrato HTTP coherente para el núcleo y una fachada estable para que los módulos consuman servicios del host sin acoplarse a internals, secretos o tecnología de almacenamiento.
 
 Esta feature no vuelve a especificar:
@@ -212,7 +212,7 @@ No se fijan librerías ni proveedores antes de contrastar el baseline técnico r
 
 ## 7. Evidencia y límites de auditoría
 
-La auditoría inicial ha leído rutas de Auth, Time Tracking, Documents y Connected Devices, guards de autorización, servicios de host, tipos del plugin y runtime dinámico. Debe completarse el inventario de rutas de todos los plugins de primera parte y revisar tests asociados antes de cerrar las decisiones.
+La auditoría documentada cubre las superficies y familias enumeradas en este documento, con lectura de rutas, guards, servicios host, runtime y una muestra representativa de suites. El inventario se mantiene deliberadamente como representativo, no exhaustivo: no se afirma haber inspeccionado todas las rutas, handlers, schemas ni clientes frontend de Bee Cuore. Esa cobertura deberá completarse sobre el código real de Lite antes de implementar o declarar compatibilidad.
 
 No se han ejecutado tests, builds, CI ni pruebas de carga. Esta especificación no implica que la API o el SDK estén implementados en Lite.
 
@@ -340,3 +340,18 @@ Propuesta conceptual (los campos exactos quedan sujetos a ratificación):
 - Error: `error.code`, `error.message`, `error.requestId` y `error.details` opcional.
 
 No mezclar `{error:string}`, `{errorCode:string}` y respuestas ad hoc dentro de la misma API versionada. Los endpoints binarios/streaming definen explícitamente su content type, headers y errores previos al inicio del stream.
+
+
+## 8. Cierre documental y condiciones para implementación
+
+La arquitectura queda cerrada como baseline documental: define las superficies de API, los límites entre API de producto, API de módulos e integraciones, los principios de validación y seguridad, y la separación entre cliente frontend y SDK backend basado en capacidades del host.
+
+Este cierre no convierte en decisiones aprobadas los puntos del apartado 6. El prefijo/versionado, el envelope de errores, la fuente de schemas, la paginación, la idempotencia, el transporte del SDK y sus mecanismos de inyección permanecen como decisiones explícitamente abiertas. Deberán ratificarse conjuntamente antes de fijar contratos públicos o implementar clientes.
+
+Antes de implementar será necesario:
+- contrastar esta arquitectura con el árbol y las dependencias reales de Lite;
+- completar el inventario de rutas, schemas y clientes que efectivamente entren en el primer alcance;
+- comprobar la compatibilidad con los contratos canónicos de identidad, Tenant, runtime de módulos, Files y comunicaciones;
+- convertir las decisiones ratificadas en schemas/fixtures y criterios verificables.
+
+La fase de implementación y verificación requiere autorización expresa. Hasta entonces, el estado es **especificación documental cerrada; implementación pendiente**.
