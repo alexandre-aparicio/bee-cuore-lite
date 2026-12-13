@@ -83,6 +83,7 @@ La documentación de funcionalidades se mantiene en ramas independientes. La pre
 - `feat/communications-realtime`: auditoría estática de eventos, HTTP, WebSocket, SSE, consumidores frontend, pruebas existentes y límites del runtime de paquetes. Especificación v1 documental cerrada: HTTP para comandos/consultas, SSE para push unidireccional, snapshot HTTP para recuperación, WebSocket/replay genérico aplazados y adaptador compartido antes de multi-instancia. El mismatch `messages.realtime` está confirmado estáticamente, pero no reproducido en prueba; tampoco se ha probado cierre de WebSockets ni instrumentado cada bundle externo. Esas comprobaciones son criterios de aceptación si se implementa. No implica implementación en Lite.
 - `feat/api-and-sdk-contracts`: arquitectura y plan documental cerrados como baseline de contratos HTTP y SDK de módulos. Incluye auditoría representativa de Fastify, rutas, guards, servicios host, cliente Angular y pruebas existentes; identifica divergencias de validación/schemas, errores, paginación e idempotencia. JSON Schema como fuente canónica y SDK gestionado por el host siguen siendo propuestas, no decisiones ratificadas. El inventario no se declara exhaustivo; deberá completarse sobre el alcance real de Lite antes de implementar. Las decisiones de versionado, envelope, paginación e interfaces SDK siguen abiertas. No implica implementación ni verificación en Lite.
 - `feat/installation-operations`: `docs/features/installation-operations/installation-operations-architecture.md` y `implementation-plan.md`. Especificación avanzada del ciclo operativo del producto completo. Incluye auditoría de despliegue y almacenamiento, estrategia portable de Compose a cloud, adaptador de almacenamiento de archivos, estado compartido y multi-instancia, sesiones, caché, realtime local, workers/jobs, migraciones globales del core, publicación/actualización de releases y backup coordinado. No implica implementación ni validación operativa.
+- `feat/system-modules-catalog`: `docs/features/system-modules-catalog/system-modules-catalog.md` y `implementation-plan.md`. Auditoría estática de los 20 plugins registrados en Bee Cuore `agente-dos`, navegación y configuración del frontend. Separa servicios internos del host, módulos nativos del sistema, superficies del shell y módulos funcionales opcionales. Propone catálogo de instalación limpia, responsabilidades, dependencias, criticidad y exclusiones Lite. **Estado:** propuesta documental pendiente de ratificación; no implica implementación.
 
 ### Estado detallado de instalación y operación
 
@@ -148,6 +149,7 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 5. Demostrar con pruebas de integración el aislamiento Tenant, revocación de sesiones, concurrencia de jobs, recuperación y despliegue multi-instancia.
 6. Cerrar los perfiles de backup/restore, RPO/RTO y restore drill real.
 7. Ratificar las decisiones abiertas enumeradas en cada feature antes de convertir propuestas en contratos públicos.
+8. Ratificar el catálogo de módulos de sistema de Lite y distinguir los módulos incluidos de los servicios internos no desinstalables.
 
 **Resultado:** no se ha detectado una contradicción arquitectónica bloqueante entre los documentos revisados. Sí había límites implícitos y una referencia relativa incorrecta; quedan explicitados/corregidos arriba. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
 
@@ -155,8 +157,9 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 
 No se volverán a crear documentos para materias ya cubiertas. Antes de abrir una feature nueva se comprobará su cobertura en las especificaciones existentes.
 
-1. **Contratos de API y SDK — documentación cerrada:** `feat/api-and-sdk-contracts` establece el baseline de arquitectura y sus límites. Las decisiones de contrato siguen abiertas y deberán ratificarse antes de implementar; el inventario es representativo, no exhaustivo. No hay implementación en Lite.
-2. **Revisión de coherencia arquitectónica — siguiente bloque:** contrastar identidad, Tenant, módulos, templates, almacenamiento, comunicaciones, instalación y API/SDK para detectar responsabilidades duplicadas, contradicciones y vacíos. No crear documentos paralelos si basta con corregir los documentos canónicos.
+1. **Revisión global de coherencia — documentación realizada:** se contrastaron los contratos transversales y se corrigieron los límites de autoridad y propiedad identificados. La revisión fue estática y no certifica implementación.
+2. **Catálogo de módulos de sistema — en curso:** `feat/system-modules-catalog` audita los plugins registrados en Bee Cuore `agente-dos`, separa host/módulos/superficies y propone el catálogo inicial de Lite. Falta ratificar el alcance, IDs, permisos y criticidad.
+3. **Orden de construcción de Lite — siguiente bloque:** una vez ratificado el catálogo, establecer dependencias reales, decisiones que bloquean implementación, fases de construcción y un mínimo instalable/operativo. No comenzar implementación ni fusionar ramas sin autorización expresa.
 
 ### Límites de alcance y no duplicación
 
