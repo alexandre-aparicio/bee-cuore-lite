@@ -83,17 +83,21 @@ Primera funcionalidad documentada:
 
 La especificación de una funcionalidad no certifica que esté implementada.
 
+## Funcionalidades en especificación
+
+- `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles.
+- `feat/module-engine`: especificación inicial del motor de módulos, ciclo de vida, evidencia de código/pruebas de Bee Cuore y criterios de aceptación. En curso; no implica implementación en Lite.
+
 ## Siguientes funcionalidades a especificar
 
 El orden debe respetar dependencias arquitectónicas:
 1. Identidad, cuentas y autenticación.
 2. Modelo de Tenant, organización y pertenencias (en curso).
 3. Roles, permisos y autorización (integrados en la fundación organizativa, sujetos a validación).
-4. Motor de módulos y ciclo de vida.
-5. Marketplace, entitlements y límites de licenciamiento.
-6. Instalación, actualización y recuperación.
-7. Firma, confianza y certificación.
-8. APIs, SDK y compatibilidad.
+4. Marketplace, entitlements y límites de licenciamiento.
+5. Instalación, actualización y recuperación (detalladas como parte del motor; pendiente ratificar el alcance comercial).
+6. Firma, confianza y certificación (contratos compartidos; decisiones Lite pendientes).
+7. APIs, SDK y compatibilidad.
 
 El orden puede ajustarse tras la auditoría técnica y el análisis de dependencias.
 
