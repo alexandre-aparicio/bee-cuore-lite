@@ -1,122 +1,75 @@
-# Estándar tecnológico de Bee Cuore Lite
+# Estado tecnológico actual de Bee Cuore
 
-## Estado
+## Estado del documento
 
-- **Ámbito:** decisión tecnológica global.
+- **Ámbito:** inventario tecnológico de referencia para Bee Cuore Lite.
 - **Rama:** `main`.
-- **Estado:** propuesta de baseline para validar antes de implementar.
-- **Referencia técnica:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Estado:** inventario documental; no establece versiones objetivo ni autoriza actualizaciones.
+- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
 - **Fecha de revisión:** 2026-12-13.
 
-Este documento establece la base tecnológica común que debe utilizar Bee Cuore Lite y que debe mantenerse alineada con Bee Cuore. Las versiones aquí indicadas son una propuesta de baseline, no una afirmación de que Lite ya esté implementado ni de que el cambio de runtime haya sido probado en Bee Cuore.
+Este documento recoge únicamente las versiones y configuraciones observadas en los archivos auditados de Bee Cuore `agente-dos`. Bee Cuore Lite deberá tomar este inventario como referencia inicial, pero no se deben actualizar dependencias, imágenes ni servicios hasta comprobar la compatibilidad con el VPS y con el entorno real de despliegue.
 
-## 1. Principio de paridad tecnológica
+**Importante:** las versiones declaradas en archivos de configuración no demuestran por sí solas qué versiones están instaladas o ejecutándose en producción. Para certificar el entorno desplegado será necesario inspeccionar el VPS y los contenedores en ejecución.
 
-Bee Cuore y Bee Cuore Lite deben compartir, siempre que sea técnicamente viable:
+## 1. Versiones observadas
 
-- la misma generación principal de Node.js;
-- la misma versión principal de MongoDB;
-- la misma versión principal de Angular;
-- las mismas versiones de TypeScript y herramientas de compilación cuando compartan código;
-- los mismos contratos de drivers, APIs y módulos.
+| Tecnología | Configuración observada en Bee Cuore `agente-dos` | Archivo / ámbito |
+|---|---|---|
+| MongoDB | Imagen Docker `mongo:9.0.4` | `docker-compose.yml` |
+| Node.js | Imagen `node:22-alpine` en build y producción | `Dockerfile` |
+| Angular framework | `22.2.7` | `apps/web/package.json` |
+| Angular CLI | `22.2.7` | `apps/web/package.json` |
+| Angular CDK | `22.2.7` | `apps/web/package.json` |
+| Angular Architects Native Federation | `22.2.5` | `apps/web/package.json` |
+| TypeScript frontend | `6.0.3` | `apps/web/package.json` |
+| Tailwind CSS | `4.3.5` | `apps/web/package.json` |
+| Fastify | `^5.2.1` | `package.json` |
+| MongoDB Node.js Driver | `^7.9.1` | `package.json` |
+| TypeScript backend | `^5.8.2` | `package.json` |
+| `@types/node` | `^22.13.4` | `package.json` |
 
-No se mantendrán dos stacks por comodidad ni se actualizará Lite de forma aislada. Una actualización tecnológica debe evaluarse para ambas ediciones y documentar cualquier excepción justificada.
+Los rangos con el prefijo `^` se muestran tal como están declarados en el manifiesto; no representan necesariamente la versión exacta resuelta en el lockfile o instalada.
 
-La paridad de stack no significa que todas las dependencias tengan que ser idénticas: los paquetes exclusivos de una edición pueden diferir, pero no deben romper los contratos compartidos.
+## 2. Criterio de referencia para Bee Cuore Lite
 
-## 2. Baseline propuesto a 13 de diciembre de 2026
+1. Mantener como referencia inicial las versiones que utiliza Bee Cuore, sin introducir actualizaciones independientes en Lite.
+2. No sustituir etiquetas de imágenes ni rangos de dependencias por versiones más recientes sin una evaluación técnica previa.
+3. No asumir que una versión disponible o marcada como LTS es adecuada para el VPS actual.
+4. Mantener los lockfiles y utilizar instalaciones reproducibles, como `npm ci` cuando corresponda.
+5. Cualquier cambio de versión debe revisarse en conjunto para backend, frontend, módulos remotos, drivers y herramientas de build.
+6. Registrar por separado las versiones declaradas en el repositorio y las versiones realmente desplegadas.
 
-| Tecnología | Versión objetivo | Política |
-|---|---:|---|
-| MongoDB Community Server | 9.0.9 | Último parche publicado de la serie estable 9.0 consultado en la fecha de revisión. |
-| Node.js | 26.15.0 LTS | Línea Active LTS; no utilizar versiones Current, Alpha ni EOL en producción. |
-| Angular | 22.2.7 | Versión que ya aparece fijada en el frontend de Bee Cuore `agente-dos`. |
-| TypeScript | 6.0.3 | Versión fijada en el frontend de Bee Cuore `agente-dos`; validar compatibilidad con Angular CLI/build. |
-| MongoDB Node.js Driver | 7.9.1 o parche compatible posterior | Bee Cuore declara actualmente `^7.9.1`; Lite debe usar una versión compatible y bloqueada por lockfile. |
+## 3. Compatibilidad con el VPS: pendiente de auditoría
 
-### Criterio de selección
+Antes de plantear cualquier actualización o cambio de stack hay que conocer las limitaciones reales del servidor. Como mínimo, auditar:
 
-- MongoDB 9.0.9 es el parche más reciente de la serie estable 9.0 identificado en las notas oficiales a la fecha de revisión. Bee Cuore `agente-dos` utiliza actualmente la imagen `mongo:9.0.4`; por tanto, el objetivo es actualizar el baseline común al último parche validado, no copiar el parche antiguo.
-- Node.js 26.15.0 pertenece a la línea 26 Active LTS. Bee Cuore todavía construye y ejecuta el backend con `node:22-alpine`; debe evaluarse y validarse su migración a Node 26 antes de declarar paridad efectiva.
-- Angular 22.2.7 y TypeScript 6.0.3 están fijados actualmente en `apps/web/package.json` de Bee Cuore `agente-dos`. Lite debe partir de esa misma línea y conservar la compatibilidad del conjunto Angular/CLI/build.
-- Los números exactos de parche se revisarán antes de cada release. Las actualizaciones de seguridad dentro de una línea aprobada deben incorporarse mediante PR y pruebas.
+- Distribución y versión del sistema operativo del host.
+- Versión del kernel.
+- Arquitectura de CPU y arquitecturas soportadas por las imágenes Docker.
+- Versión de Docker Engine y Docker Compose.
+- Memoria RAM, CPU, espacio disponible y almacenamiento de MongoDB.
+- Imágenes y versiones de los contenedores actualmente desplegados.
+- Configuración de volúmenes, redes, puertos y variables de entorno.
+- Backups disponibles y procedimiento probado de restauración.
+- Compatibilidad de las versiones actuales con el hardware y el sistema operativo.
 
-## 3. Evidencia observada en Bee Cuore `agente-dos`
+Hasta completar esta auditoría, **no se propone subir Node.js, MongoDB, Angular ni ninguna otra dependencia**. Tampoco se declara que las versiones configuradas en el repositorio estén ya desplegadas en el VPS.
 
-Auditoría de los archivos de la rama `agente-dos`:
+## 4. Alcance de la siguiente revisión documental
 
-### Backend
+Cuando se audite la configuración correspondiente, se añadirán al inventario las versiones reales de:
 
-En `package.json`:
-- Fastify `^5.2.1`.
-- Driver MongoDB `^7.9.1`.
-- TypeScript `^5.8.2`.
-- `@types/node` `^22.13.4`.
+- Docker Engine y Docker Compose.
+- npm y lockfile utilizado.
+- RxJS y demás dependencias principales de Angular.
+- Librerías backend y herramientas de compilación.
+- Sistema operativo y arquitecturas soportadas.
+- CI/CD, estrategia de backups y procedimiento de actualización.
 
-En `Dockerfile`:
-- Etapas de build y producción basadas en `node:22-alpine).
+Cada dato deberá proceder de un archivo o de una comprobación identificable. Lo que no se haya auditado quedará expresamente marcado como pendiente, sin completar huecos mediante suposiciones.
 
-### Frontend
+## 5. Fuentes de la auditoría
 
-En `apps/web/package.json`:
-- Angular framework y CLI `22.2.7`.
-- Angular CDK `22.2.7`.
-- Angular Architects Native Federation `22.2.5`.
-- TypeScript `6.0.3).
-- Tailwind CSS `4.3.5`.
-
-### Base de datos
-
-En `docker-compose.yml`:
-- Imagen actual `mongo:9.0.4).
-
-Esta evidencia describe el estado de los archivos auditados en Bee Cuore `agente-dos`; no certifica qué versiones están desplegadas en producción.
-
-## 4. Política de versiones y dependencias
-
-1. **Versiones fijadas:** las imágenes de producción y las dependencias directas deben fijar una versión reproducible. Evitar etiquetas `latest`.
-2. **Lockfiles obligatorios:** mantener el lockfile correspondiente y utilizar instalaciones reproducibles (`npm ci` cuando se use npm).
-3. **Parcheo:** actualizar parches de seguridad de las líneas aprobadas con prioridad.
-4. **Cambios de major:** requieren revisión de compatibilidad, notas de migración, pruebas completas y actualización coordinada de Bee Cuore y Lite.
-5. **LTS para Node.js:** producción y CI utilizarán una línea LTS soportada. No se utilizarán Current, Alpha ni versiones EOL como baseline de producción.
-6. **Angular:** utilizar una versión soportada oficialmente. La actualización de major requiere revisar Angular, CLI, build system, CDK, Native Federation, TypeScript y RxJS como conjunto.
-7. **MongoDB:** utilizar una versión estable soportada para despliegue autogestionado. Antes de actualizar, verificar disponibilidad de Community Server, compatibilidad del driver, FCV, índices, backup y ruta de downgrade/rollback.
-8. **Imágenes de contenedor:** fijar la versión exacta y, para releases reproducibles, valorar fijar también el digest. No depender de una etiqueta flotante.
-9. **Compatibilidad de módulos:** los módulos y paquetes remotos deben construirse y probarse contra el baseline común documentado.
-
-## 5. Matriz de validación antes de adoptar el baseline
-
-El baseline propuesto no se considerará aprobado para producción hasta completar:
-
-- Build backend con Node.js 26 LTS.
-- Tests backend e integración con MongoDB 9.0.9.
-- Build Angular de producción con Angular 22.2.7 y TypeScript 6.0.3.
-- Pruebas de Native Federation y de todos los remotos/plugins.
-- Pruebas de instalación limpia, actualización y restauración de backup.
-- Ejecución de CI en Bee Cuore y Lite con las versiones objetivo.
-- Revisión de compatibilidad de dependencias nativas, imágenes Alpine y arquitecturas soportadas.
-- Registro de los SHAs y resultados de CI que acrediten la validación.
-
-Hasta completar esa matriz, el estado será **baseline propuesto, pendiente de validación**.
-
-## 6. Alcance tecnológico que debe documentarse después
-
-Este estándar inicial cubre MongoDB, Node.js, Angular y TypeScript. La documentación global deberá ampliarse con:
-
-- sistema operativo y arquitecturas soportadas;
-- Docker Engine y Docker Compose;
-- npm y estrategia de lockfiles;
-- Fastify y librerías backend;
-- RxJS, Angular CDK y Native Federation;
-- Tailwind CSS y pipeline de estilos;
-- estrategia de CI/CD y análisis de dependencias;
-- backups, restauración y política de actualizaciones.
-
-## 7. Fuentes oficiales consultadas
-
-- MongoDB 9.0 release notes: https://www.mongodb.com/docs/manual/release-notes/9.0/
-- MongoDB release notes y estado de versiones: https://www.mongodb.com/docs/manual/release-notes/
-- Node.js releases: https://nodejs.org/en/about/previous-releases/
-- Node.js release schedule: https://github.com/nodejs/Release
-- Angular releases y soporte: https://angular.dev/reference/releases
 - Repositorio Bee Cuore, rama `agente-dos`: https://github.com/alexandre-aparicio/bee-cuore/tree/agente-dos
+- Archivos revisados: `package.json`, `apps/web/package.json`, `Dockerfile` y `docker-compose.yml`.
