@@ -1,0 +1,106 @@
+# Feature: instalación y operación de Bee Cuore Lite
+
+## Estado
+
+- **Rama:** `feat/installation-operations`
+- **Referencia:** Bee Cuore `agente-dos`
+- **Tipo:** operación del producto completo.
+- **Estado:** auditoría documental y especificación; no implementado ni verificado en Lite.
+- **Dependencias:** stack tecnológico, identidad/bootstrap, Tenant, motor de módulos y almacenamiento persistente.
+
+## Objetivo
+
+Definir un ciclo de operación reproducible y recuperable para una instalación Lite: instalación inicial, configuración, actualización del core, backup, restore, diagnóstico y reinicialización segura.
+
+## Especificación
+
+- [Arquitectura de instalación y operación](installation-operations-architecture.md)
+
+## Límites para evitar duplicaciones
+
+Esta feature no vuelve a especificar:
+- credenciales, cuenta inicial Owner, login, sesiones o MFA (identidad y cuentas);
+- creación del Tenant, organización y membership (modelo organizativo);
+- instalación, actualización, migraciones y recuperación de módulos (motor de módulos);
+- firma, confianza, certificación y entitlements de paquetes (ecosistema de módulos).
+
+El foco es el ciclo de vida de la aplicación completa y de sus datos persistentes.
+
+## Plan de trabajo
+
+### Fase 1. Auditoría del despliegue de referencia
+
+1. Revisar Dockerfiles, Compose, variables de entorno y volúmenes.
+2. Revisar scripts de instalación limpia y actualización.
+3. Revisar healthchecks, endpoint de salud y arranque del backend.
+4. Revisar procedimientos de backup/restore y qué almacenes incluyen.
+5. Separar comandos demostrados en código de recomendaciones documentales.
+6. Registrar brechas sin asumir que scripts se han ejecutado.
+
+**Criterio de salida:** inventario con archivos/SHA, flujo actual, datos persistentes y riesgos.
+
+### Fase 2. Contrato de instalación Lite
+
+1. Decidir perfil soportado (Compose u otro).
+2. Definir requisitos de host y configuración previa.
+3. Definir secuencia de servicios y readiness.
+4. Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
+5. Definir idempotencia, reintentos y comportamiento ante fallos parciales.
+
+**Criterio de salida:** instalación limpia reproducible y segura, con ownership claro entre instalador y bootstrap.
+
+### Fase 3. Persistencia y backup
+
+1. Inventariar base de datos, archivos, paquetes y secretos necesarios.
+2. Definir captura consistente entre almacenes.
+3. Definir manifiesto, checksums y cifrado.
+4. Definir destino off-site, retención y alertas.
+5. Definir autorización y auditoría de operaciones de backup.
+
+**Criterio de salida:** backup verificable que incluye todos los datos necesarios para reconstruir una instalación.
+
+### Fase 4. Restore y recuperación
+
+1. Diseñar restore drill aislado.
+2. Definir restauración coordinada de datos, archivos, paquetes y claves.
+3. Definir runbook de recuperación de producción.
+4. Acordar RPO/RTO por perfil.
+5. Definir invalidación de sesiones/secretos potencialmente comprometidos tras restaurar.
+
+**Criterio de salida:** prueba de restauración reproducible, sin sobrescribir producción, con integridad funcional demostrada.
+
+### Fase 5. Actualización del core
+
+1. Definir versionado de releases y compatibilidad.
+2. Definir preflight y backup previo.
+3. Definir migraciones del core y su estado persistente.
+4. Definir despliegue no destructivo.
+5. Definir recuperación ante fallo y política de rollback.
+6. Separar rollback de binarios de recuperación de datos.
+
+**Criterio de salida:** actualización probada entre versiones soportadas sin pérdida de persistencia.
+
+### Fase 6. Diagnóstico y cierre
+
+1. Definir liveness/readiness y estado de dependencias.
+2. Definir logs, correlación, rotación y alertas.
+3. Ejecutar pruebas de instalación, actualización, backup y restore.
+4. Ejecutar CI y registrar SHA y resultados.
+5. Revisar documentación de operador y recuperación.
+
+**Criterio de salida:** procedimientos reproducibles y verificados, CI verde y runbooks probados.
+
+## Riesgos principales
+
+- Respaldar solo MongoDB y omitir archivos, paquetes o claves.
+- Perder claves de cifrado y volver irrecuperables datos que sí están en el backup.
+- Ejecutar una instalación limpia cuando se pretendía actualizar.
+- Hacer rollback de imagen después de una migración incompatible sin restaurar datos.
+- Combinar backup de base de datos y archivos de momentos distintos.
+- Ejecutar bootstrap de Owner desde el instalador duplicando responsabilidades de identidad.
+- Exponer healthchecks, logs o diagnósticos con secretos.
+- Declarar recuperación operativa sin haber realizado un restore drill.
+
+## Regla de trabajo
+
+Esta rama contiene exclusivamente la especificación y el plan de operación del producto completo. No modifica código funcional, no crea scripts destructivos, no despliega ni sincroniza otras ramas. La implementación requiere autorización y criterios de aceptación cerrados.
