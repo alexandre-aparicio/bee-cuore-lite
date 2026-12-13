@@ -54,6 +54,22 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 **Criterio de salida:** instalación limpia reproducible y segura, con ownership claro entre instalador y bootstrap.
 
+### Fase 2A. Estado compartido y ejecución multi-instancia
+
+1. [x] Auditar persistencia de sesiones, refresh token, rotación y revocación en Bee Cuore.
+2. [x] Identificar estado realtime local: tickets, suscriptores SSE, cuotas y bus de eventos.
+3. [x] Auditar jobs durables, claims, leases, heartbeat, reintentos y recuperación de workers.
+4. [x] Separar los contratos de runtime de módulos (`jobs.schedule.v1`) de la infraestructura operativa del core.
+5. [x] Documentar requisitos de sesión compartida, caché no autoritativa, pub/sub y jobs distribuidos.
+6. [ ] Definir el almacén compartido de sesiones según la baseline de identidad y datos Lite.
+7. [ ] Definir mecanismo compartido de tickets, pub/sub y límites globales cuando las features realtime lo requieran.
+8. [ ] Cerrar el contrato de jobs del core y su relación con la capacidad de módulos, sin duplicar interfaces.
+9. [ ] Decidir si hace falta broker externo o si el almacén de datos soporta inicialmente el volumen.
+10. [ ] Definir semántica de scheduler y recuperación de ejecuciones periódicas cuando existan casos de uso.
+11. [ ] Implementar y probar con dos o más réplicas, concurrencia, pérdida de lease, caída de worker y desconexión realtime cuando se autorice la fase de implementación.
+
+**Criterio de salida:** las sesiones, los trabajos y los eventos declarados como compartidos mantienen su semántica con varias réplicas; la caché puede perderse sin pérdida de datos ni alteración de autorización.
+
 ### Fase 3. Persistencia y backup
 
 1. [x] Inventariar base de datos, archivos, paquetes, configuración y secretos necesarios.
