@@ -130,16 +130,68 @@ Cada solicitud privada debe validar la sesión y volver a resolver la cuenta y s
 
 ## 5. Recuperación y protección de la cuenta Owner
 
-La recuperación del Owner es un requisito de operación, no una excepción que permita saltarse la autorización.
+La recuperación del Owner es un requisito operativo de primera versión. Debe permitir recuperar una instalación sin convertir la recuperación en una vía para saltarse la autorización.
 
-Debe definirse un procedimiento seguro para:
-- restablecer una contraseña olvidada;
-- recuperar el acceso si el correo ya no está disponible;
-- rotar credenciales comprometidas;
-- revocar sesiones;
-- transferir la propiedad a otro usuario Owner autorizado.
+### 5.1 Códigos de recuperación MFA
 
-No se debe depender exclusivamente de editar variables de entorno después del bootstrap. Tampoco se debe crear una puerta trasera o una ruta de autenticación permanente basada en secretos de instalación.
+Al activar MFA mediante TOTP, el sistema generará un conjunto de códigos de recuperación de un solo uso (propuesta inicial: diez códigos).
+
+- Se mostrarán una sola vez durante el enrolamiento y cuando el Owner regenere el conjunto.
+- Se almacenarán únicamente como hashes seguros; nunca en claro.
+- Cada código se invalidará después de utilizarse.
+- Regenerar el conjunto invalidará todos los códigos anteriores.
+- La interfaz indicará cuántos códigos siguen disponibles, sin revelar su contenido.
+- Su uso requerirá la contraseña de la cuenta y sustituirá únicamente el segundo factor perdido; no permitirá restablecer por sí solo una contraseña olvidada.
+
+### 5.2 Recuperación por otro Owner
+
+Una instalación podrá tener más de un Owner. Un segundo Owner podrá iniciar la recuperación de la cuenta de otro Owner mediante un flujo administrativo explícito.
+
+- Se exigirá reautenticación reciente y MFA del Owner que inicia la operación, cuando tenga MFA habilitado.
+- La operación deberá incluir confirmación, motivo y registro de auditoría.
+- Permitirá iniciar un restablecimiento de credenciales o de MFA, pero no apropiarse silenciosamente de la cuenta ni cambiar su rol.
+- Se notificará al titular afectado por los canales disponibles.
+- Se revocarán las sesiones y credenciales de recuperación anteriores que correspondan.
+- No se podrá eliminar o degradar al último Owner activo.
+
+La recuperación por otro Owner no debe permitir que un Admin se eleve a Owner ni que un Owner se apropie de otra cuenta sin dejar rastro.
+
+### 5.3 Recuperación local mediante CLI
+
+Debe existir un procedimiento de emergencia para el operador que conserva acceso administrativo legítimo al servidor donde está instalada la aplicación.
+
+Se propone una interfaz CLI, por ejemplo `bee-cuore recovery owner`, sujeta a validación del diseño real del CLI del proyecto.
+
+- Solo estará disponible en el entorno local de administración; nunca como endpoint HTTP ni como contraseña maestra.
+- Exigirá permisos del sistema operativo y validará que se está actuando sobre la instalación y base de datos correctas.
+- Deberá identificar inequívocamente la cuenta Owner objetivo y requerir confirmación explícita.
+- Permitirá iniciar un restablecimiento seguro de contraseña y/o MFA, sin asignar privilegios adicionales ni cambiar la propiedad.
+- Revocará las sesiones activas y los factores o códigos de recuperación comprometidos.
+- Generará un evento de auditoría protegido. Si la aplicación o la base de datos no están disponibles, deberá dejar evidencia operativa local sin registrar secretos.
+- No imprimirá contraseñas, semillas TOTP ni tokens reutilizables en logs. Cualquier secreto temporal se mostrará una sola vez y requerirá cambio inmediato.
+- El comando no podrá crear un Owner adicional para eludir las reglas de propiedad.
+
+El nombre y las opciones definitivas del comando se decidirán tras auditar el CLI y el modelo de despliegue de Lite.
+
+### 5.4 Recuperación de contraseña por correo
+
+Cuando el servicio de correo esté configurado y verificado, el usuario podrá solicitar un enlace de restablecimiento.
+
+- El token será aleatorio, de un solo uso, almacenado como hash y con caducidad breve.
+- Las respuestas no revelarán si una dirección existe.
+- Se aplicarán límites de frecuencia y protección contra abuso.
+- Al completar el cambio, se revocarán las sesiones según la política de seguridad.
+- El enlace de restablecimiento de contraseña no desactivará ni sustituirá MFA.
+
+El correo no será un mecanismo automático para omitir el segundo factor. La recuperación de MFA seguirá los códigos de emergencia, otro Owner autorizado o el procedimiento local de servidor.
+
+### 5.5 Principios comunes
+
+- No se dependerá de modificar variables `.env` después del bootstrap para recuperar una cuenta.
+- No existirá una cuenta maestra, contraseña universal, endpoint oculto ni secreto compartido de recuperación.
+- Toda recuperación será limitada, explícita, auditable y revocable.
+- La recuperación de credenciales no cambiará automáticamente el rol, la membership ni la propiedad.
+- Se documentará el procedimiento de recuperación y se recomendará probarlo periódicamente.
 
 La transferencia de propiedad y la regla de al menos un Owner activo se especifican en el modelo de organización. La recuperación de credenciales no debe cambiar automáticamente el rol ni la propiedad.
 
@@ -147,9 +199,15 @@ La transferencia de propiedad y la regla de al menos un Owner activo se especifi
 
 Bee Cuore `agente-dos` contiene infraestructura TOTP y MFA de Super Admin, además de autenticación Google opcional asociada al Tenant. No debe asumirse que esos flujos son directamente aplicables a Lite.
 
-Propuesta:
+Decisión de producto para Lite:
 - La autenticación local por contraseña es el método inicial obligatorio.
-- MFA para Owner debe evaluarse como requisito de seguridad antes de cerrar la primera versión.
+- MFA estará disponible desde la primera versión y se utilizará TOTP compatible con aplicaciones como Google Authenticator y Microsoft Authenticator.
+- La exigencia de MFA para el Owner estará activada por defecto en una instalación nueva.
+- El Owner podrá desactivar expresamente esa exigencia desde la configuración de seguridad, previa reautenticación. La operación quedará auditada.
+- La política se conservará como configuración persistente de la instalación; no se modificará por cambiar variables `.env` después del bootstrap.
+- El enrolamiento incluirá verificación del primer código TOTP y generación de códigos de recuperación.
+- La recuperación de MFA seguirá los mecanismos de la sección 5; el correo no podrá omitir el segundo factor.
+- La arquitectura dejará preparado un ámbito de política para otros usuarios, pero la primera versión implementará la exigencia configurable del Owner. No se debe presentar como ya implementada una política global para todos los usuarios.
 - Los proveedores externos serán opcionales y no deben ser necesarios para completar una instalación.
 - La vinculación de proveedor debe requerir una sesión autenticada y prueba de control de la cuenta.
 - Un proveedor externo no debe poder crear una cuenta automáticamente si el auto-registro está deshabilitado.
@@ -208,8 +266,8 @@ La rama de Tenant existente se creó desde `main` y esta rama de identidad tambi
 
 1. Confirmar si el identificador de inicio de sesión será exclusivamente email o si se admitirá un username independiente.
 2. Definir nombre visible y datos mínimos del perfil inicial.
-3. Cerrar la política de MFA obligatoria para Owner.
-4. Definir recuperación de cuenta y recuperación de instalación.
+3. Definir la política de MFA para usuarios distintos del Owner; la política del Owner queda activada por defecto y es configurable por el propio Owner.
+4. Cerrar detalles operativos de recuperación: expiraciones, límites, notificaciones, formato de códigos y opciones concretas del CLI.
 5. Definir invitaciones frente a creación directa de cuentas por Owner/Admin.
 6. Cerrar expiraciones, rotación, cookies y límites de sesión.
 7. Definir la política de unicidad de email y vinculación de identidades externas.
