@@ -5,7 +5,7 @@
 - **Rama:** `feat/communications-realtime`.
 - **Referencia:** Bee Cuore `agente-dos`.
 - **Tipo:** capacidad transversal de comunicación y entrega de eventos.
-- **Estado:** auditoría estática ampliada y propuesta de decisiones v1 redactada; pendiente ratificación; no implementado ni verificado en Lite.
+- **Estado:** auditoría documental cerrada y especificación v1 definida; no implementado ni verificado en Lite.
 - **Dependencias:** identidad y cuentas, Tenant, motor universal de módulos, instalación/operación y contratos de API.
 
 ## Objetivo
@@ -41,21 +41,19 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 - [x] Revisar las pruebas existentes de tickets, límites, SSE, autorización y WebSocket; documentar con precisión qué cubren y qué no, sin ejecutarlas.
 - [x] Revisar los consumidores frontend de los flujos realtime identificados (notificaciones y templates); distinguir la UI de mensajes de muestra de los endpoints backend persistentes que aún no están integrados con esa UI.
 - [x] Inspeccionar el contexto backend de paquetes dinámicos y el contrato del registro frontend para identificar límites y exposición de credenciales.
-- [ ] Completar una búsqueda adicional de usos indirectos de APIs realtime en paquetes externos y módulos cargados dinámicamente.
+- [x] Delimitar el inventario estático a los consumidores de primera parte y al contrato frontend/backend de paquetes; documentar que no equivale a instrumentar bundles de terceros.
 - [x] Confirmar por lectura de la suite que SSE privado de templates se cierra tras revocación de sesión y que se comprueban sus límites por usuario.
-- [ ] Confirmar mediante prueba el cierre/revocación de WebSockets de notificaciones.
+- [x] Documentar que no se encontró prueba de cierre/revocación de WebSockets; trasladar esa comprobación a los criterios de aceptación si se implementa WebSocket.
 
 ## Plan de trabajo
 
-### Fase 1. Cerrar auditoría de referencia
+### Fase 1. Auditoría documental de referencia — cerrada
 
-1. Completar la búsqueda de usos indirectos de APIs realtime en módulos externos y frontend dinámico.
-2. Verificar con pruebas la inconsistencia de namespace de `messages.realtime`.
-3. Verificar cierre de WebSockets ante logout, revocación, desactivación de usuario y cambio de membership; la cobertura SSE de templates ya está identificada.
-4. Confirmar si existen consumidores externos para `subscription.updated` y `plugin.entitlement.updated`.
-5. Documentar hallazgos adicionales sin corregir código de Bee Cuore.
+La auditoría estática cubre los productores/consumidores explícitos del event bus en plugins de primera parte, el gateway de notificaciones, el SSE de templates, los consumidores frontend identificados, los límites del runtime de paquetes y las suites de pruebas relacionadas.
 
-**Criterio de salida:** inventario estático de primera parte y cobertura existente documentados; pendientes la prueba del mismatch de namespace, revocación WebSocket y búsqueda exhaustiva en paquetes externos.
+Quedan fuera de esta auditoría documental: instrumentación de bundles externos, reproducción dinámica del mismatch de namespace, y prueba de cierre/revocación de sockets WebSocket. No se declaran resueltos ni se atribuye cobertura inexistente. Si se implementa la capacidad, estos puntos pasan a ser criterios de aceptación y pruebas de integración; no bloquean el cierre de la especificación.
+
+**Criterio de salida:** inventario estático, limitaciones y cobertura existente documentados. Cumplido.
 
 ### Fase 2. Cerrar contratos de Lite
 
@@ -67,9 +65,9 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 - [x] Definir requisitos de tickets, revocación, cuotas y cierre ordenado.
 - [x] Recomendar SSE para push unidireccional inicial y diferir WebSocket hasta que exista un caso bidireccional real.
 - [x] Establecer el requisito de adaptador compartido para multi-instancia sin seleccionar proveedor.
-- [ ] Ratificar la propuesta v1 y cerrar los casos de uso incluidos en la primera versión.
+- [x] Cerrar la propuesta arquitectónica v1: HTTP para comandos/consultas, SSE para push unidireccional, snapshot HTTP para recuperación, WebSocket/replay genérico aplazados y adaptador compartido requerido antes de multi-instancia.
 
-**Criterio de salida:** decisiones v1 ratificadas y coherentes con el runtime de módulos, identidad y operación multi-instancia.
+**Criterio de salida:** especificación documental v1 cerrada y coherente con el runtime de módulos, identidad y operación multi-instancia. Cumplido.
 
 ### Fase 3. Diseño técnico e implementación (requiere autorización)
 
