@@ -40,6 +40,7 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 - [x] Inventariar las llamadas explícitas al event bus en los plugins de primera parte y clasificar productores/consumidores conocidos.
 - [x] Revisar las pruebas existentes de tickets, WebSocket, SSE y autorización; documentar su cobertura sin ejecutarlas.
 - [x] Revisar los consumidores frontend de los flujos realtime identificados (notificaciones y templates) y confirmar que la bandeja de mensajes actual es una preview sin transporte conectado.
+- [x] Inspeccionar el contexto backend de paquetes dinámicos y el contrato del registro frontend para identificar límites y exposición de credenciales.
 - [ ] Completar una búsqueda adicional de usos indirectos de APIs realtime en paquetes externos y módulos cargados dinámicamente.
 - [ ] Confirmar el comportamiento de cierre/revocación de sockets mediante pruebas en la referencia.
 
