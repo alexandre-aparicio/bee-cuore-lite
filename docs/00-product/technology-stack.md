@@ -93,6 +93,22 @@ La revisión de `agente-dos` confirma los siguientes mecanismos en el código ac
 
 **Inconsistencia documental detectada en Bee Cuore:** `docs/architecture/adr-native-angular-plugin-federation.md` todavía describe Angular 19.2.15 y Native Federation 19.x, mientras que los manifiestos actuales revisados declaran Angular 22.2.7 y Native Federation 22.2.5. El ADR también se identifica como prototipo. Por tanto, ese ADR histórico no se debe utilizar como fuente de versiones actuales ni como prueba de que todos sus criterios de aceptación estén verificados. Queda pendiente reconciliarlo con el código y con el estado real de CI antes de trasladar cualquier conclusión de madurez a Lite.
 
+
+### 4.1.2 Compilación y empaquetado de módulos frontend
+
+La auditoría de los scripts de `agente-dos` muestra que la compilación de los remotos utiliza las dependencias instaladas en `apps/web/node_modules`:
+
+- Cada script de construcción de remoto comprueba que existen las dependencias del host.
+- Si el remoto no tiene un directorio `node_modules`, crea temporalmente un enlace al `apps/web/node_modules` del host y lo retira al terminar si fue creado por el propio script.
+- Si ya existe un enlace hacia otra ubicación, la compilación se detiene para evitar utilizar dependencias distintas accidentalmente.
+- El script raíz `build:plugin-packages` compila el backend y los remotos configurados antes de construir los ZIP.
+
+El empaquetador `scripts/build-plugin-packages.mjs` construye los ZIP, recoge los artefactos frontend de Native Federation, genera el manifiesto `bee-plugin.json`, calcula el digest del contenido y firma el paquete. Comprueba que las claves pública y privada corresponden y que los metadatos del manifiesto del módulo coinciden con la definición del empaquetador. También elimina ZIP de versiones anteriores de los identificadores que gestiona para evitar que quede un artefacto obsoleto junto al actual.
+
+**Riesgo de mantenimiento identificado:** las versiones de los paquetes se encuentran declaradas explícitamente en la lista `PACKAGES` del empaquetador, mientras que los metadatos también existen en los manifiestos propios de cada módulo. El proceso detecta diferencias entre ambos, pero mantener dos fuentes editables de versión sigue exigiendo actualizar ambas coordinadamente. Para Lite, el diseño deberá definir una única fuente de verdad para la versión del módulo y derivar de ella el nombre del ZIP, el manifiesto y los metadatos de publicación.
+
+**Regla de instalación para Lite:** un ZIP válido criptográficamente no demuestra por sí solo compatibilidad con el runtime. Antes de activar el paquete se deben validar versión de plataforma, runtime backend, contrato de federación frontend, dependencias de módulos, servicios requeridos, migraciones y permisos. La instalación debe rechazar incompatibilidades sin modificar versiones globales ni activar parcialmente el módulo.
+
 ### 4.2 Módulos backend
 
 Los módulos backend que se cargan dentro del proceso de Bee Cuore deben respetar el runtime Node.js y los contratos de la API/plataforma:
