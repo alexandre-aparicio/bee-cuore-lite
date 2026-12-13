@@ -41,11 +41,13 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 ### Fase 2. Contrato de instalación Lite
 
-1. Decidir perfil soportado (Compose u otro).
-2. Definir requisitos de host y configuración previa.
-3. Definir secuencia de servicios y readiness.
-4. Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
-5. Definir idempotencia, reintentos y comportamiento ante fallos parciales.
+1. [x] Evaluar Docker Compose single-host como perfil inicial, frente a instalación nativa y orquestación multi-host.
+2. [x] Documentar Compose single-host como propuesta recomendada, sin ratificarla todavía.
+3. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
+4. [ ] Definir requisitos mínimos medidos del host y configuración previa.
+5. [ ] Definir secuencia de servicios y readiness.
+6. [ ] Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
+7. [ ] Definir idempotencia, reintentos y comportamiento ante fallos parciales.
 
 **Criterio de salida:** instalación limpia reproducible y segura, con ownership claro entre instalador y bootstrap.
 
