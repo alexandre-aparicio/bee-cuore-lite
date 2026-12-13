@@ -90,7 +90,7 @@ Las notificaciones se guardan en MongoDB antes de enviarse al socket. Los mensaj
 
 El cliente Angular obtiene un ticket por HTTP usando Bearer token y luego abre WebSocket con el ticket en la URL. Ante cierre intenta reconectar con un retardo fijo de cinco segundos. No se observó backoff exponencial con jitter ni un protocolo de replay en ese cliente.
 
-La sesión y membership se validan durante el handshake. En el handler WebSocket inspeccionado no se observa una revalidación periódica de sesión ni una notificación explícita de revocación para cerrar conexiones ya abiertas. Debe tratarse como una brecha que Lite debe resolver; no asumir que la autorización del handshake basta para toda la vida de la conexión.
+La sesión, usuario, membership y estado de organización se validan durante el handshake. En el handler WebSocket inspeccionado no se observa una revalidación periódica de sesión ni una notificación explícita de revocación para cerrar conexiones ya abiertas. La prueba SSE de templates no cubre este WebSocket; la revocación de sockets sigue siendo una brecha que Lite debe resolver.
 
 Límites de escalabilidad:
 - tickets, conexiones y suscriptores viven en memoria de una instancia;
@@ -151,15 +151,15 @@ El evento `membership.status.changed` sí figura en la lista explícita de event
 
 - `test/realtime-limits.test.ts`: cubre expiración, uso único y capacidad de tickets, churn de tickets y cuotas por IP/usuario/límite agregado del servidor.
 - `test/notifications.integration.test.ts`: cubre autorización HTTP, aislamiento de notificaciones entre tenants, lectura/contador/marcado idempotente y emisión de un ticket WebSocket con TTL esperado. No abre un socket ni comprueba entrega de `notification:new` o `message:new`.
-- `test/auth.integration.test.ts`: abre un stream SSE, comprueba el snapshot inicial y actualizaciones de tema/instalación de templates, y rechaza un ticket inválido. No comprueba replay/cursor, distribución entre instancias ni revocación durante el stream en el fragmento inspeccionado.
+- `test/auth.integration.test.ts`: abre streams SSE, comprueba snapshot inicial, límites de conexiones por usuario y cierre del stream privado después de revocar la sesión. No comprueba replay/cursor ni distribución entre instancias.
 - No se identificó un test dedicado a `BeeEventBus` ni una prueba que cubra el emparejamiento productor/consumidor de `messages.realtime`.
-- En el árbol de pruebas no se identificó una suite específica de WebSocket ni una prueba de cierre de socket por logout, revocación de sesión o cambio de membership.
+- `test/notifications.integration.test.ts` no abre un socket: solo comprueba que el endpoint emite un ticket con TTL de 30 segundos. No se identificó una prueba de entrega `notification:new`/`message:new` ni de cierre de WebSocket por logout, revocación de sesión o cambio de membership.
 
 **Frontend identificado en esta revisión:**
 
 - `notification-center.component.ts` consume WebSocket para notificaciones y reconecta con retardo fijo.
 - `template-engine.service.ts` consume SSE para cambios de templates y solicita un ticket nuevo tras fallo.
-- `messages-inbox.component.ts` se declara expresamente como preview: sus conversaciones son datos de muestra y el envío/recepción no está conectado.
+- `messages-inbox.component.ts` se declara expresamente como preview: la UI usa conversaciones de muestra y el envío/recepción no está conectado. Por separado, `messages.plugin.ts` sí contiene endpoints backend persistentes para conversaciones/mensajes y emite eventos de entrega; no debe confundirse esa implementación parcial del backend con una experiencia de mensajería integrada y operativa en el frontend.
 
 Esta revisión cubre los consumidores de los flujos realtime ya identificados y el inventario de llamadas explícitas al event bus en plugins de primera parte. No equivale a una búsqueda dinámica exhaustiva de cualquier uso indirecto de APIs de navegador dentro de paquetes externos.
 
@@ -356,7 +356,7 @@ Los flujos realtime de primera versión deben limitarse a casos que tengan una f
 - cambios de configuración que ya dispongan de endpoint de lectura: invalidar/refrescar la vista;
 - estado de operaciones largas: consultar el job durable y recibir señales de progreso si el caso lo requiere.
 
-La mensajería en tiempo real no se incluye por el mero hecho de existir una preview en Bee Cuore. El componente de mensajes auditado es una preview con datos de muestra y sin transporte conectado; la mensajería completa deberá definirse como capacidad funcional propia antes de incorporarla al alcance realtime.
+La mensajería en tiempo real no se incluye por el mero hecho de existir una preview en Bee Cuore. La UI de mensajes auditada es una preview con datos de muestra y sin envío/recepción conectado. El backend de mensajes sí contiene persistencia y endpoints de conversaciones/mensajes, pero su integración frontend y la entrega realtime efectiva no están acreditadas; antes de incluir mensajería en el alcance v1 hay que cerrar esa integración y resolver el mismatch de evento descrito en 3.2.
 
 ### 9.2 Transporte recomendado: SSE primero
 
@@ -444,3 +444,14 @@ Evidencia adicional:
 - src/plugins/native-modules/native-modules.plugin.ts: c2f86ee63ea3a9b444cc1afbcb6ad3ae9d417f90.
 
 La búsqueda de usos directos de WebSocket, EventSource o APIs equivalentes dentro de todos los paquetes externos y sus bundles no queda cerrada por esta inspección. Se mantiene como pendiente y no se infiere ausencia a partir de los archivos anteriores.
+
+### 3.8 Alcance exacto de revocación probado
+
+La lectura completa de la prueba `test/auth.integration.test.ts` (SHA `ea4797d1f803ac4c5725dd976e62c86330142da5`) permite precisar el alcance de la cobertura:
+
+- La prueba abre un stream privado de templates, consume el snapshot inicial, marca como revocada la sesión persistida en `refresh_sessions` y comprueba que la siguiente lectura termina con `done === true`.
+- La misma suite abre cinco streams simultáneos para el usuario y comprueba que el siguiente supera el límite con HTTP 429.
+- Esto acredita revocación durante SSE de templates en el escenario probado; no acredita el cierre de sockets WebSocket de notificaciones.
+- En `notifications.plugin.ts`, el handshake valida la sesión, pero el código revisado no instala un listener de revocación ni un ciclo de revalidación para los sockets ya aceptados.
+
+Por tanto, el requisito Lite debe distinguir **SSE** y **WebSocket**: conservar el cierre probado en SSE y especificar/pruebar el mismo límite de revocación para cualquier WebSocket que se incorpore. La propuesta v1 SSE-first reduce el alcance inicial, pero no elimina este requisito de seguridad.
