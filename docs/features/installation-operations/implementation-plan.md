@@ -90,6 +90,15 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 **Criterio de salida:** procedimientos reproducibles y verificados, CI verde y runbooks probados.
 
+### Auditoría técnica adicional (cerrada documentalmente)
+
+- [x] Confirmar que los archivos de usuario viven en filesystem y que MongoDB solo conserva metadatos/referencias.
+- [x] Confirmar que los paquetes instalados tienen filesystem y registro/versiones en MongoDB.
+- [x] Inventariar las claves de cifrado/firma observadas y su impacto en recuperación.
+- [x] Distinguir migraciones de módulos del mecanismo de migración global del core.
+- [ ] Diseñar el registro y ejecutor de migraciones de core para Lite.
+- [ ] Definir política de continuidad/rotación de claves y recuperación de secretos.
+- [ ] Definir snapshot/ventana consistente para backup coordinado de MongoDB + archivos + paquetes.
 ## Riesgos principales
 
 - Respaldar solo MongoDB y omitir archivos, paquetes o claves.
