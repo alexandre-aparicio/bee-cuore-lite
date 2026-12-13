@@ -28,11 +28,11 @@ Durante la primera instalación se crea una única cuenta inicial con rol **Owne
 
 Configuración propuesta:
 
-- `LITE_OWNER_EMAIL`: correo usado como identificador de inicio de sesión.
-- `LITE_OWNER_PASSWORD`: contraseña inicial.
-- El nombre visible del Owner será un dato de perfil separado y no debe confundirse con el identificador de autenticación.
+- `OWNER_USERNAME`: nombre de usuario usado como identificador de inicio de sesión.
+- `OWNER_PASSWORD`: contraseña inicial.
+- El nombre visible del Owner será un dato de perfil separado y no debe confundirse con el identificador de autenticación. El correo, si se solicita, será un dato de contacto y no sustituirá al username como identificador de acceso.
 
-La autenticación actual de Bee Cuore utiliza correo electrónico como identificador. Por ello, esta especificación propone mantener ese contrato en Lite. Si el producto requiere un nombre de usuario independiente del correo, deberá decidirse antes de implementar el formulario y el esquema de cuentas.
+Bee Cuore utiliza correo electrónico como identificador en la rama auditada, pero Lite adopta el identificador explícito `OWNER_USERNAME` solicitado para el bootstrap. El modelo Lite debe normalizar y garantizar la unicidad del username. El correo será un atributo de contacto opcional o requerido por flujos que lo necesiten, pero no el identificador principal de login.
 
 La cuenta inicial se crea con una membership activa `owner` en el Tenant único. No se crea un rol `super_admin` ni una identidad de Super Admin de plataforma.
 
@@ -42,7 +42,7 @@ El bootstrap debe ser idempotente y seguro frente a reinicios:
 
 - Si la cuenta inicial no existe y el almacenamiento está vacío, se crea.
 - Si ya existe, no se vuelve a crear ni se reemplaza su contraseña por el valor actual del entorno.
-- Cambiar `LITE_OWNER_PASSWORD` después del primer bootstrap no debe cambiar la contraseña persistida.
+- Cambiar `OWNER_PASSWORD` después del primer bootstrap no debe cambiar la contraseña persistida.
 - El arranque normal no debe reactivar silenciosamente una cuenta deshabilitada ni alterar su correo.
 - Una instalación parcialmente inicializada debe poder reintentarse sin duplicar usuario, Tenant, organización o membership.
 - Si hay una configuración incompleta o contradictoria, el proceso debe fallar de forma explícita y segura, no crear una segunda identidad.
@@ -64,7 +64,8 @@ No se habilitará el registro público libre por defecto. Cualquier alta públic
 Cuenta local de autenticación:
 
 - identificador interno estable;
-- correo normalizado y único dentro de la instalación;
+- username normalizado y único dentro de la instalación;
+- correo electrónico de contacto, si está configurado, con política de unicidad definida;
 - nombre visible y datos de perfil;
 - hash de contraseña, cuando use autenticación local;
 - estado habilitado/deshabilitado;
@@ -98,7 +99,7 @@ Representa una autenticación activa y debe vincularse, como mínimo, a:
 
 ### Inicio de sesión
 
-- Normalizar el correo antes de buscar la cuenta.
+- Normalizar el username antes de buscar la cuenta.
 - Rechazar cuentas inexistentes, deshabilitadas o con contraseña incorrecta con respuestas que no permitan enumerar usuarios.
 - Aplicar controles de frecuencia y protección contra intentos automatizados.
 - Verificar que existe una membership activa para el Tenant de la instalación.
@@ -264,7 +265,7 @@ La rama de Tenant existente se creó desde `main` y esta rama de identidad tambi
 
 ## 10. Decisiones pendientes
 
-1. Confirmar si el identificador de inicio de sesión será exclusivamente email o si se admitirá un username independiente.
+1. Definir reglas exactas de normalización y caracteres permitidos del username; el identificador inicial es `OWNER_USERNAME`.
 2. Definir nombre visible y datos mínimos del perfil inicial.
 3. Definir la política de MFA para usuarios distintos del Owner; la política del Owner queda activada por defecto y es configurable por el propio Owner.
 4. Cerrar detalles operativos de recuperación: expiraciones, límites, notificaciones, formato de códigos y opciones concretas del CLI.
