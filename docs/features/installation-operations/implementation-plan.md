@@ -45,7 +45,7 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 2. [x] Documentar Compose single-host como propuesta recomendada, sin ratificarla todavía.
 3. [x] Definir la ruta arquitectónica de evolución desde una instalación inicial pequeña hacia despliegues cloud escalables.
 4. [x] Establecer requisitos de portabilidad: backend sin estado local obligatorio, almacenamiento desacoplado, coordinación de workers/migraciones, configuración externa y readiness.
-5. [ ] Definir interfaces/adaptadores concretos y pruebas de despliegue multi-instancia cuando se autorice implementación.
+5. [x] Auditar Files de Bee Cuore y documentar el contrato de servicio y la separación propuesta entre dominio, metadatos y adaptador binario.\n6. [ ] Definir e implementar ports/adaptadores concretos y pruebas de contrato cuando se autorice implementación.
 6. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
 7. [ ] Definir requisitos mínimos medidos del host y configuración previa.
 8. [ ] Definir secuencia de servicios y readiness.
@@ -131,7 +131,7 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 ### Auditoría técnica adicional (cerrada documentalmente)
 
-- [x] Confirmar que los archivos de usuario viven en filesystem y que MongoDB solo conserva metadatos/referencias.
+- [x] Confirmar que los archivos de usuario viven en filesystem y que MongoDB solo conserva metadatos/referencias.\n- [x] Auditar el servicio Files, sus consumidores y sus límites de portabilidad; documentar el port de almacenamiento binario propuesto para Lite.\n- [ ] Implementar adaptador de filesystem y pruebas contractuales comunes antes de añadir proveedores cloud.
 - [x] Confirmar que los paquetes instalados tienen filesystem y registro/versiones en MongoDB.
 - [x] Inventariar las claves de cifrado/firma observadas y su impacto en recuperación.
 - [x] Distinguir migraciones de módulos del mecanismo de migración global del core.
