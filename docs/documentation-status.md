@@ -87,6 +87,7 @@ La especificación de una funcionalidad no certifica que esté implementada.
 
 - `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles.
 - `feat/module-engine`: especificación del motor universal. Incluye el plan de implementación, contrato propuesto del manifiesto v1 (`module-manifest-v1.md`) y contrato del runtime/registro universal (`module-runtime-contract.md`): descriptor normalizado, estados, capacidades versionadas, permisos por edición, carga y límites de seguridad. En curso; falta ratificar decisiones pendientes, publicar schema ejecutable y convertir capacidades en servicios probados. No implica implementación en Lite.
+- `feat/template-engine`: auditoría de la rama `agente-dos` de Bee Cuore y especificación del motor de templates (`docs/features/template-engine/template-engine-architecture.md`). Documenta targets public/dashboard, manifests, catálogo actual y legacy, composición nativa Aura/Aura Unstyled/Obsidian, paquetes visuales/tokens, configuración declarativa de páginas, componentes compartidos, selección, preview, persistencia, modos y límites entre presentación y dominio. En curso; falta inventariar las superficies/páginas definitivas de Lite y ratificar las decisiones v1. No implica implementación en Lite.
 
 ## Siguientes funcionalidades a especificar
 
