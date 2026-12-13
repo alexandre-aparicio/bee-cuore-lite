@@ -37,8 +37,8 @@ No incluye:
 ## Especificación
 
 La definición funcional y arquitectónica se encuentra en:
-- [Modelo de instalación, Tenant y organización](01-architecture/tenant-model.md)
-- [Usuarios, roles y permisos](01-architecture/users-roles-and-permissions.md)
+- [Modelo de instalación, Tenant y organización](../../01-architecture/tenant-model.md)
+- [Usuarios, roles y permisos](../../01-architecture/users-roles-and-permissions.md)
 
 ## Plan de construcción
 
