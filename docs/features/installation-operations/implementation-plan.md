@@ -43,11 +43,14 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 1. [x] Evaluar Docker Compose single-host como perfil inicial, frente a instalación nativa y orquestación multi-host.
 2. [x] Documentar Compose single-host como propuesta recomendada, sin ratificarla todavía.
-3. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
-4. [ ] Definir requisitos mínimos medidos del host y configuración previa.
-5. [ ] Definir secuencia de servicios y readiness.
-6. [ ] Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
-7. [ ] Definir idempotencia, reintentos y comportamiento ante fallos parciales.
+3. [x] Definir la ruta arquitectónica de evolución desde una instalación inicial pequeña hacia despliegues cloud escalables.
+4. [x] Establecer requisitos de portabilidad: backend sin estado local obligatorio, almacenamiento desacoplado, coordinación de workers/migraciones, configuración externa y readiness.
+5. [ ] Definir interfaces/adaptadores concretos y pruebas de despliegue multi-instancia cuando se autorice implementación.
+6. [ ] Confirmar perfil soportado tras auditar el VPS y la baseline tecnológica Lite.
+7. [ ] Definir requisitos mínimos medidos del host y configuración previa.
+8. [ ] Definir secuencia de servicios y readiness.
+9. [ ] Coordinar bootstrap con identidad y Tenant sin duplicar su lógica.
+10. [ ] Definir idempotencia, reintentos y comportamiento ante fallos parciales.
 
 **Criterio de salida:** instalación limpia reproducible y segura, con ownership claro entre instalador y bootstrap.
 
