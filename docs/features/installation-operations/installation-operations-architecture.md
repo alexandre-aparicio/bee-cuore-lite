@@ -112,6 +112,13 @@ Un despliegue multi-host u orquestado resolvería problemas de escala/alta dispo
 
 **Estado:** propuesta recomendada para orientar el diseño; pendiente de ratificación junto con la auditoría del VPS y la baseline tecnológica de Lite.
 
+Referencias oficiales utilizadas para este perfil:
+
+- Docker Compose, *Use Compose in production*: https://docs.docker.com/compose/how-tos/production/
+- Docker Engine, *Volumes*: https://docs.docker.com/engine/storage/volumes/
+- Docker Compose, *Volumes reference*: https://docs.docker.com/reference/compose-file/volumes/
+
+
 ### 3.2 Configuración previa
 
 Antes de arrancar se validarán:
