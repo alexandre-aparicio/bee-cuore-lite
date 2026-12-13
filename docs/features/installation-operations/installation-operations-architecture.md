@@ -586,6 +586,115 @@ Cada release indicará si admite actualización directa desde la versión instal
 6. Actualización manual asistida frente a actualización programada por el operador.
 7. Duración de mantenimiento y ventanas aceptables según perfil de instalación.
 
+
+## 10.10. Contrato propuesto de backup coordinado para Lite
+
+Esta sección concreta la brecha detectada en 10.4 y 10.6. Define cómo obtener un punto de recuperación coherente entre MongoDB, archivos, paquetes y secretos. Es un contrato propuesto para Lite; no implica que exista implementación ni que el procedimiento haya sido probado.
+
+### 10.10.1. Unidad de recuperación
+
+Un backup recuperable no es un conjunto de copias independientes. Debe representar un único punto lógico de la instalación e incluir:
+
+- **Base de datos:** datos de negocio, metadatos de archivos, registro/versiones de módulos, configuración y estados operativos necesarios.
+- **Archivos:** contenido binario y estructura persistida referenciada desde la base de datos.
+- **Paquetes:** artefactos instalados y versiones exactas que correspondan a los registros de la base de datos.
+- **Configuración:** configuración no secreta necesaria para reconstruir servicios, rutas, límites y dependencias.
+- **Secretos:** claves y credenciales imprescindibles para descifrar los datos restaurados, empaquetadas y cifradas mediante un mecanismo de custodia separado.
+- **Identidad del software:** release/digests, schema version y versión del formato de backup.
+
+La unidad debe tener un identificador único de backup y un manifiesto que vincule todos sus componentes. Un dump de MongoDB, una copia del volumen de archivos o una exportación de paquetes aislada no se etiquetará como backup completo.
+
+### 10.10.2. Consistencia entre almacenes
+
+La consistencia se garantiza mediante un coordinador de backup, no confiando en que las copias secuenciales sean suficientemente próximas en el tiempo.
+
+Flujo recomendado:
+
+1. Adquirir un lease exclusivo de backup y comprobar que no existe una actualización, migración global o restauración activa.
+2. Registrar el estado inicial: instalación, release, schema version, estado de migraciones y almacenes configurados.
+3. Activar una barrera de escritura para operaciones que afecten a datos respaldados. Las nuevas escrituras se rechazan o esperan; las operaciones en curso terminan y se drenan.
+4. Confirmar un punto de consistencia lógico y registrar su identificador/instante. Las referencias de MongoDB a archivos y paquetes deben corresponder al contenido que se va a capturar.
+5. Capturar MongoDB y los almacenes de archivos/paquetes usando snapshots coordinados o una ventana de mantenimiento que mantenga la barrera hasta completar las capturas.
+6. Capturar la configuración y el conjunto de secretos mediante el procedimiento seguro definido para la instalación.
+7. Liberar la barrera solo cuando todos los componentes hayan quedado fijados en snapshots inmutables o copias completas independientes del origen.
+8. Calcular checksums, tamaños y resultados de verificación; generar y sellar el manifiesto.
+9. Publicar/mover el conjunto al destino final y confirmar su disponibilidad antes de marcarlo como completado.
+10. Liberar el lease y registrar duración, resultado y cualquier advertencia.
+
+No se debe afirmar que varios snapshots de volúmenes son atómicos por el mero hecho de ejecutarlos en una misma ventana. Si la tecnología de almacenamiento no ofrece snapshot atómico multi-volumen, la barrera de escritura debe mantenerse hasta que cada copia sea independiente y consistente. Si esto no puede garantizarse, el backup se marca incompleto.
+
+Las operaciones de archivos y paquetes deben respetar la misma barrera o un protocolo de escritura versionado que permita demostrar qué objetos pertenecen al punto de consistencia. No se debe depender únicamente de timestamps aproximados.
+
+### 10.10.3. Manifiesto y verificación
+
+El manifiesto será versionado y no contendrá secretos. Como mínimo registrará:
+
+| Campo | Propósito |
+|---|---|
+| backupId | Identificador único e inmutable del conjunto. |
+| formatVersion | Versión del formato de backup y reglas de restauración. |
+| createdAt | Inicio y finalización de la captura, con zona horaria UTC. |
+| installationId | Identificador no secreto de la instalación de origen. |
+| release | Versión, commit y digests de backend/frontend. |
+| schemaVersion | Versión del esquema de core y estado de migraciones. |
+| consistencyPoint | Identificador del punto lógico y método usado para congelar escrituras. |
+| components | Inventario de base de datos, archivos, paquetes, configuración y bundle de secretos. |
+| componentChecksums | Algoritmo, checksum, tamaño y ubicación lógica de cada componente. |
+| encryption | Algoritmo/formato y referencia al mecanismo de custodia; nunca la clave en claro. |
+| verification | Resultado y fecha de las verificaciones realizadas. |
+| restoreRequirements | Versiones/herramientas mínimas y dependencias necesarias para restaurar. |
+
+La verificación debe comprobar integridad criptográfica de cada componente, legibilidad del manifiesto, disponibilidad de los elementos referenciados y posibilidad de descifrado por un operador autorizado. Un checksum correcto demuestra integridad del artefacto, no consistencia funcional entre base de datos y filesystem.
+
+Estados mínimos del backup: preparing, write_barrier, capturing, verifying, completed, failed e incomplete. Solo completed puede presentarse como backup válido; incomplete puede conservarse para diagnóstico, pero no se ofrece como punto de restauración garantizado.
+
+### 10.10.4. Secretos y custodia
+
+- Los secretos no se incluyen en el manifiesto ni en logs.
+- El bundle de secretos se cifra con una clave de backup o mecanismo de envoltura independiente del host respaldado.
+- La recuperación debe ser posible aunque el servidor original se haya perdido; no puede depender exclusivamente de una clave almacenada en ese mismo servidor.
+- La autorización para descifrar debe estar separada del acceso ordinario a los datos.
+- La pérdida de la clave de envoltura debe tratarse como pérdida potencial del backup de secretos.
+- La rotación de claves debe conservar la capacidad de descifrar backups históricos durante su periodo de retención o definir una migración/re-envoltura verificable.
+- Las claves públicas necesarias para verificar paquetes se conservan con el inventario; las claves privadas de firma no se exportan como parte de un backup ordinario salvo que exista un procedimiento de custodia explícito.
+
+### 10.10.5. Restauración del conjunto
+
+La restauración se realizará en una instalación aislada y compatible, siguiendo el manifiesto:
+
+1. Verificar identidad, firma/integridad del manifiesto y checksums antes de modificar el destino.
+2. Confirmar disponibilidad de la versión de software/herramientas compatible y del mecanismo autorizado para descifrar secretos.
+3. Restaurar configuración base y preparar almacenes vacíos aislados.
+4. Restaurar archivos y paquetes en ubicaciones temporales, validando checksums y estructura.
+5. Restaurar la base de datos correspondiente al mismo consistencyPoint.
+6. Restaurar las claves/secretos necesarios de forma segura, sin volcarlos a logs.
+7. Verificar referencias cruzadas: metadatos de archivos contra contenido, registros de paquetes contra artefactos y versiones, y configuración contra servicios presentes.
+8. Ejecutar validaciones de esquema y migraciones únicamente mediante el procedimiento de recuperación/upgrade compatible; no aplicar automáticamente la última release.
+9. Arrancar servicios sin tráfico externo, ejecutar smoke checks y validar lectura/escritura controlada.
+10. Registrar el resultado del restore drill, duración, versión y discrepancias antes de autorizar su uso.
+
+No se mezclan componentes de distintos backupId ni se completa una restauración con el archivo/paquete “más reciente” encontrado en producción. Si falta un componente, el conjunto no se considera restaurado correctamente.
+
+### 10.10.6. Fallos, reintentos y retención
+
+- Un fallo antes de fijar snapshots puede abortar y liberar la barrera sin producir un backup válido.
+- Si falla una captura después de fijar algunos componentes, se conserva el estado para diagnóstico y se marca incomplete; no se publica como completed.
+- El reintento debe crear un nuevo backupId o continuar de forma explícita desde snapshots inmutables verificados; nunca sobrescribir silenciosamente un backup completed.
+- La limpieza de temporales solo se realiza después de confirmar el estado final y no puede afectar a backups anteriores.
+- La retención elimina conjuntos completos, no componentes individuales, y debe respetar bloqueos legales/operativos si se definen.
+- Las copias off-site deben verificarse periódicamente y probarse mediante restore drill; la mera transferencia no demuestra recuperabilidad.
+
+### 10.10.7. Decisiones pendientes
+
+1. Tecnología de snapshot/backup soportada por el perfil de despliegue Lite.
+2. Si v1 utilizará parada/ventana de mantenimiento o snapshots coordinados sin interrupción.
+3. Formato y herramientas de backup de MongoDB, archivos y paquetes.
+4. Soporte de backup completo e incremental y política de encadenamiento de incrementales.
+5. Destinos remotos, cifrado, gestión de claves de envoltura y recuperación fuera del host.
+6. Frecuencia, retención, límites de almacenamiento y alertas.
+7. RPO/RTO por perfil de instalación y tamaño de datos.
+8. Frecuencia obligatoria de restore drills y criterios de aprobación.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
