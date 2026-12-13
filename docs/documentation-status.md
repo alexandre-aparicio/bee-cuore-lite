@@ -18,12 +18,24 @@ En los documentos se utilizarán estos significados:
 
 No se utilizará «implementado» basándose únicamente en una hoja de ruta, una conversación o una intención de diseño.
 
-## 3. Fuentes de referencia
+## 3. Fuentes y ramas de referencia
 
 - Repositorio Lite: https://github.com/alexandre-aparicio/bee-cuore-lite
 - Repositorio comercial: https://github.com/alexandre-aparicio/bee-cuore
+- **Rama de referencia auditada de Bee Cuore: `agente-dos`**.
+- La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones de esta etapa salvo indicación expresa.
 
-Bee Cuore es una fuente para auditar contratos y capacidades existentes. Cada elemento heredado debe contrastarse con el código actual y evaluarse frente al alcance de Lite.
+La auditoría inicial de `agente-dos` se realizó sobre el árbol con SHA `e98125e70de639fab2b447b01b28d4eabe0f1921`. Entre los archivos revisados están:
+
+- `src/core/tenant-context.ts`
+- `src/core/role-policy.ts`
+- `src/core/permission-catalog.ts`
+- `src/plugins/organizations/organizations.plugin.ts`
+- `src/plugins/auth/auth.plugin.ts`
+- `docs/platform-superadmin.md`
+- `docs/plugin-marketplace.md`
+
+Bee Cuore es una fuente para auditar contratos y capacidades existentes. Cada elemento heredado debe contrastarse con el código de la rama de referencia y evaluarse frente al alcance de Lite.
 
 ## 4. Áreas que deben auditarse
 
@@ -43,8 +55,27 @@ No se copiará documentación de Bee Cuore de forma automática. Se reutilizará
 
 Toda afirmación técnica relevante deberá poder vincularse a código, pruebas o documentación de referencia. Cuando falte esa evidencia, se marcará como pendiente de auditoría.
 
-## 6. Estado inicial
+## 6. Estado de la documentación
 
-Esta primera entrega documenta la visión de producto, el posicionamiento, los límites conceptuales entre ediciones y el modelo inicial de roles.
+Documentación existente en Lite:
 
-Todavía no constituye una especificación técnica completa ni una verificación de implementación. Las siguientes etapas deben auditar el repositorio Bee Cuore por áreas y convertir los principios aquí descritos en contratos técnicos concretos para Lite.
+- Visión general del producto.
+- Posicionamiento.
+- Comparación Lite frente a Bee Cuore.
+- Modelo de instalación, Tenant y organización.
+- Usuarios, roles y permisos.
+- Criterios de estado y verificación.
+
+La documentación de Tenant y roles define el diseño previsto; no certifica que esas capacidades estén implementadas en Lite.
+
+## 7. Próximas auditorías
+
+Las siguientes áreas que deben compararse contra `agente-dos` son:
+
+1. Identidad, autenticación, sesiones e invitaciones.
+2. Contrato del motor de módulos, manifiestos y ciclo de vida.
+3. Marketplace, entitlements y límites de licenciamiento.
+4. Instalación, actualizaciones, seguridad y recuperación.
+5. Firma, confianza y certificación de módulos.
+
+Cada documento nuevo debe separar explícitamente lo que Lite hereda, lo que simplifica, lo que excluye y lo que queda pendiente de implementación.
