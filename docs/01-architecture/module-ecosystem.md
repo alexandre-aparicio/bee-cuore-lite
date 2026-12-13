@@ -14,13 +14,13 @@ Este documento es la autoridad transversal del ecosistema de módulos, pero no s
 | Materia | Documento de autoridad |
 |---|---|
 | Principios globales, tipos de módulo y visión del ecosistema | Este documento, en `main` |
-| Campos, validación y compatibilidad del paquete/manifiesto | `docs/features/module-engine/module-manifest-v1.md` |
-| Registro, estados, capacidades, permisos y carga del runtime | `docs/features/module-engine/module-runtime-contract.md` |
-| Instalación/actualización del producto, migraciones del core, backup y operación multi-instancia | `docs/features/installation-operations/installation-operations-architecture.md` |
-| Contrato de eventos y entrega realtime | `docs/features/communications-realtime/communications-realtime-architecture.md` |
-| Contratos HTTP públicos y cliente/SDK de consumo | `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md` |
-| Identidad, sesiones y recuperación | `docs/01-architecture/identity-and-accounts.md` |
-| Tenant, organización, membership y roles Lite | `docs/01-architecture/tenant-model.md` y `docs/01-architecture/users-roles-and-permissions.md` |
+| Campos, validación y compatibilidad del paquete/manifiesto | [Contrato de manifiesto v1](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/module-engine/docs/features/module-engine/module-manifest-v1.md) |
+| Registro, estados, capacidades, permisos y carga del runtime | [Contrato del runtime](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/module-engine/docs/features/module-engine/module-runtime-contract.md) |
+| Instalación/actualización del producto, migraciones del core, backup y operación multi-instancia | [Instalación y operación](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/installation-operations/docs/features/installation-operations/installation-operations-architecture.md) |
+| Contrato de eventos y entrega realtime | [Comunicaciones y tiempo real](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/communications-realtime/docs/features/communications-realtime/communications-realtime-architecture.md) |
+| Contratos HTTP públicos y cliente/SDK de consumo | [Contratos de API y SDK](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/api-and-sdk-contracts/docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md) |
+| Identidad, sesiones y recuperación | [Identidad y cuentas](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/identity-and-accounts/docs/01-architecture/identity-and-accounts.md) |
+| Tenant, organización, membership y roles Lite | [Modelo Tenant](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/tenant-organization-model/docs/01-architecture/tenant-model.md) y [Roles y permisos](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/tenant-organization-model/docs/01-architecture/users-roles-and-permissions.md) |
 
 Las tablas y descripciones de este documento resumen las materias especializadas; no crean una segunda definición normativa. Si dos documentos parecen discrepar, prevalece la autoridad indicada para esa materia y se corrige el resumen dependiente antes de implementar.
 
