@@ -57,9 +57,11 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 4. [x] Definir captura coordinada, checksums, cifrado y estados completed/incomplete.
 5. [x] Especificar verificación, custodia de secretos y recuperación fuera del host.
 6. [x] Definir restauración aislada y validaciones cruzadas entre metadatos y almacenes.
-7. [ ] Elegir herramientas concretas de snapshot/backup para el stack Lite.
-8. [ ] Elegir destino remoto, formato de cifrado, política de claves y retención.
-9. [ ] Definir estrategia full/incremental, frecuencia, alertas y restore drills.
+7. [x] Comparar mongodump/oplog, snapshots de filesystem, copia fría y servicios gestionados con sus condiciones.
+8. [x] Documentar como candidato v1 una copia fría coordinada durante mantenimiento, sin fijarla como decisión hasta medirla.
+9. [ ] Confirmar perfil de despliegue, herramienta concreta y duración de parada aceptable.
+10. [ ] Elegir destino remoto, formato de cifrado, política de claves y retención.
+11. [ ] Definir estrategia full/incremental, frecuencia, alertas y restore drills.
 
 **Criterio de salida:** backup verificable de un punto consistente que reconstruye todos los almacenes y secretos necesarios, demostrado mediante restore drill.
 
@@ -68,7 +70,7 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 1. [x] Definir restauración aislada desde un manifiesto de backup completo.
 2. [x] Definir orden de restauración y verificación cruzada de base de datos, archivos y paquetes.
 3. [x] Definir tratamiento de secretos y claves necesarias para descifrar.
-4. [ ] Diseñar y ejecutar restore drill aislado con artefactos reales.
+4. [ ] Diseñar y ejecutar restore drill aislado con artefactos reales y medir tiempos.
 5. [ ] Definir runbook de recuperación de producción y conservación de evidencia.
 6. [ ] Acordar RPO/RTO por perfil.
 7. [ ] Definir invalidación de sesiones/secretos potencialmente comprometidos tras restaurar.
