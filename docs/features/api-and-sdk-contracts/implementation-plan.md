@@ -33,6 +33,8 @@ El runtime de módulos es la autoridad para las capacidades y permisos. Esta fea
 - [x] Identificar contratos existentes de manifiesto, capacidades y permisos para evitar duplicarlos.
 - [x] Crear inventario inicial de rutas de Access, Accounts, Identity, Organizations, Teams, Files, Documents, Time Tracking, Connected Devices, Notifications, Messages, Marketplace, Mail, Bulk Operations y Platform Admin.
 - [x] Revisar una muestra representativa de suites de rutas, validación, autorización, errores, idempotencia y aislamiento.
+- [x] Inspeccionar baseline tecnológico del servidor y el cliente HTTP Angular de Documents.
+- [x] Documentar divergencias observadas de schemas, errores, paginación, idempotencia y token handling.
 - [ ] Completar el inventario de todas las rutas y handlers de plugins de primera parte y sus schemas.
 - [ ] Inspeccionar patrones de cliente HTTP/frontend y generación de tipos.
 - [ ] Revisar flujos de credenciales de dispositivo e integraciones externas sin redefinir identidad.
@@ -56,6 +58,7 @@ El runtime de módulos es la autoridad para las capacidades y permisos. Esta fea
 1. Definir API backend de capacidades inyectadas por host.
 2. Definir cliente frontend sin exponer tokens brutos.
 3. Definir errores tipados, timeouts, reintentos y cancelación.
+4. Asegurar que el cliente frontend no recibe ni expone refresh tokens y que la sesión queda gestionada por el host.
 4. Definir compatibilidad/deprecación de capacidades.
 5. Crear ejemplos de módulos y fixtures de contrato.
 
