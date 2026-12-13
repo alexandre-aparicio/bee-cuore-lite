@@ -66,6 +66,10 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 
 - `docs/00-product/technology-stack.md`: inventario de versiones, imágenes y servicios observados en Bee Cuore `agente-dos`; reglas de compatibilidad backend y Native Federation; proceso de compilación/empaquetado de módulos y riesgos de fuentes duplicadas de versión; discrepancia detectada con el ADR histórico de federación. Pendiente de auditoría del VPS y de verificar la madurez real de CI; no representa una actualización del código.
 
+## Arquitectura transversal de módulos
+
+- `docs/01-architecture/module-ecosystem.md`: especificación inicial del ecosistema compartido Lite/Cuore, límites y propiedad de datos de módulos, dependencias, extensiones padre/hijo, manifiesto, compatibilidad, confianza/firma, estados separados y ciclo de vida durable de instalación/actualización/desinstalación. Basada en ramas recientes de Bee Cuore. **Estado:** base documental; decisiones Lite y alcance de primera versión pendientes de ratificación. No implica implementación.
+
 ## Estado actual de Lite
 
 Documentación global en `main`:
