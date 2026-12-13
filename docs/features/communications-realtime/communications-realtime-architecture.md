@@ -130,6 +130,49 @@ Bee Cuore tiene mecanismos útiles de referencia —HTTP, event bus namespaced, 
 
 La auditoría no demuestra que todos los módulos de Bee Cuore carezcan de otros mecanismos de integración; el alcance aquí son los archivos enumerados y los flujos identificados.
 
+### 3.6 Inventario de eventos y cobertura de pruebas revisada
+
+Se amplió la lectura estática a los archivos de plugin de primera parte bajo `src/plugins/**`. Los usos explícitos de `ctx.events.emit/on` identificados son:
+
+| Evento | Productor | Consumidor | Observación |
+|---|---|---|---|
+| `bee.started` | `src/index.ts` y `src/plugins/hello.plugin.ts` | `hello.plugin.ts` | Evento de ciclo de vida local/compartido. |
+| `auth.login` | `auth.plugin.ts` | `notifications.plugin.ts` | Crea una notificación de seguridad. |
+| `notification.request` | `messages.plugin.ts` | `notifications.plugin.ts` | Solicita persistir una notificación. |
+| `messages.realtime` | `messages.plugin.ts` | `notifications.plugin.ts` | Mismatch de namespace descrito en 3.2; falta prueba que lo confirme. |
+| `membership.status.changed` | `organizations.plugin.ts` | `connected-devices.plugin.ts` | Revocación/actualización del ciclo de vida de dispositivos conectados. |
+| `subscription.updated` | `marketplace.plugin.ts` | No se identificó consumidor en los archivos de plugin de primera parte inspeccionados | Puede ser consumido fuera de ese conjunto; no asumir que carece de consumidores. |
+| `plugin.entitlement.updated` | `marketplace.plugin.ts` | No se identificó consumidor en los archivos de plugin de primera parte inspeccionados | Mismo límite de alcance. |
+| `hello.ready` | `hello.plugin.ts` | No se identificó consumidor en los archivos de plugin de primera parte inspeccionados | Evento namespaced local; parece demostrativo. |
+
+El evento `membership.status.changed` sí figura en la lista explícita de eventos compartidos del arranque. `notification.request`, `auth.login` y `bee.started` también están compartidos. `hello.ready`, `subscription.updated` y `plugin.entitlement.updated` no aparecen en esa lista, por lo que conservan namespace de plugin salvo que exista otro mecanismo fuera del bus inspeccionado.
+
+**Pruebas encontradas (no ejecutadas):**
+
+- `test/realtime-limits.test.ts`: cubre expiración, uso único y capacidad de tickets, churn de tickets y cuotas por IP/usuario/límite agregado del servidor.
+- `test/notifications.integration.test.ts`: cubre autorización HTTP, aislamiento de notificaciones entre tenants, lectura/contador/marcado idempotente y emisión de un ticket WebSocket con TTL esperado. No abre un socket ni comprueba entrega de `notification:new` o `message:new`.
+- `test/auth.integration.test.ts`: abre un stream SSE, comprueba el snapshot inicial y actualizaciones de tema/instalación de templates, y rechaza un ticket inválido. No comprueba replay/cursor, distribución entre instancias ni revocación durante el stream en el fragmento inspeccionado.
+- No se identificó un test dedicado a `BeeEventBus` ni una prueba que cubra el emparejamiento productor/consumidor de `messages.realtime`.
+- En el árbol de pruebas no se identificó una suite específica de WebSocket ni una prueba de cierre de socket por logout, revocación de sesión o cambio de membership.
+
+**Frontend identificado en esta revisión:**
+
+- `notification-center.component.ts` consume WebSocket para notificaciones y reconecta con retardo fijo.
+- `template-engine.service.ts` consume SSE para cambios de templates y solicita un ticket nuevo tras fallo.
+- `messages-inbox.component.ts` se declara expresamente como preview: sus conversaciones son datos de muestra y el envío/recepción no está conectado.
+
+Esta revisión cubre los consumidores de los flujos realtime ya identificados y el inventario de llamadas explícitas al event bus en plugins de primera parte. No equivale a una búsqueda dinámica exhaustiva de cualquier uso indirecto de APIs de navegador dentro de paquetes externos.
+
+Evidencia adicional:
+- `src/plugins/connected-devices/connected-devices.plugin.ts`: `34f5b7c83fa58322d02bba5dbfc5eb02fc476645`.
+- `src/plugins/organizations/organizations.plugin.ts`: `1e21d130d95b364c6d61f66cfbfd0dd718ec11d2`.
+- `src/plugins/marketplace/marketplace.plugin.ts`: `af9cccead28e79817c0dd216970706a077cc8b3e`.
+- `src/plugins/hello.plugin.ts`: `034cfb06f5ca9f6fd587ad50e6556f61b96410ac`.
+- `test/notifications.integration.test.ts`: `55d3aa24f4dc9cd47c3aaf29d217c9bf98ac9a2d`.
+- `test/auth.integration.test.ts`: `ea4797d1f803ac4c5725dd976e62c86330142da5`.
+- `test/realtime-limits.test.ts`: `94f12edda5e854f18db20e84e3ab30468acec984`.
+- `apps/web/src/app/messages/messages-inbox.component.ts`: `8ea2ae4ce8caece777443e2560a081d5112783c6`.
+
 ## 4. Arquitectura propuesta para Lite
 
 ### 4.1 Separar cuatro responsabilidades
