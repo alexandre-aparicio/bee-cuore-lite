@@ -462,7 +462,7 @@ Repositorio: `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
 | Archivo | Blob SHA | Evidencia |
 |---|---|---|
 | `apps/web/src/app/templates/template-engine.service.ts` | `debb06b25bab60066c125cf94991297f8a5941cb` | Registro, selección, preview, instalación declarativa, persistencia, sesión, target y sincronización de apariencia. |
-| `apps/web/src/app/templates/template.types.ts` | `fdadda79ac0df0ad9d99f445757d0f0d? ` | Tipos de manifest, target, modo y page metadata. |
+| `apps/web/src/app/templates/template.types.ts` | `fdadda79ac0df0ad9d99f4457570d65bf8da8f7b ` | Tipos de manifest, target, modo y page metadata. |
 | `apps/web/src/app/templates/packages/index.ts` | `5e178bebdd916d2bea92c46ab8da7241e606e970` | Catálogo seleccionable, legacy, configs por template. |
 | `apps/web/src/app/templates/packages/aura/manifest.ts` | `dad64acd1e29fd6f6c7de162dbf14b009d351ab8` | Manifest Aura y metadatos de páginas. |
 | `apps/web/src/app/templates/packages/aura/new-page.config.ts` | `1f5ad5fccffffae2387be58a3c586939fc6bf56d` | Configuración declarativa de páginas y presentación de módulos. |
@@ -477,6 +477,6 @@ Repositorio: `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
 | `docs/template-appearance.md` | `7527a2826b2be6ef107fbd5d694d065e6fee3012` | Modos y alcance de preferencias. |
 | `docs/template-business-model.md` | `80109981d4e4c97ec02846dde6b654860b32b9e3` | Límites actuales y trabajo futuro. |
 
-**Nota de precisión:** el SHA de `template.types.ts` debe verificarse directamente antes de usarlo como referencia de auditoría; no se utiliza aquí como evidencia de integridad del blob. Los demás SHA corresponden a los blobs leídos en esta auditoría.
+Los SHA indicados corresponden a los blobs leídos en esta auditoría.
 
 No se ejecutaron tests ni CI en Bee Cuore ni Lite durante esta documentación. La auditoría confirma código y contratos leídos, no su estado de ejecución ni aceptación en producción.
