@@ -80,6 +80,19 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 **Criterio de salida:** actualización probada entre versiones soportadas sin pérdida de persistencia.
 
+### Fase 5A. Contrato de migraciones globales del core
+
+1. Definir catálogo inmutable de migraciones con ID, checksum, dependencias y versiones de esquema.
+2. Definir registro persistente global independiente de las migraciones de módulos.
+3. Definir lease exclusivo, heartbeat, expiración y recuperación de ejecutores caídos.
+4. Definir modos transaccional y por lotes con checkpoints reanudables.
+5. Definir preflight, verificación posterior y bloqueo de readiness ante estados inseguros.
+6. Definir estrategias retry-safe, compensating, restore-required e irreversible.
+7. Definir compatibilidad de esquema por release y condiciones de rollback de binario.
+8. Elegir la interfaz de mantenimiento (CLI o proceso dedicado) según el perfil de despliegue.
+
+**Criterio de salida:** contrato de migraciones del core completo, sin duplicar el runner de migraciones de módulos, y con comportamiento definido para concurrencia, fallo y recuperación.
+
 ### Fase 6. Diagnóstico y cierre
 
 1. Definir liveness/readiness y estado de dependencias.
@@ -96,7 +109,7 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 - [x] Confirmar que los paquetes instalados tienen filesystem y registro/versiones en MongoDB.
 - [x] Inventariar las claves de cifrado/firma observadas y su impacto en recuperación.
 - [x] Distinguir migraciones de módulos del mecanismo de migración global del core.
-- [ ] Diseñar el registro y ejecutor de migraciones de core para Lite.
+- [x] Especificar el registro, descriptor, coordinador, exclusión mutua y estrategias de recuperación de migraciones del core.\n- [ ] Elegir la interfaz operativa y cerrar compatibilidad de releases para el ejecutor.
 - [ ] Definir política de continuidad/rotación de claves y recuperación de secretos.
 - [ ] Definir snapshot/ventana consistente para backup coordinado de MongoDB + archivos + paquetes.
 ## Riesgos principales
