@@ -4,7 +4,7 @@
 
 - **Rama:** `feat/communications-realtime`.
 - **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
-- **Estado en Lite:** auditoría inicial y propuesta arquitectónica; no implementado ni verificado.
+- **Estado en Lite:** especificación v1 documental cerrada; no implementado ni verificado.
 - **Objetivo:** definir cómo se comunican frontend, backend, módulos y procesos de fondo, y cómo se distribuyen eventos y actualizaciones en tiempo real en una instalación pequeña y en despliegues con varias instancias.
 
 Esta especificación es complementaria, no sustitutiva:
@@ -66,7 +66,7 @@ En el arranque de la referencia, `src/index.ts` construye explícitamente el bus
 
 El valor por defecto del constructor también incluye `messages.realtime`, pero esa lista por defecto no se utiliza cuando el arranque pasa su propia lista explícita.
 
-**Incidencia estática detectada:** `messages.plugin.ts` emite `messages.realtime`; `notifications.plugin.ts` escucha `messages.realtime`. Como el evento no está en la lista explícita de eventos compartidos, el plugin manager les asigna namespaces distintos (`messages:messages.realtime` y `notifications:messages.realtime`). La entrega entre esos dos listeners no coincide con el código inspeccionado. Debe confirmarse con una prueba de integración en Bee Cuore antes de atribuirle impacto en ejecución. No se modifica la referencia durante esta documentación.
+**Incidencia estática detectada:** `messages.plugin.ts` emite `messages.realtime`; `notifications.plugin.ts` escucha `messages.realtime`. Como el evento no está en la lista explícita de eventos compartidos, el plugin manager les asigna namespaces distintos (`messages:messages.realtime` y `notifications:messages.realtime`). La entrega entre esos dos listeners no coincide con el código inspeccionado. El cableado estáticamente no puede emparejar ambos listeners con la configuración de arranque inspeccionada. Se registra como defecto estático confirmado en el código leído; el impacto observable y su corrección requieren una prueba de integración. No se modifica la referencia durante esta documentación.
 
 Evidencia:
 - `src/core/event-bus.ts`: `ea647a56a17f1dbe1762854396adc7067584dd6e`.
@@ -239,14 +239,14 @@ La conexión no congela los permisos en el momento del handshake. Lite debe defi
 
 ### 4.5 Transporte
 
-No se ratifica todavía SSE ni WebSocket como transporte único.
+**Decisión documental v1 recomendada: SSE para push unidireccional del navegador; WebSocket queda aplazado** hasta que exista un caso de uso bidireccional real que no pueda resolverse razonablemente con HTTP + SSE.
 
-- SSE es adecuado para flujo unidireccional servidor-cliente y encaja con snapshots y notificaciones de cambios; requiere HTTP streaming y una estrategia explícita de reanudación.
-- WebSocket permite comunicación bidireccional, pero no debe convertirse en un canal RPC genérico ni permitir que módulos gestionen directamente sockets.
-- HTTP sigue siendo el canal para comandos, consultas y recuperación del estado.
-- La selección por caso de uso debe considerar autenticación browser, balanceador/proxy, límites de conexiones, observabilidad, coste de operación y reconexión.
+- HTTP es el canal para comandos, consultas, autenticación y recuperación del estado.
+- SSE comunica que un recurso cambió; el cliente vuelve a consultar el snapshot autorizado por HTTP.
+- WebSocket no se convierte en RPC genérico ni permite que módulos gestionen sockets directamente.
+- Antes de habilitar SSE en producción deben verificarse HTTP streaming, proxy/balanceador, límites, cierre por revocación, reconexión y cierre ordenado.
 
-Se puede empezar con SSE para señales unidireccionales si cubre los casos reales; no se elegirá WebSocket por defecto solo porque exista en la referencia.
+Esta recomendación evita mantener dos gateways y dos modelos de conexión desde el inicio. Puede revisarse si aparecen requisitos bidireccionales medibles.
 
 ### 4.6 Reconexión, cursor y recuperación
 
@@ -423,7 +423,7 @@ La ejecución durable de trabajos continúa usando el contrato de jobs ya defini
 | Broker/proveedor | No seleccionado | Pendiente |
 | Revocación de streams | Invalidación inmediata preferida y revalidación como límite de seguridad | Requisito; mecanismo pendiente |
 
-La ratificación final depende de cerrar el inventario de casos de uso v1 y coordinar el adaptador con el perfil de despliegue de instalación/operación.
+La especificación v1 queda cerrada como recomendación arquitectónica para los casos iniciales descritos. Si el producto incorpora mensajería integrada u otro flujo bidireccional, deberá revisarse el alcance antes de implementar.
 
 ### 3.7 Límite de módulos dinámicos y frontend registrado
 
