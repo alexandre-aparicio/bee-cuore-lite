@@ -1033,6 +1033,184 @@ La selección de proveedor y el uso de servicios gestionados quedan abiertos. No
 
 Estas referencias describen capacidades de los proveedores; no implican que Lite haya elegido o integrado ninguno de ellos.
 
+## 10.12. Estado compartido, sesiones, caché y trabajos en segundo plano
+
+### 10.12.1. Alcance y límites con otras features
+
+Esta sección define los requisitos operativos para ejecutar Lite con más de una instancia. No redefine:
+- identidad, autenticación, MFA, recuperación, expiración ni política de sesiones: corresponden a `feat/identity-and-accounts`;
+- el contrato de jobs que los módulos consumen: corresponde al runtime y a la capacidad versionada `jobs.schedule.v1` de `feat/module-engine`;
+- migraciones globales del core, backup, actualización y recuperación: corresponden a esta feature en sus apartados específicos;
+- archivos y almacenamiento binario: corresponden al apartado 10.11.
+
+Aquí se especifica cómo deben comportarse esos mecanismos cuando hay varios procesos backend, workers o réplicas.
+
+### 10.12.2. Evidencia auditada en Bee Cuore
+
+Se inspeccionó la rama `agente-dos`. Los hallazgos son de código fuente; no se ejecutaron pruebas ni se validó un despliegue multi-instancia.
+
+| Archivo | Blob SHA | Evidencia |
+|---|---|---|
+| `src/plugins/auth/auth.plugin.ts` | `6ca47df7d351b31461d522c183557e151a5df3ab` | Sesiones persistidas en MongoDB, refresh tokens almacenados como hash, rotación, detección de reutilización, revocación y expiración. También contiene tickets, conexiones y suscriptores realtime locales. |
+| `src/plugins/auth/auth.guard.ts` | `3f211a5eef7f4e4eacd6a654b3a475da93ef06bd` | El guard vuelve a resolver el contexto y la sesión persistida en cada petición privada; no autoriza únicamente por los roles del JWT. |
+| `src/core/realtime-limits.ts` | `0c9fc782787c92ce4c50f23aa09fec802026d388` | Tickets de un solo uso y cuotas realtime implementados con `Map` y estructuras en memoria del proceso/servidor. |
+| `src/core/event-bus.ts` | `ea647a56a17f1dbe1762854396adc7067584dd6e` | Bus de eventos basado en listeners en memoria compartidos dentro del runtime; no es un broker entre procesos. |
+| `src/core/plugin-install-jobs.ts` | `e6f1017e4b9a74ae1c4c1b6c2fe43736553429ae` | Trabajos persistidos, clave única de operación activa por módulo/organización, claim, lease, renovación y reintentos. |
+| `src/core/bulk-operation-jobs.ts` | `af50b30e472e5b15173e1482361de9f7ce39ea79` | Jobs, filas, checkpoints y auditoría persistidos; índices para claim/recovery, idempotencia, leases y recuperación de claims expirados. |
+| `src/core/bulk-operation-worker.ts` | `d7fc2e2a8e72af511d07bf6b1f5065278cf3e78c` | Bucle de worker de un proceso; usa leases/checkpoints en MongoDB para exclusión entre procesos y exige idempotencia/reconciliación en handlers. |
+
+### 10.12.3. Sesiones: persistencia compartida como fuente de verdad
+
+En Bee Cuore, las sesiones de autenticación no dependen de la memoria del proceso:
+- cada sesión tiene un registro persistido con usuario, cliente, organización, expiración, revocación y hash del refresh token;
+- los refresh tokens se rotan mediante una actualización atómica del registro;
+- los hashes de tokens ya utilizados permiten detectar reutilización y revocar la sesión;
+- el guard vuelve a resolver la sesión persistida y el contexto de pertenencia antes de autorizar una petición privada.
+
+**Requisitos para Lite:**
+
+1. El registro persistente de sesiones será la fuente de verdad para expiración, revocación y estado de autenticación.
+2. Todas las réplicas deberán usar el mismo almacén de sesiones y los mismos secretos de firma/verificación y cifrado que correspondan al contrato de identidad.
+3. El refresh/rotación y la revocación deberán ser operaciones atómicas y seguras ante solicitudes concurrentes.
+4. Una instancia no podrá aceptar una sesión revocada por otra instancia por conservar un estado local antiguo.
+5. Los access tokens podrán validarse en cada réplica, pero las operaciones que requieran estado vigente deberán consultar o revalidar el registro persistente según la política de identidad.
+6. No se exigirá sticky session para el flujo normal de autenticación.
+7. Las diferencias de reloj entre instancias deberán mantenerse dentro de un margen definido y monitorizado.
+
+La elección del almacén de sesiones y la política exacta de caché de validación pertenecen a la especificación de identidad y a la baseline tecnológica. Esta sección no introduce una segunda política de expiración.
+
+### 10.12.4. Caché: optimización, nunca autoridad
+
+En la rama auditada no se identificó un servicio general de caché distribuida. Las estructuras encontradas en `realtime-limits.ts` son caches/contadores locales de alcance limitado, no un servicio compartido.
+
+Lite debe aplicar estas reglas:
+
+- Ninguna decisión de autorización, revocación, permisos, grants, estado de módulo o integridad de datos dependerá exclusivamente de una entrada de caché.
+- Los datos de caché deberán tener propietario, namespace, TTL y estrategia de invalidación explícitos.
+- La clave de caché incorporará el ámbito funcional y, cuando corresponda, el identificador de usuario/organización para evitar colisiones entre contextos.
+- Los datos sensibles y secretos no se almacenarán en caché compartida salvo necesidad justificada, cifrado y política de expiración específica.
+- La caché podrá perderse o vaciarse sin pérdida de datos de negocio ni necesidad de restauración.
+- Si la caché compartida falla, el sistema deberá degradarse de forma controlada: consultar la fuente de verdad, limitar temporalmente operaciones o rechazar una operación que no pueda autorizarse con seguridad.
+- Las escrituras de negocio se confirmarán en el almacén autoritativo; una invalidación fallida no debe convertir la caché en fuente de verdad.
+
+**Decisión provisional:** no imponer Redis ni otro producto de caché en v1. Añadir una caché distribuida únicamente cuando un caso medido lo justifique. La interfaz, si se necesita, será un port interno del host, no una dependencia que los módulos resuelvan por su cuenta.
+
+### 10.12.5. Tiempo real y eventos entre instancias
+
+La implementación auditada utiliza:
+- un `Map` de tickets de un solo uso;
+- un `Map` de conexiones y contadores por servidor;
+- un `Map` de suscriptores SSE por organización;
+- un bus de eventos con listeners en memoria.
+
+Estas estructuras funcionan dentro de un proceso, pero no se replican ni se sincronizan automáticamente entre instancias.
+
+**Consecuencias al escalar:**
+
+- Un ticket emitido por la instancia A puede no existir en la instancia B que reciba la petición de consumo.
+- Una actualización emitida en A no llega a los suscriptores SSE conectados a B.
+- Los límites por IP/usuario/total se aplican por proceso, no globalmente.
+- Los eventos del bus local no se entregan a listeners alojados en otra réplica.
+
+**Contrato propuesto:**
+
+1. Mantener el bus local para comunicación interna rápida dentro de una instancia.
+2. Añadir un transporte compartido/pub-sub solo para los topics que deban cruzar instancias.
+3. Definir explícitamente qué eventos son locales, qué eventos se distribuyen y cuáles requieren persistencia.
+4. No tratar pub/sub efímero como registro durable: los eventos críticos deben persistirse mediante el mecanismo de outbox/registro durable que corresponda.
+5. Los consumidores distribuidos deberán tolerar duplicados, reconexión y eventos fuera de orden cuando el transporte no garantice orden global.
+6. Los tickets de un solo uso que puedan consumirse en otra réplica deberán usar un almacén compartido con consumo atómico o una estrategia de enrutamiento expresamente justificada.
+7. Los límites de conexiones globales requerirán coordinación compartida; los límites locales podrán conservarse como protección adicional de cada proceso.
+8. SSE/WebSocket deberán tener política de reconexión y recuperación de estado; no se confiará en que un cliente reciba todos los eventos mientras está desconectado.
+
+No se selecciona todavía Redis Pub/Sub, Redis Streams, un broker ni un servicio cloud. La selección dependerá de requisitos de entrega, persistencia, orden, volumen y operación.
+
+### 10.12.6. Jobs durables y workers distribuidos
+
+Bee Cuore ya aporta dos patrones relevantes:
+- jobs de lifecycle de módulos con estado persistido, clave única de operación activa, claim atómico, lease, renovación y reintentos;
+- Bulk Operations con jobs/filas/checkpoints persistidos, leases, heartbeat, idempotencia, recuperación tras caída y reconciliación de escrituras inciertas.
+
+El worker de Bulk Operations se describe como bucle de un solo proceso, pero la exclusión entre procesos se apoya en estado y leases compartidos. No significa que una ejecución pueda repetirse sin riesgo: el handler debe respetar claves de idempotencia y reconciliar resultados inciertos.
+
+**Requisitos para Lite:**
+
+1. El estado de un job será durable y no residirá únicamente en una cola en memoria.
+2. Los workers podrán ejecutarse en una o varias réplicas y reclamarán trabajo mediante una operación atómica sobre el almacén autoritativo.
+3. Cada claim tendrá owner/worker ID, lease con expiración y heartbeat cuando la duración lo requiera.
+4. Un worker que pierda el lease no podrá confirmar resultados como propietario vigente.
+5. Los jobs incluirán clave de idempotencia y límites de intentos/reintentos; el backoff y los errores terminales serán explícitos.
+6. Los trabajos largos usarán checkpoints y progreso durable cuando sea necesario.
+7. Una caída tras iniciar una escritura de negocio se tratará como resultado incierto: no se repetirá a ciegas; el handler deberá consultar/reconciliar antes de reintentar.
+8. Cancelación, pausa, expiración y recuperación serán estados explícitos y auditables.
+9. Los jobs volverán a validar identidad, permisos, estado del módulo y contexto al ejecutarse; no confiarán indefinidamente en la autorización capturada al encolarse.
+10. El tamaño de lotes, concurrencia y polling serán configurables por perfil y limitados para no saturar la base de datos.
+11. Los workers tendrán cierre ordenado: dejarán de reclamar, completarán o liberarán claims y no abandonarán leases válidos sin política de expiración.
+12. La separación entre API y worker será lógica inicialmente; podrán ejecutarse en el mismo proceso/host en una instalación pequeña y separarse cuando el perfil de despliegue lo requiera.
+
+El runtime de módulos conservará su capacidad `jobs.schedule.v1` como contrato público. La implementación de jobs del core y la de módulos podrán compartir infraestructura, pero no deben compartir permisos, namespaces ni propiedad de datos de forma implícita.
+
+### 10.12.7. Scheduler y trabajos periódicos
+
+No se identificó en la rama auditada un scheduler general distribuido que permita asumir ejecución única entre réplicas.
+
+Lite deberá distinguir:
+- **trabajo encolado:** una operación pendiente que puede reclamar cualquier worker;
+- **trabajo periódico:** una definición de calendario que genera ejecuciones identificadas;
+- **ejecución:** una ocurrencia concreta, con identidad/idempotencia y estado durable.
+
+Para tareas periódicas:
+- solo un coordinador podrá generar una ocurrencia lógica por ventana programada, mediante lease o inserción única;
+- la ocurrencia generada será un job durable que podrán procesar varios workers;
+- se definirá qué hacer con ejecuciones omitidas durante una caída (omitir, ejecutar una vez al recuperar o recuperar todas);
+- se fijarán zona horaria, cambios de horario, tolerancia y política de solapamiento;
+- el scheduler no ejecutará directamente lógica de negocio larga dentro del tick.
+
+No se introduce una plataforma de cron distribuido en v1 si no existen tareas periódicas que lo requieran. Los procesos de mantenimiento ya especificados (migraciones y backup) conservarán sus coordinadores específicos y no se duplicarán dentro de un scheduler genérico.
+
+### 10.12.8. Elección tecnológica: mantenerla abierta
+
+La arquitectura define contratos y garantías, no un producto obligatorio:
+
+| Necesidad | Fuente/solución inicial a evaluar | Alternativa al escalar | Decisión |
+|---|---|---|---|
+| Sesiones y revocación | Base de datos autoritativa compartida | Mismo servicio gestionado/replicado | Se define en identidad y stack. |
+| Jobs durables | Persistencia y claim atómico en almacén soportado | Worker separado y/o broker si el volumen lo exige | Contrato primero; tecnología pendiente. |
+| Caché | Sin caché distribuida obligatoria | Servicio de caché compartido | Solo por necesidad medida. |
+| Pub/sub realtime | Bus local en cada proceso | Transporte compartido o broker | Pendiente según features realtime. |
+| Scheduler | Generador durable con exclusión | Coordinador dedicado si crece el volumen | No añadir hasta tener caso de uso. |
+
+MongoDB se utiliza en los ejemplos auditados de Bee Cuore, pero la elección del almacén de datos de Lite debe seguir la baseline tecnológica propia. No se copia el driver ni las colecciones del repositorio de referencia como API pública.
+
+### 10.12.9. Criterios de aceptación para despliegue multi-instancia
+
+- Dos o más réplicas validan, refrescan y revocan las mismas sesiones sin aceptar tokens revocados por estado local obsoleto.
+- Una operación de refresh concurrente no permite reutilizar dos veces el mismo refresh token.
+- Un ticket temporal puede consumirse desde cualquier réplica autorizada, o el enrutamiento garantiza explícitamente que llegue a su propietario.
+- Un evento realtime publicado desde una réplica llega a los suscriptores de las otras réplicas cuando el topic está declarado como distribuido.
+- Los límites locales y globales de conexiones tienen semántica diferenciada y comprobable.
+- Dos workers no completan simultáneamente el mismo claim válido; los leases expirados pueden recuperarse.
+- Un worker que pierde el lease no puede confirmar el resultado.
+- Los reintentos no duplican efectos de negocio y las escrituras inciertas se reconcilian.
+- La caída del scheduler no pierde ni duplica silenciosamente las ocurrencias conforme a la política elegida.
+- Vaciar o perder la caché no pierde datos ni cambia permisos efectivos.
+- La indisponibilidad de pub/sub o caché produce degradación controlada y observable.
+- La instalación single-instance puede ejecutar API y worker juntos sin imponer servicios adicionales innecesarios.
+- La prueba multi-instancia se realiza con al menos dos réplicas y fallos inducidos; no se considera validada por el mero hecho de desplegar dos contenedores.
+
+### 10.12.10. Decisiones pendientes
+
+1. Confirmar almacén de datos y su topología soportada para Lite.
+2. Definir qué endpoints necesitan consultar sesión persistida en cada petición y si habrá caché de validación con invalidación segura.
+3. Elegir si tickets realtime se almacenan de forma compartida o se enrutan por afinidad.
+4. Definir qué topics/eventos requieren distribución y cuáles requieren persistencia/outbox.
+5. Elegir mecanismo de pub/sub según garantías y coste operativo.
+6. Definir cuotas globales de conexiones y límites locales por réplica.
+7. Cerrar el contrato de jobs del core frente a `jobs.schedule.v1` sin duplicar la API de módulos.
+8. Definir el scheduler solo cuando existan tareas periódicas concretas.
+9. Determinar si el volumen requiere un broker externo o si la base de datos autoritativa es suficiente inicialmente.
+10. Definir pruebas de concurrencia, caída de worker, pérdida de lease, desconexión realtime y recuperación multi-instancia.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
