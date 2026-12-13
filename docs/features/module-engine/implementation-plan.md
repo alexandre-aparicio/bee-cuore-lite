@@ -83,6 +83,8 @@ Las transiciones serán explícitas y auditables. La revocación de un derecho o
 
 ## 5. Manifiesto y paquete
 
+La definición detallada del contrato v1 se encuentra en [`module-manifest-v1.md`](./module-manifest-v1.md). Ese documento es la referencia normativa de campos, compatibilidad, permisos por edición, transportes, datos y envelope de integridad. Esta sección resume los requisitos del motor; si existe discrepancia, debe corregirse el documento antes de implementar el validador.
+
 ### 5.1 Validación estructural
 
 El manifiesto debe validarse antes de guardar o ejecutar código. La validación incluye:
