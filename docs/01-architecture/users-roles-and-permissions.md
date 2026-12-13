@@ -4,17 +4,17 @@
 
 Definir un modelo inicial de autorización sencillo para una instalación Lite, sin crear un sistema de permisos independiente del utilizado por Bee Cuore.
 
-Lite debe reducir el catálogo de roles visibles y administrables, pero conservar la compatibilidad técnica con el modelo de permisos y con los permisos declarados por los módulos.
+Lite reduce el catálogo de roles visibles y administrables, pero conserva la compatibilidad técnica con el modelo de permisos y con los permisos declarados por los módulos.
 
 ## 2. Organización y usuarios
 
-Una instalación Lite representa una única organización. Puede contener múltiples cuentas de usuario, cada una con su pertenencia y rol dentro de esa organización.
+Una instalación Lite representa una única organización y conserva un Tenant interno único. Puede contener múltiples cuentas de usuario, cada una con una pertenencia (*membership*) a esa organización.
 
-El concepto *single-tenant* no significa *single-user*.
+El contexto de Tenant se fija por instalación y se valida en backend. No existe selector de organización en Lite. Véase [Modelo de instalación, Tenant y organización](tenant-model.md).
 
-## 3. Roles iniciales propuestos
+## 3. Roles iniciales
 
-El catálogo inicial de Lite se limita a cuatro roles predefinidos:
+El catálogo de Lite se limita inicialmente a cuatro roles predefinidos:
 
 | Rol | Responsabilidad |
 |---|---|
@@ -23,11 +23,20 @@ El catálogo inicial de Lite se limita a cuatro roles predefinidos:
 | Member | Utiliza la aplicación y los módulos para los que tenga permisos. |
 | Guest | Acceso restringido a las funcionalidades que se le permitan expresamente. |
 
-No se incluyen inicialmente los roles Manager, Super Admin ni roles personalizados en la interfaz de Lite.
+Lite no expone inicialmente los roles `Super Admin`, `Manager` ni los roles personalizados de Bee Cuore.
 
-Este recorte afecta al catálogo de roles del producto Lite; no implica eliminar del motor común la capacidad de interpretar permisos ni crear un motor de autorización alternativo.
+Esta reducción afecta al catálogo de roles del producto y a las opciones de administración. No implica eliminar del motor común la capacidad de interpretar permisos ni crear un motor de autorización alternativo.
 
-## 4. Responsabilidades y restricciones
+## 4. Distinción entre Owner y Super Admin
+
+Estos roles no son equivalentes.
+
+- **Owner** es el propietario de la única organización de una instalación Lite. Tiene autoridad sobre esa organización, sus usuarios y su configuración, dentro de los límites de la edición.
+- **Super Admin** es una identidad privilegiada de la plataforma Bee Cuore, utilizada para operar y administrar la plataforma multi-tenant. No forma parte del modelo de roles de Lite.
+
+La cuenta inicial creada durante la instalación Lite recibe el rol `Owner`, no una identidad de Super Admin.
+
+## 5. Responsabilidades y restricciones
 
 ### Owner
 
@@ -60,7 +69,7 @@ Este recorte afecta al catálogo de roles del producto Lite; no implica eliminar
 
 Los detalles de cada permiso deben definirse mediante claves estables, no mediante comprobaciones dispersas del nombre del rol.
 
-## 5. Modelo de permisos
+## 6. Modelo de permisos
 
 El motor debe trabajar con permisos explícitos.
 
@@ -72,15 +81,19 @@ El motor debe trabajar con permisos explícitos.
 
 La reducción del catálogo de roles no debe impedir que los módulos declaren permisos nuevos ni que el motor los evalúe.
 
-## 6. Compatibilidad con Bee Cuore
+Los permisos sensibles de administración —por ejemplo, gestión de memberships, administración de módulos o cambios de propiedad— deben quedar protegidos por políticas del núcleo y no deben poder concederse libremente mediante permisos de módulos.
 
-Bee Cuore dispone de un modelo más amplio que incluye roles adicionales y roles personalizados. Lite no necesita exponer todas esas opciones en su experiencia inicial.
+## 7. Compatibilidad con Bee Cuore
 
-La implementación debe evitar duplicar la lógica de autorización. Se debe reutilizar el contrato común de permisos y definir una política de roles Lite que limite qué roles pueden asignarse en esa edición.
+En la rama de referencia `agente-dos`, Bee Cuore dispone de los roles `super_admin`, `owner`, `admin`, `manager`, `member`, `guest` y `custom`. También dispone de políticas de permisos personalizados y restricciones de permisos.
 
-La compatibilidad exacta entre roles de ambas ediciones, especialmente al migrar una instalación, requiere una especificación posterior.
+Lite no necesita exponer todas esas opciones en su experiencia inicial.
 
-## 7. Seguridad y reglas de integridad
+La implementación debe reutilizar el contrato común de permisos y definir una política de roles Lite que limite qué roles pueden asignarse en esa edición. No se debe duplicar la lógica de autorización.
+
+La compatibilidad exacta al migrar una instalación Lite a Bee Cuore requiere una especificación posterior. No se debe asignar automáticamente un rol de plataforma a un Owner de Lite.
+
+## 8. Seguridad e integridad
 
 - La autorización se valida en backend.
 - Los permisos se resuelven a partir de la identidad autenticada y la pertenencia activa.
@@ -88,16 +101,17 @@ La compatibilidad exacta entre roles de ambas ediciones, especialmente al migrar
 - El Owner está protegido frente a operaciones que puedan dejar la organización sin propietario.
 - Los módulos no pueden concederse a sí mismos permisos administrativos.
 - La instalación debe registrar los cambios relevantes de usuarios, roles y permisos.
+- Las sesiones deben quedar invalidadas o reevaluadas cuando cambien el estado del usuario, su membership o sus permisos.
 
-## 8. Estado y cuestiones abiertas
+## 9. Estado y cuestiones abiertas
 
-La definición de cuatro roles es el modelo inicial propuesto para Lite. Antes de considerarlo implementado deben verificarse el flujo de instalación, la creación del Owner, las invitaciones, la asignación de roles, las comprobaciones de permisos y la protección del último Owner.
+La definición de cuatro roles es el modelo inicial de producto para Lite. Antes de considerarlo implementado deben verificarse el flujo de instalación, la creación del Owner, las invitaciones, la asignación de roles, las comprobaciones de permisos y la protección del último Owner.
 
 Queda por concretar:
 
 - matriz exacta de permisos por rol;
 - si se permitirán excepciones de permisos por usuario;
 - tratamiento de permisos de módulos y concesiones predeterminadas;
-- reglas de transferencia de propiedad;
+- reglas transaccionales de transferencia de propiedad;
 - recuperación de una instalación cuyo Owner haya perdido acceso;
 - mapeo de roles al evolucionar a Bee Cuore.
