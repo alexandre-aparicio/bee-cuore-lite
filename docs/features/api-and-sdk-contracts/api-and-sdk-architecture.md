@@ -282,3 +282,24 @@ La API frontend y backend son dos clientes distintos:
 - las APIs externas de dispositivo usan credenciales específicas y no se reutiliza el token de sesión de dashboard.
 
 No se añadirá un catálogo de capacidades aquí: su fuente de verdad es `module-runtime-contract.md`.
+
+### 3.9 Cobertura de pruebas de API revisada (no ejecutadas)
+
+Se localizaron suites que cubren comportamientos HTTP relevantes:
+
+- `test/files.integration.test.ts`: aislamiento por Tenant, tokens de cliente público, autorización de escritura, referencias ligadas a sesión, MIME/contenido y cuotas.
+- `test/time-tracking.integration.test.ts`: transiciones de estado, idempotencia mediante `operationId`, conflictos, validación de horarios y aislamiento por Tenant.
+- `test/notifications.integration.test.ts`: autenticación, aislamiento, lectura y emisión de ticket; no cubre entrega WebSocket (se detalla en la feature realtime).
+- `test/mail.integration.test.ts`: privacidad de credenciales, aislamiento por Tenant, roles, TLS, unicidad y errores de configuración.
+- `test/marketplace.integration.test.ts`: visibilidad y acciones según grants/entitlements, activación e instalación de paquetes y operaciones de lifecycle.
+- `test/connected-devices.test.ts`: permisos de conectores, validación de pairing y restricciones de administración.
+
+Estas pruebas demuestran que existen controles por área, pero no un contrato uniforme de respuesta, error, paginación o schema. Varias suites están condicionadas a disponer de MongoDB mediante `skip: !uri`; la existencia del test no implica que se haya ejecutado en esta auditoría.
+
+Evidencia:
+- `test/files.integration.test.ts`: `6479c12395dda1dbf6c42ffc633c14b9ac822b10`.
+- `test/time-tracking.integration.test.ts`: `405b573e99e730c3a7be1179a5a95a44c10962f0`.
+- `test/notifications.integration.test.ts`: `55d3aa24f4dc9cd47c3aaf29d217c9bf98ac9a2d`.
+- `test/mail.integration.test.ts`: `665bbb4d87ab7ff196fcff09370f7e65c398ccb6`.
+- `test/marketplace.integration.test.ts`: `a4eeac4fcedbbcce9eca2ea3cda4e6711c0f00ba`.
+- `test/connected-devices.test.ts`: `8d02868765db932244e8f9b7fb86a811847beb87`.
