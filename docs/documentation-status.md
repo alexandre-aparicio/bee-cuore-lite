@@ -86,7 +86,7 @@ La especificación de una funcionalidad no certifica que esté implementada.
 ## Funcionalidades en especificación
 
 - `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles.
-- `feat/module-engine`: especificación del motor universal. Incluye el plan de implementación y el contrato propuesto del manifiesto v1 (`docs/features/module-engine/module-manifest-v1.md`), con identidad, compatibilidad, capacidades, dependencias, permisos por edición, transportes, datos, migraciones y envelope criptográfico. En curso; falta ratificar decisiones pendientes y convertir el contrato en schema ejecutable. No implica implementación en Lite.
+- `feat/module-engine`: especificación del motor universal. Incluye el plan de implementación, contrato propuesto del manifiesto v1 (`module-manifest-v1.md`) y contrato del runtime/registro universal (`module-runtime-contract.md`): descriptor normalizado, estados, capacidades versionadas, permisos por edición, carga y límites de seguridad. En curso; falta ratificar decisiones pendientes, publicar schema ejecutable y convertir capacidades en servicios probados. No implica implementación en Lite.
 
 ## Siguientes funcionalidades a especificar
 
