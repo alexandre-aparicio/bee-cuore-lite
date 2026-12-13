@@ -303,3 +303,40 @@ Evidencia:
 - `test/mail.integration.test.ts`: `665bbb4d87ab7ff196fcff09370f7e65c398ccb6`.
 - `test/marketplace.integration.test.ts`: `a4eeac4fcedbbcce9eca2ea3cda4e6711c0f00ba`.
 - `test/connected-devices.test.ts`: `8d02868765db932244e8f9b7fb86a811847beb87`.
+
+### 3.10 Baseline tecnológico y clientes HTTP
+
+- Bee Cuore declara Fastify 5 como servidor HTTP y no declara TypeBox, Zod ni un generador OpenAPI como dependencia directa en `package.json`. Fastify incluye validación/serialización basada en JSON Schema/Ajv, pero el inventario leído no muestra schemas declarados sistemáticamente en las rutas revisadas.
+- El runtime de paquetes fija un límite de body de 10 MiB en su servidor encapsulado; el host configura también un límite HTTP global de 10 MiB. Esto no sustituye límites específicos de upload, arrays, strings ni operaciones.
+- El cliente Angular de Documents usa `fetch` directamente, compone `/api` y rutas locales, añade Bearer token manualmente y convierte los errores a `Error(message)`. No se ha identificado en esta inspección un cliente HTTP común de plataforma que unifique autenticación, correlación, errores y reintentos.
+- El servicio frontend recibe el token como argumento en cada método. Esto es un detalle de la integración actual de Documents, no un patrón que deba convertirse en contrato del SDK de módulos.
+- La API de dispositivos es distinta de la API de usuario: utiliza credenciales/tokens de dispositivo, refresh con `requestId` estable y controles de reutilización. No debe mezclarse con el cliente de sesión del navegador.
+
+Evidencia:
+- `package.json`: `8e344c7819d66043b9eb9568dce1e9347d3c4520`.
+- `src/index.ts`: `d634f698bd801886b61512dc670024b2fd55cbbf`.
+- `src/core/dynamic-plugin-runtime.ts`: `4bc07d017985ce328e8b78220c908625ea893466`.
+- `apps/web/src/app/documents/documents-api.service.ts`: `69820e3e261b33c38faf8f5afc9597340efb37c5`.
+
+## 4.7 Propuesta de decisiones técnicas para Lite
+
+Estas son recomendaciones para ratificación, no decisiones implementadas:
+
+1. **Schemas:** utilizar JSON Schema como contrato canónico de entrada/salida por su integración nativa con Fastify y su interoperabilidad con OpenAPI. Centralizar schemas por recurso/operación; derivar tipos TypeScript desde esa fuente o validarlos en CI para evitar divergencias. Añadir una librería solo si el baseline de Lite demuestra una necesidad concreta.
+2. **Validación:** validar params, query, body y respuestas en el borde HTTP. Rechazar tipos/formas inválidas; definir explícitamente coerción, campos adicionales y límites. No confiar en genéricos TypeScript como validación runtime.
+3. **Errores:** envelope estable con `code`, `message`, `requestId` y `details` opcional. El código es estable y apto para lógica; el mensaje puede traducirse/cambiar. Mapear errores de validación, autenticación, autorización, ausencia, conflicto, rate limit y fallo interno a status HTTP coherentes.
+4. **Paginación:** cursor opaco para colecciones que crecen y pueden cambiar; offset/page solo para listados acotados donde el salto de página sea requisito real. Siempre orden total estable, máximo de página y filtro de Tenant/permisos antes de aplicar cursor.
+5. **Idempotencia:** adoptar un header estándar `Idempotency-Key` para comandos mutadores con riesgo real de reintento/doble efecto. Mantener `operationId` en integraciones existentes hasta migración; no exigir claves en cada PATCH/POST sin justificación.
+6. **Concurrencia:** ETag/If-Match o revisión explícita para recursos editables con riesgo de sobrescritura; conflicto tipado cuando la versión ya no coincide.
+7. **Versionado:** reservar una versión mayor para contratos públicos y compatibilidad aditiva dentro de la misma versión. La ruta canónica exacta debe decidirse con el proxy y el baseline de Lite; no asumir que `apiPrefixes` del manifiesto resuelve versionado.
+8. **SDK:** separar cliente frontend de API y SDK backend de capacidades. El cliente frontend no recibe ni expone refresh tokens; la sesión se gestiona en el host. El SDK backend solo recibe capabilities autorizadas y contexto de ejecución acotado. No exponer el registro genérico `services.get(key)` a módulos como API pública.
+
+## 4.8 Contrato mínimo de respuesta
+
+Propuesta conceptual (los campos exactos quedan sujetos a ratificación):
+
+- Éxito de recurso: objeto de recurso o envelope de recurso uniforme; elegir uno y mantenerlo en todas las rutas de una versión.
+- Colección paginada: `items`, `pageInfo` con `nextCursor`/indicador de continuación y metadatos estrictamente necesarios.
+- Error: `error.code`, `error.message`, `error.requestId` y `error.details` opcional.
+
+No mezclar `{error:string}`, `{errorCode:string}` y respuestas ad hoc dentro de la misma API versionada. Los endpoints binarios/streaming definen explícitamente su content type, headers y errores previos al inicio del stream.
