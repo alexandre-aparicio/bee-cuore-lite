@@ -454,6 +454,138 @@ Para Lite single-instance se prefiere una actualización controlada sin rolling 
 5. Umbrales que obligan a backup completo y ventana de mantenimiento.
 6. Política de retención del historial de migraciones y logs operativos.
 
+## 10.9. Auditoría ampliada: publicación y actualización de releases
+
+La guía `docs/mongodb-9-angular22-deployment.md` de Bee Cuore documenta una actualización conservando persistencia: fetch/switch/pull fast-forward, validación de Compose, pull de MongoDB, build de backend y web, recreación de servicios y comprobación posterior de estado/logs. El procedimiento evita explícitamente `down -v` y advierte conservar `.env`, `secrets/` y `artifacts/`.
+
+La misma guía separa CI de verificación operativa en VPS: CI valida builds/pruebas/componentes definidos por workflows, pero no ejecuta el instalador destructivo ni demuestra por sí sola el comportamiento real en producción. Esta separación debe mantenerse en Lite.
+
+El `package.json` inspeccionado declara versión `0.3.1`, scripts de build, check y test, y una tarea `build:plugin-packages` que construye remotes y paquetes. Esto describe versionado del paquete npm y artefactos de módulos, pero no define por sí mismo un proceso completo de release del producto core. No se encontró en la evidencia revisada un contrato formal de artefactos inmutables de release, promoción entre canales ni política de firma/verificación de imágenes del core.
+
+### 10.9.1. Principios de release para Lite
+
+- Una release publicada es inmutable: mismo identificador no puede apuntar a contenido distinto.
+- La versión de producto, commit de origen, schema version, digest de imágenes y checksums de artefactos deben quedar vinculados en un manifiesto de release.
+- El despliegue no debe actualizarse desde una rama Git mutable en producción. Debe consumir un release identificado (tag firmado o artefactos inmutables por digest).
+- La promoción de una release entre canales/entornos no reconstruye artefactos; promueve exactamente los mismos digests ya validados.
+- El frontend y backend que forman una release deben ser compatibles y desplegarse como una unidad lógica.
+- La imagen de base de datos no se actualiza automáticamente por el mero hecho de publicar una nueva versión de la aplicación; su actualización tiene compatibilidad y runbook propios.
+- Los paquetes de módulos conservan su propio lifecycle y no se reconstruyen ni reinstalan como efecto colateral de actualizar el core.
+
+### 10.9.2. Manifiesto mínimo de release
+
+| Campo | Uso |
+|---|---|
+| releaseVersion | Versión pública e inmutable del producto. |
+| sourceCommit | Commit exacto del repositorio. |
+| buildDate | Fecha de generación del artefacto. |
+| backendImage / frontendImage | Referencias completas con digest, no solo tags mutables. |
+| schemaVersion | Versión del esquema que requiere/proporciona el core. |
+| supportedUpgradeFrom | Versiones de origen permitidas para actualización directa. |
+| migrationSet | IDs y checksums de migraciones incluidas. |
+| runtimeMatrix | Versiones compatibles de runtime y dependencias externas. |
+| artifacts | Checksums/tamaños de cada artefacto distribuido. |
+| provenance | Evidencia del workflow/build que produjo los artefactos. |
+| signature | Firma verificable del manifiesto o mecanismo equivalente de confianza. |
+
+El manifiesto no contiene secretos, credenciales ni configuración específica de una instalación.
+
+### 10.9.3. Pipeline de publicación
+
+1. Validar formato de versión, estado del repositorio y commit fuente.
+2. Ejecutar CI requerido: lint/check, tests, builds, validación de contratos y pruebas de despliegue pertinentes.
+3. Construir imágenes y artefactos una sola vez; generar digests y checksums.
+4. Ejecutar pruebas de arranque, health/readiness y migración sobre una base de datos representativa.
+5. Generar el manifiesto con sourceCommit, schemaVersion, migraciones y matriz de compatibilidad.
+6. Firmar el manifiesto y asociar evidencia de procedencia del build.
+7. Publicar artefactos inmutables y notas de versión.
+8. Promover los mismos digests por los entornos aprobados; no reconstruir al promover.
+
+Una release no se publica como estable si falta el manifiesto, no puede verificarse su integridad, hay migraciones sin estrategia de recuperación o falla una comprobación obligatoria.
+
+### 10.9.4. Flujo de actualización de una instalación
+
+**A. Descubrimiento y preflight**
+- Obtener el manifiesto de release desde una fuente autenticada.
+- Verificar firma, procedencia, checksums y digests antes de descargar/activar.
+- Leer versión actual, schema version, estado de migraciones y espacio disponible.
+- Comprobar `supportedUpgradeFrom`, runtime, base de datos, configuración y dependencias.
+- Detectar operaciones en curso, mantenimiento, backups incompletos y errores anteriores no resueltos.
+- Calcular si la release requiere mantenimiento, parada completa o migración incompatible.
+
+**B. Protección previa**
+- Crear backup coordinado cuando la matriz de migración lo exija; la política inicial recomendada es exigir backup verificado antes de toda migración incompatible o irreversible.
+- Confirmar que claves y configuración necesarias para descifrar/restaurar están recuperables.
+- Guardar estado anterior: release, digests, schema version, migraciones completadas y configuración no secreta.
+- No comenzar si el backup o la verificación de artefactos falla.
+
+**C. Preparación y activación**
+- Descargar imágenes por digest y validar espacio, configuración y permisos.
+- Entrar en modo mantenimiento cuando la migración lo requiera y detener escrituras.
+- Ejecutar el coordinador de migraciones del core definido en 10.8.
+- Activar backend/frontend compatibles como unidad lógica, sin tocar volúmenes persistentes.
+- Esperar readiness de dependencias y del core; comprobar release/digest/schema version efectivos.
+
+**D. Validación y cierre**
+- Ejecutar smoke checks internos de autenticación, lectura/escritura controlada, archivos y estado del motor de módulos.
+- Verificar que no hay migraciones pendientes/fallidas ni errores críticos nuevos.
+- Registrar resultado, tiempos, release anterior/nueva, backup asociado y operador/proceso.
+- Reabrir tráfico solo si todas las comprobaciones obligatorias pasan.
+- Conservar artefactos anteriores y logs de actualización según la retención definida.
+
+### 10.9.5. Matriz de recuperación
+
+| Punto de fallo | Respuesta segura |
+|---|---|
+| Verificación de release falla | Abortar antes de cambiar servicios; mantener release actual. |
+| Preflight o backup falla | No iniciar migraciones ni activar release. |
+| Migración retry-safe falla | Mantener mantenimiento si hay riesgo, reintentar mediante coordinador y checkpoint. |
+| Migración compensable falla | Ejecutar compensación definida; verificar antes de reabrir tráfico. |
+| Migración restore-required/irreversible falla | No hacer rollback de imagen a ciegas; restaurar conjunto consistente o aplicar forward-fix autorizado. |
+| Backend nuevo no alcanza readiness antes de migrar datos | Volver al servicio anterior si el esquema sigue intacto y compatibilidad está confirmada. |
+| Backend nuevo falla después de migración compatible hacia atrás | Volver a versión anterior solo si el manifiesto declara compatibilidad y los smoke checks la confirman. |
+| Backend nuevo falla después de migración incompatible | Mantener mantenimiento; recuperación de datos o forward-fix según runbook. |
+| Frontend no coincide con backend | No reabrir tráfico; activar pareja de artefactos compatible. |
+| Pérdida/corrupción de almacén persistente | Restaurar base de datos, archivos, paquetes y secretos desde el mismo punto consistente. |
+
+### 10.9.6. Concurrencia y seguridad operacional
+
+- Una instalación solo admite una operación de actualización activa; el bloqueo debe ser persistente y recuperable ante caída del operador.
+- El operador debe ser autorizado y la operación quedar auditada, incluyendo preflight, inicio, etapas, resultado y recuperación.
+- Los comandos de actualización deben validar la identidad de la instalación y el proyecto/volúmenes objetivo antes de operar.
+- No ejecutar `git pull` de una rama mutable, `docker compose down -v`, `docker volume prune`, `git clean` ni borrado genérico de directorios como parte de una actualización normal.
+- No descargar ni ejecutar scripts de actualización no autenticados.
+- Los logs deben redactar tokens, contraseñas, variables sensibles, URI de conexión y datos de usuario.
+- La operación debe poder reanudarse o terminar en estado explícito; nunca dejar la instalación aparentemente saludable con una actualización parcial.
+
+### 10.9.7. Canales y compatibilidad
+
+Para Lite v1 se propone un único canal estable, con releases explícitas y sin actualización automática silenciosa. Los canales preview/beta solo se incorporarán cuando exista capacidad de soporte y pruebas diferenciadas.
+
+Cada release indicará si admite actualización directa desde la versión instalada. Si no, el operador deberá seguir una ruta de actualización intermedia explícita; no se inferirán saltos compatibles por comparación semver.
+
+### 10.9.8. Criterios de aceptación
+
+- Un release puede verificarse offline con su manifiesto, firma y checksums.
+- Dos entornos pueden recibir los mismos digests, sin reconstrucción entre promociones.
+- El preflight rechaza versión origen no soportada, runtime incompatible, artefactos alterados y backup requerido ausente.
+- La actualización normal no elimina ni recrea volúmenes de datos.
+- Solo existe una actualización activa por instalación.
+- Una migración incompatible impide reabrir escrituras antes de completar la nueva versión.
+- Los fallos en cada etapa tienen un resultado definido y no producen rollback de datos implícito.
+- El estado final identifica versión, commit, digests, schema version y migraciones aplicadas.
+- CI, publicación de artefactos y verificación operativa se registran como evidencias distintas.
+
+### 10.9.9. Decisiones aún abiertas
+
+1. Estrategia de versionado (SemVer u otra) y política de prereleases.
+2. Registro de contenedores/artefactos y retención de releases anteriores.
+3. Mecanismo de firma/verificación de manifiestos e imágenes.
+4. Qué pruebas CI son bloqueantes para publicar una release estable.
+5. Política de backup obligatorio por clase de migración y tamaño de instalación.
+6. Actualización manual asistida frente a actualización programada por el operador.
+7. Duración de mantenimiento y ventanas aceptables según perfil de instalación.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
