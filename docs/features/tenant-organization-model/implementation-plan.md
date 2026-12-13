@@ -6,7 +6,7 @@
 - **Base:** `main`
 - **Tipo:** fundación arquitectónica.
 - **Estado:** especificación y plan de construcción; no implementado.
-- **Dependencias:** ninguna funcionalidad Lite previa. Debe coordinarse con identidad, autenticación y autorización.
+- **Dependencias:** contrato de identidad, cuentas y autenticación definido en `feat/identity-and-accounts`; autorización y auditoría compartidas.
 
 ## Objetivo
 
@@ -44,9 +44,10 @@ La definición funcional y arquitectónica se encuentra en:
 
 ### Fase 1. Auditoría de contratos
 1. Revisar en Bee Cuore `agente-dos` el modelo Tenant, organizaciones, memberships, roles y contexto.
-2. Identificar los contratos que Lite debe compartir sin bifurcar el motor.
-3. Identificar dependencias con autenticación, sesiones, módulos y persistencia.
-4. Registrar los archivos y pruebas de referencia con sus SHA.
+2. Contrastar el modelo de usuario, identidad y sesión definido en `feat/identity-and-accounts`.
+3. Identificar los contratos que Lite debe compartir sin bifurcar el motor.
+4. Definir el contrato de bootstrap coordinado: Tenant, organización, User, membership Owner y sesión.
+5. Registrar los archivos y pruebas de referencia con sus SHA.
 
 **Criterio de salida:** mapa de contratos y dependencias revisado; ninguna decisión se basa en la rama `main` de Bee Cuore.
 
@@ -54,8 +55,10 @@ La definición funcional y arquitectónica se encuentra en:
 1. Definir esquema y restricciones para Tenant y organización.
 2. Implementar creación idempotente del Tenant único.
 3. Crear organización asociada.
-4. Crear el Owner inicial y su membership activa.
+4. Integrar la cuenta Owner creada por el bootstrap de identidad y crear su membership activa.
 5. Evitar duplicados al reintentar instalación o bootstrap.
+
+**Dependencia de implementación:** no cerrar el bootstrap de Tenant ni implementar la creación de Owner hasta que el contrato de User/credenciales y el mecanismo de bootstrap de `feat/identity-and-accounts` estén definidos. Las especificaciones pueden evolucionar en paralelo, pero la construcción debe respetar ese orden.
 
 **Criterio de salida:** pruebas de instalación limpia y reintento sin duplicación.
 
@@ -96,7 +99,7 @@ La definición funcional y arquitectónica se encuentra en:
 
 ## Riesgos y decisiones pendientes
 
-- No está definida todavía la estrategia completa de identidad global frente a cuenta local Lite.
+- El contrato de cuenta local, identificador de acceso y bootstrap Owner se define en `feat/identity-and-accounts`; debe revisarse antes de implementar.
 - Debe decidirse si el identificador de Tenant se conserva al evolucionar a Bee Cuore.
 - Debe diseñarse la recuperación del Owner y la transferencia de propiedad.
 - Debe verificarse la idempotencia del instalador y el comportamiento ante restauraciones.
