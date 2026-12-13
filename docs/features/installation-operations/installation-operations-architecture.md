@@ -110,7 +110,64 @@ Una instalación nativa sin contenedores podría reducir dependencias de Docker,
 
 Un despliegue multi-host u orquestado resolvería problemas de escala/alta disponibilidad que no son requisitos actuales de Lite single-tenant. Añadirlo desde el principio elevaría los requisitos de operación y recuperación.
 
-**Estado:** propuesta recomendada para orientar el diseño; pendiente de ratificación junto con la auditoría del VPS y la baseline tecnológica de Lite.
+**Estado:** propuesta de arquitectura portable; el dimensionamiento y la elección de servicios gestionados quedan deliberadamente abiertos.
+
+### 3.1.2 Evolución de despliegue: desde instalación pequeña hasta cloud escalable
+
+El objetivo de Lite no es quedar ligado a un VPS ni a una topología de un solo servidor. La primera instalación puede ejecutarse con pocos recursos, pero las responsabilidades y los límites entre componentes deben permitir evolucionar hacia infraestructura escalable en AWS, Azure u otro proveedor compatible.
+
+**Principio:** portabilidad de aplicación y datos; adaptación mediante perfiles de infraestructura, no mediante forks del producto.
+
+#### Etapas de despliegue
+
+| Etapa | Topología orientativa | Objetivo |
+|---|---|---|
+| Inicial | Compose en un host | Instalación económica, simple de operar y adecuada para una organización pequeña. |
+| Crecimiento | Servicios separados y almacenamiento externo/gestionado cuando aporte valor | Escalar o dimensionar por separado frontend, backend, base de datos y almacenamiento. |
+| Cloud escalable | Contenedores en un servicio de orquestación gestionado, base de datos gestionada o clúster soportado, almacenamiento de objetos y servicios de red gestionados | Aumentar capacidad, disponibilidad y operación sin cambiar el contrato funcional de Lite. |
+
+Estas etapas describen una ruta posible, no una obligación de implementar todas las topologías ni de soportar cualquier servicio administrado desde v1.
+
+#### Requisitos arquitectónicos para conservar esa evolución
+
+1. **Backend sin estado local obligatorio:** sesiones, colas, locks, cachés y coordinación que deban compartirse entre réplicas no pueden depender exclusivamente de memoria local del proceso. Si se usa almacenamiento temporal local, debe declararse como efímero.
+2. **Archivos desacoplados del contenedor:** el dominio de archivos debe consumir una interfaz de almacenamiento, no depender de rutas locales codificadas. La primera implementación puede usar filesystem persistente; una implementación posterior podrá usar almacenamiento de objetos compatible.
+3. **Paquetes desacoplados del host:** el registro y la resolución de artefactos deben operar mediante un contrato de almacenamiento durable. Los paquetes instalados no deben existir únicamente en el filesystem efímero de una réplica.
+4. **Base de datos detrás de una configuración de conexión:** la aplicación no debe asumir que MongoDB vive en el mismo host ni que su dirección es un nombre fijo de Compose. La topología y las credenciales se configuran externamente.
+5. **Configuración y secretos externos:** las imágenes son inmutables y no contienen secretos ni configuración específica del entorno. Cada entorno inyecta su configuración mediante un mecanismo seguro.
+6. **Procesos de fondo coordinados:** jobs, schedulers y workers deben soportar múltiples instancias sin ejecutar dos veces trabajo no duplicable. Se reutilizan los contratos de durabilidad, leases e idempotencia definidos por el motor de módulos y la operación del core.
+7. **Migraciones serializadas:** un despliegue con varias réplicas no debe permitir que cada instancia ejecute independientemente las migraciones. Se conserva un coordinador único y exclusivo de migraciones del core.
+8. **Readiness y cierre ordenado:** las instancias deben indicar si pueden recibir tráfico, dejar de recibirlo antes de terminar y completar o liberar trabajo en curso.
+9. **Compatibilidad de runtime:** la imagen y el contrato de ejecución deben ser reproducibles e identificables por digest; no se debe reconstruir un artefacto diferente para cada entorno.
+10. **Observabilidad externa:** logs, métricas y trazas deben poder recopilarse fuera del filesystem efímero de cada contenedor, sin incluir secretos.
+
+#### Límites que deben mantenerse explícitos
+
+- Single-tenant es el modelo de producto de Lite; no significa single-instance obligatorio.
+- Una organización puede utilizar varias réplicas de frontend/backend sin convertirse por ello en una plataforma multi-tenant.
+- Escalar horizontalmente requiere resolver concurrencia, estado compartido, sesiones, jobs y almacenamiento; aumentar el número de contenedores por sí solo no garantiza escalabilidad.
+- La base de datos puede seguir siendo un cuello de botella independiente y requiere su propia estrategia de capacidad, disponibilidad y recuperación.
+- No se debe imponer Kubernetes como requisito de instalación inicial. El empaquetado y los contratos deben evitar dependencias exclusivas de Compose para que una futura plataforma de orquestación sea viable.
+
+#### Servicios gestionados: criterios, no selección anticipada
+
+AWS y Azure ofrecen familias de servicios para ejecutar contenedores, bases de datos y almacenamiento de objetos. La selección concreta se hará cuando se defina el perfil cloud, comparando compatibilidad MongoDB, persistencia, red privada, backups, recuperación, costes, región, portabilidad y dependencia del proveedor.
+
+No se establece ahora que Lite deba usar un servicio concreto de AWS o Azure, ni se afirma que cualquier MongoDB administrado sea equivalente a una instalación autogestionada. Las capacidades específicas de cada servicio deberán contrastarse antes de elegirlo.
+
+#### Decisiones pendientes
+
+- Si el perfil inicial oficial será Compose y qué límites tendrá.
+- Qué interfaces de almacenamiento se implementan desde v1 y cuáles se mantienen como extensión futura.
+- Qué mecanismo externo de sesión/estado compartido se requiere cuando existan varias réplicas.
+- Qué estrategia de workers y scheduler soportará varias instancias.
+- Qué topologías MongoDB se soportarán y cuáles son responsabilidad del operador cloud.
+- Qué proveedores y servicios se certifican primero.
+- Qué objetivos de disponibilidad, RPO/RTO y coste justifican cada etapa.
+
+**Criterio de aceptación arquitectónico:** la aplicación no debe necesitar cambios de dominio para pasar de una instancia a varias; las diferencias deben quedar en adaptadores, configuración, infraestructura y procedimientos operativos. Esto deberá demostrarse con pruebas de despliegue cuando comience la implementación.
+
+
 
 Referencias oficiales utilizadas para este perfil:
 
