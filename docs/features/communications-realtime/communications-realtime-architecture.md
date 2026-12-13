@@ -343,3 +343,84 @@ También se contrastaron:
 - `docs/01-architecture/identity-and-accounts.md`, contrato de sesiones y autorización.
 
 No se ejecutaron pruebas, builds, CI ni despliegues. Las incidencias identificadas son hallazgos de inspección estática y requieren pruebas para confirmar comportamiento en ejecución.
+
+## 9. Propuesta de decisiones para v1
+
+Esta sección convierte los hallazgos de la auditoría en una recomendación concreta. **Es una propuesta para ratificar**, no una decisión implementada ni una selección de proveedor.
+
+### 9.1 Alcance realtime inicial
+
+Los flujos realtime de primera versión deben limitarse a casos que tengan una fuente de verdad HTTP:
+
+- notificaciones persistidas: avisar de nuevas notificaciones y refrescar lista/contador;
+- cambios de configuración que ya dispongan de endpoint de lectura: invalidar/refrescar la vista;
+- estado de operaciones largas: consultar el job durable y recibir señales de progreso si el caso lo requiere.
+
+La mensajería en tiempo real no se incluye por el mero hecho de existir una preview en Bee Cuore. El componente de mensajes auditado es una preview con datos de muestra y sin transporte conectado; la mensajería completa deberá definirse como capacidad funcional propia antes de incorporarla al alcance realtime.
+
+### 9.2 Transporte recomendado: SSE primero
+
+Se recomienda **SSE como único transporte push de navegador en v1**:
+
+- el navegador recibe actualizaciones unidireccionales del servidor;
+- los comandos y las mutaciones continúan por HTTP;
+- la interfaz obtiene el snapshot mediante HTTP y usa SSE para saber cuándo refrescarlo;
+- WebSocket queda aplazado hasta que exista un caso de uso bidireccional real que no pueda resolverse razonablemente con HTTP más SSE.
+
+Esta decisión evita mantener dos gateways, dos modelos de autenticación y dos estrategias de reconexión desde el inicio. No impide añadir WebSocket más adelante detrás del mismo contrato de eventos y autorización.
+
+### 9.3 Recuperación sin replay genérico inicial
+
+Para los flujos v1 basados en invalidación/snapshot:
+
+1. el cliente carga el recurso por HTTP;
+2. abre el stream SSE autenticado;
+3. al recibir una señal, vuelve a consultar el recurso afectado;
+4. al reconectar, vuelve a cargar el snapshot antes de considerar sincronizada la vista.
+
+Con este patrón, las señales SSE pueden ser efímeras: perder una señal no pierde el dato persistido. No se recomienda construir un Event Store genérico ni replay con cursor en v1 si todos los consumidores iniciales pueden recuperar un snapshot autorizado por HTTP.
+
+Si aparece un caso que requiera procesar cada transición, historial reproducible o recuperación incremental, deberá clasificarse como evento durable y especificar retención, cursor y outbox de forma explícita. Los efectos de negocio críticos no deben depender de una conexión SSE.
+
+### 9.4 Distribución multi-instancia
+
+El contrato del host debe separar publicación y entrega para que el adaptador local pueda sustituirse por uno compartido. Antes de habilitar varias réplicas, el adaptador compartido debe permitir que un evento originado en cualquier instancia llegue a los gateways que mantienen los streams interesados.
+
+La memoria local puede usarse para conexiones activas de cada gateway, pero nunca como mecanismo único de distribución. No se selecciona todavía Redis, broker, base de datos ni servicio cloud. La decisión se tomará al elegir el perfil de infraestructura y medir volumen, latencia, disponibilidad y coste.
+
+La capacidad de distribución multi-instancia debe probarse con dos instancias antes de declarar soportado ese modo de despliegue. No se requiere introducir Kubernetes ni un broker específico en la instalación inicial.
+
+### 9.5 Seguridad y ciclo de vida de streams
+
+- El access token nunca viaja en la URL del stream.
+- El cliente solicita por HTTP un ticket aleatorio, corto, de un solo uso, consumido atómicamente y vinculado a sesión, usuario, tenant y audiencia.
+- El servidor autoriza el stream y cada topic; el cliente no elige ámbitos arbitrarios.
+- La revocación de sesión, logout, desactivación de usuario, suspensión de organización o cambio de membership debe cerrar o invalidar los streams afectados.
+- Si no existe invalidación inmediata distribuida, debe existir revalidación periódica con un límite máximo de exposición definido antes de implementar.
+- Se aplican límites por usuario, tenant, IP y sistema; la política debe distinguir límites locales del gateway y cuotas globales.
+- El cierre ordenado de instancia impide nuevas conexiones, termina streams y permite reconexión contra otra réplica.
+
+Los TTL, cuotas y periodos exactos se fijarán con el perfil operativo y pruebas de carga, no copiando los valores de Bee Cuore.
+
+### 9.6 Outbox y durabilidad: cuándo sí y cuándo no
+
+No se necesita un outbox para una señal que solo provoca una consulta HTTP y cuya fuente de verdad ya se ha persistido. Sí será necesario un outbox transaccional o mecanismo equivalente cuando un evento durable deba garantizar que un cambio persistido origine trabajo downstream recuperable, sin depender de que el proceso siga vivo entre ambas operaciones.
+
+La ejecución durable de trabajos continúa usando el contrato de jobs ya definido para el core y el runtime de módulos; no se crea una cola paralela en esta feature.
+
+### 9.7 Resumen de recomendación
+
+| Decisión | Recomendación v1 | Estado |
+|---|---|---|
+| Canal funcional | HTTP para consultas y comandos | Propuesta |
+| Push de navegador | SSE | Propuesta |
+| WebSocket | Diferido hasta caso bidireccional demostrado | Propuesta |
+| Recuperación | Snapshot HTTP tras conexión/reconexión | Propuesta |
+| Replay genérico/cursor | No en v1 si los snapshots cubren los casos | Propuesta |
+| Persistencia de notificaciones y dominio | Fuente de verdad durable por HTTP | Principio |
+| Outbox | Solo para eventos durables con efectos downstream | Propuesta |
+| Distribución multi-instancia | Adaptador compartido intercambiable antes de escalar | Requisito |
+| Broker/proveedor | No seleccionado | Pendiente |
+| Revocación de streams | Invalidación inmediata preferida y revalidación como límite de seguridad | Requisito; mecanismo pendiente |
+
+La ratificación final depende de cerrar el inventario de casos de uso v1 y coordinar el adaptador con el perfil de despliegue de instalación/operación.
