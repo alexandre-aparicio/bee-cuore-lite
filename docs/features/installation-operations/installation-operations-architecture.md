@@ -319,6 +319,141 @@ Una migración de core no se considerará reversible solo porque exista un binar
 
 Implicación: antes de fijar el mecanismo de actualización de Lite, hay que decidir si el core migrará con un ejecutor integrado en el backend o con una herramienta/CLI de mantenimiento. En ambos casos debe existir el mismo registro persistente y no debe depender del arranque normal de cada plugin.
 
+## 10.8. Contrato propuesto de migraciones del core para Lite
+
+Esta sección convierte la brecha anterior en una propuesta concreta. Es una especificación de Lite, no una afirmación de que Bee Cuore ya disponga de este mecanismo.
+
+### 10.8.1. Responsabilidad y límites
+
+El core de Lite tendrá un único coordinador de migraciones globales. Será responsable de cambios en el esquema y datos compartidos del producto, incluidas colecciones base y transformaciones transversales. No ejecutará migraciones internas de módulos ni sustituirá el contrato de migraciones del motor de módulos.
+
+El coordinador será invocado por el proceso de actualización/mantenimiento antes de habilitar tráfico de escritura con la nueva versión. El arranque ordinario del servidor no debe iniciar transformaciones de datos de forma implícita. Puede comprobar el estado y bloquear readiness si la versión desplegada requiere migraciones pendientes.
+
+### 10.8.2. Descriptor de migración
+
+Cada migración será un artefacto versionado, inmutable una vez publicado, con al menos:
+
+| Campo | Propósito |
+|---|---|
+| id | Identificador único estable, ordenable y no reutilizable. |
+| productVersion | Versión del core que introduce la migración. |
+| description | Explicación breve del cambio. |
+| checksum | Hash del contenido/descriptor para detectar modificaciones posteriores. |
+| dependencies | IDs de migraciones que deben haberse completado antes. |
+| sourceSchema / targetSchema | Rango o versión de esquema esperado y resultante. |
+| executionMode | transaction, resumable-batch o maintenance-window. |
+| compatibility | backward-compatible, forward-compatible o incompatible. |
+| recoveryStrategy | retry-safe, compensating, restore-required o irreversible. |
+| preflight | Comprobaciones que deben pasar antes de modificar datos. |
+| timeout / batchSize | Límites operativos cuando aplique. |
+
+Los IDs y checksums publicados no se alteran para corregir una migración ya distribuida. Una corrección se publica como una nueva migración compensatoria o sucesora.
+
+### 10.8.3. Registro persistente
+
+El coordinador mantendrá una colección global, por ejemplo core_migrations, independiente de las colecciones del motor de módulos. Por cada migración registrará:
+
+- id, checksum, versión de producto y versiones de esquema de origen/destino;
+- estado: pending, preflight, running, completed, failed, compensating, recovery_required o skipped_by_policy;
+- inicio, fin, duración, contador de intentos y último heartbeat;
+- versión/build del proceso ejecutor y propietario del lease;
+- checkpoint/progreso para migraciones por lotes;
+- código de error y referencia a logs redactados, nunca secretos ni datos personales;
+- resultado de compensación o identificador del backup requerido.
+
+El registro es la fuente de verdad para decidir qué falta ejecutar. La presencia de una colección o índice no sustituye el estado versionado, salvo que una migración de adopción documentada lo compruebe explícitamente.
+
+### 10.8.4. Exclusión mutua y concurrencia
+
+- Solo un ejecutor puede mantener el lease global de migraciones de core por instalación.
+- El lease tendrá expiración, heartbeat y propietario identificable; un proceso caído no bloqueará la instalación indefinidamente.
+- Antes de reanudar tras perder el lease, el nuevo ejecutor verificará el estado persistido y la seguridad del checkpoint.
+- Mientras exista una migración incompatible o un estado recovery_required, readiness de escritura permanecerá cerrado.
+- No se permitirá que dos versiones del core ejecuten migraciones o escriban con contratos de esquema incompatibles.
+
+### 10.8.5. Flujo de ejecución
+
+1. **Descubrimiento:** cargar el catálogo de migraciones incluido en el artefacto de destino y validar IDs, dependencias, orden y checksums.
+2. **Compatibilidad:** comprobar versión actual, schema version, versión mínima de origen y que no existan migraciones fallidas sin resolver.
+3. **Preflight:** verificar conectividad, espacio, índices/constraints previos, permisos, dependencias y backup válido cuando la estrategia lo exija.
+4. **Adquisición:** obtener el lease exclusivo y registrar el intento.
+5. **Ejecución:** aplicar la migración en el modo declarado; persistir progreso antes de avanzar checkpoints de lotes.
+6. **Verificación:** comprobar invariantes, conteos/checksums o consultas de validación definidas por la migración.
+7. **Finalización:** marcar completed y avanzar la schema version global solo cuando todas las migraciones requeridas hayan terminado.
+8. **Liberación:** cerrar el lease y devolver el control al orquestador de actualización.
+
+El proceso debe ser determinista y emitir eventos estructurados de inicio, progreso, éxito y fallo. Los logs no incluirán documentos completos ni secretos.
+
+### 10.8.6. Transacciones, lotes e idempotencia
+
+- Usar transacción de base de datos cuando el cambio sea compatible con las capacidades reales del motor y el volumen lo permita.
+- Para cambios grandes, usar lotes acotados, orden estable, checkpoint persistente y límites de tiempo/memoria.
+- Cada lote debe poder repetirse sin duplicar ni perder cambios; el checkpoint solo avanza después de confirmar el lote.
+- Si la operación no puede ser idempotente, debe aportar una compensación o exigir restauración antes de reintentar.
+- Crear índices grandes debe contemplar impacto de carga, conflictos y verificación posterior; no se debe ocultar un fallo de índice como éxito de migración.
+- No ejecutar un backfill masivo completo en cada arranque del backend.
+
+### 10.8.7. Política ante fallos y recuperación
+
+| Estrategia | Comportamiento |
+|---|---|
+| retry-safe | Registrar fallo, conservar checkpoint y permitir reintento controlado. |
+| compensating | Ejecutar una migración compensatoria explícita y verificar el estado resultante. |
+| restore-required | Detener escrituras y restaurar el conjunto consistente previo; no basta con volver a la imagen anterior. |
+| irreversible | Exigir preflight, backup verificado, ventana de mantenimiento y aceptación explícita antes de comenzar. |
+
+Un fallo nunca se marcará como completado ni se ignorará para permitir el arranque normal. Si no puede determinarse con certeza el estado de los datos, se marcará recovery_required y se requerirá intervención operativa.
+
+El rollback de aplicación solo será permitido si la versión anterior es compatible con el esquema resultante y esa compatibilidad está declarada y probada. En caso contrario, se restaura base de datos, archivos, paquetes y secretos desde el mismo punto consistente, o se ejecuta una ruta de forward-fix aprobada.
+
+### 10.8.8. Herramienta de mantenimiento y operación
+
+Lite tendrá una interfaz de mantenimiento no interactiva y automatizable para consultar estado, validar preflight, ejecutar migraciones y verificar resultado. La forma final (CLI local o comando administrativo del servicio) queda pendiente de la decisión de despliegue, pero debe cumplir:
+
+- ejecutarse con identidad local/operativa autorizada y privilegios mínimos;
+- no exponer una ruta HTTP pública para ejecutar migraciones arbitrarias;
+- soportar modo de solo lectura/preflight;
+- devolver códigos de salida estables para automatización;
+- ofrecer estado/progreso consultable y logs redactados;
+- no aceptar IDs o scripts de migración suministrados por el usuario: solo migraciones incluidas y verificadas en el release;
+- abortar de forma segura si hay otra actualización activa o el backup requerido no está verificado.
+
+Comandos conceptuales (nombres sujetos a la interfaz final): status, preflight, migrate y verify. No se prescribe todavía una sintaxis CLI concreta.
+
+### 10.8.9. Compatibilidad de releases
+
+Cada release declarará:
+
+- versión de aplicación y schema version que espera;
+- schema versions que puede leer y escribir;
+- si admite rolling deployment o exige parada completa;
+- migraciones que incorpora y si alguna exige mantenimiento;
+- última versión desde la que se permite actualización directa;
+- si la versión anterior puede ejecutarse contra el esquema resultante.
+
+Para Lite single-instance se prefiere una actualización controlada sin rolling deployment hasta que exista una necesidad real de alta disponibilidad. Si una migración rompe compatibilidad hacia atrás, el despliegue debe detener el tráfico de escritura entre la migración y la activación del nuevo core.
+
+### 10.8.10. Criterios de aceptación específicos
+
+- Una instalación nueva alcanza la schema version del release sin ejecutar migraciones dos veces.
+- Una migración ya completada no se repite ni puede alterarse sin detectar checksum distinto.
+- Dos ejecutores simultáneos no pueden modificar el esquema en paralelo.
+- Una migración por lotes puede reanudarse desde un checkpoint consistente.
+- Un fallo deja estado visible y bloquea readiness cuando no es seguro operar.
+- El preflight detecta versión origen incompatible, backup requerido ausente y dependencias incumplidas.
+- El rollback de binario se bloquea si el esquema no es compatible.
+- Las migraciones de core no invocan ni duplican el lifecycle de migraciones de módulos.
+- La actualización deja trazabilidad de versión anterior/nueva, migraciones y resultado.
+
+### 10.8.11. Decisiones aún abiertas
+
+1. Motor de base de datos y soporte real de transacciones/índices en el stack Lite.
+2. Si el ejecutor será CLI local, proceso de mantenimiento dedicado o comando interno del backend.
+3. Estrategia de releases: parada controlada de servicios frente a despliegue gradual.
+4. Política de compatibilidad entre versiones y número de versiones de actualización directa soportadas.
+5. Umbrales que obligan a backup completo y ventana de mantenimiento.
+6. Política de retención del historial de migraciones y logs operativos.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
