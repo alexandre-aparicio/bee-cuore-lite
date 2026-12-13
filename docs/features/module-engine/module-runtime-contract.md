@@ -113,6 +113,18 @@ El host publica capacidades versionadas, no objetos internos completos ni claves
 
 Esta tabla es un catálogo candidato, no una lista de servicios ya disponibles. Cada capacidad se implementa y publica solo cuando tiene interfaz, validación, autorización, límites y pruebas.
 
+#### 5.1.1 Semántica del contexto Tenant/organización
+
+La capacidad `organization.current-context.v1` es una fachada de contexto de producto, no un selector de Tenant. El host resuelve el único Tenant de la instalación Lite, la organización vinculada y la membership activa a partir de la sesión autenticada.
+
+- El contexto de seguridad y aislamiento de datos sigue siendo `tenantId`, conforme a `tenant-model.md`.
+- `organizationId` identifica la organización asociada; no sustituye al Tenant ni demuestra pertenencia.
+- Ambos identificadores, cuando se expongan a un módulo, son datos de contexto de solo lectura derivados por el host.
+- El módulo y el cliente no pueden elegir, sobrescribir ni elevar el contexto enviando un `tenantId` u `organizationId`.
+- Las consultas y escrituras que requieren aislamiento deben aplicar el `tenantId` del contexto validado; no basta con filtrar por un identificador de organización recibido en una petición.
+
+Esta semántica mantiene la experiencia single-tenant de Lite sin retirar el contrato técnico de Tenant compartido con Bee Cuore.
+
 ### 5.2 Reglas del catálogo
 
 - IDs de capacidades son globales, versionados e inmutables.
