@@ -99,6 +99,58 @@ En `feat/installation-operations` ya están documentados los siguientes contrato
 
 La auditoría de referencia se realizó sobre Bee Cuore, rama `agente-dos`. Los archivos y SHA inspeccionados están registrados en los documentos de cada feature. No se ejecutaron scripts, builds, backups, restores, pruebas ni CI durante estas auditorías.
 
+## Revisión global de coherencia arquitectónica
+
+Se ha realizado una revisión documental cruzada de las áreas de producto, tecnología, Tenant/roles, identidad, motor de módulos, templates, comunicaciones, instalación/operación y API/SDK. La revisión es estática: contrasta los documentos y sus límites, no verifica una implementación de Lite.
+
+### Autoridad de los contratos
+
+| Dominio | Documento de referencia | Límite |
+|---|---|---|
+| Tecnología y compatibilidad | `docs/00-product/technology-stack.md` | Baseline observada; no implica que Lite ya use esas versiones ni que se haya auditado el VPS. |
+| Tenant y organización | `docs/01-architecture/tenant-model.md` | Define Tenant único, organización vinculada y aislamiento por `tenantId`. |
+| Roles y permisos | `docs/01-architecture/users-roles-and-permissions.md` | Define Owner, Admin, Member y Guest; el motor común evalúa permisos. |
+| Identidad y cuentas | `docs/01-architecture/identity-and-accounts.md` | Define cuenta, bootstrap Owner, credenciales, sesiones, MFA y recuperación. |
+| Ecosistema de módulos | `docs/01-architecture/module-ecosystem.md` | Autoridad transversal; remite a contratos especializados de manifiesto/runtime. |
+| Manifiesto de módulos | `docs/features/module-engine/module-manifest-v1.md` | Identidad, paquete, compatibilidad, permisos declarados y firma. |
+| Runtime de módulos | `docs/features/module-engine/module-runtime-contract.md` | Registro, capacidades, permisos, carga y jobs consumidos por módulos. |
+| Templates | `docs/features/template-engine/template-engine-architecture.md` | Motor nuevo de Bee Cuore; no redefine permisos ni runtime de módulos. |
+| Files y operación | `docs/features/installation-operations/installation-operations-architecture.md` | Files Service, adaptador binario, migraciones del core, releases, backup y operación multi-instancia. |
+| Comunicaciones | `docs/features/communications-realtime/communications-realtime-architecture.md` | Eventos, transporte push, tickets, recuperación y distribución realtime. |
+| API/SDK | `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md` | Contratos HTTP y fachadas de consumo; no redefine identidad, capacidades ni eventos. |
+
+### Hallazgos y resolución
+
+- **Bootstrap:** Identidad define las credenciales `OWNER_USERNAME`/`OWNER_PASSWORD`; Tenant define la organización y membership Owner; Instalación coordina la secuencia. Ningún documento debe crear por su cuenta una segunda cuenta Owner ni un segundo Tenant.
+- **Contexto de seguridad:** `tenantId` es el ámbito de aislamiento. `organizationId` identifica la organización vinculada. El contexto lo deriva el host desde la sesión y la membership; no lo elige el cliente ni el módulo.
+- **Módulos y trabajos:** el runtime publica `jobs.schedule.v1` para consumidores de módulos. Instalación/Operación define la ejecución durable, leases, scheduler del core y coordinación multi-instancia. Los trabajos conservan propietarios y namespaces separados; no se introduce una cola paralela.
+- **Migraciones:** las migraciones globales del core pertenecen al coordinador de instalación/actualización; las migraciones propias de módulos pertenecen al lifecycle del runtime. Un rollback de contenedor no revierte automáticamente datos.
+- **Files:** Files Service es propietario de metadatos, ACL, cuotas y ciclo de vida. El adaptador binario es un detalle interno. `files.storage.v1` es la fachada del runtime para módulos; no se exponen rutas o credenciales de almacenamiento.
+- **Eventos y API:** el runtime define las capacidades `events.publish.v1`/`events.subscribe.v1`; Comunicaciones define envelope y entrega. API/SDK no mantiene un catálogo de eventos alternativo.
+- **Realtime:** la referencia Bee Cuore contiene WebSocket y SSE; la propuesta Lite v1 recomienda SSE para push unidireccional y snapshot HTTP para recuperar estado. WebSocket queda aplazado, no es una contradicción de implementación Lite.
+- **Templates:** la especificación se limita al motor nuevo de Bee Cuore y lo trata como superficie de presentación; no sustituye el runtime universal de módulos.
+- **Tecnología y cloud:** la baseline observada no equivale a una selección tecnológica definitiva de Lite. El despliegue puede evolucionar de Compose a AWS/Azure sin elegir ahora un proveedor ni imponer Kubernetes.
+
+### Correcciones realizadas en esta revisión
+
+- Se corrigieron los enlaces relativos del plan Tenant hacia los dos documentos canónicos de arquitectura.
+- Se aclaró la semántica Tenant/organización en el catálogo de capacidades del runtime.
+- Se alineó el ámbito de los eventos realtime con `tenantId`.
+- Se explicitó la separación entre la fachada Files de módulos y el adaptador binario interno.
+- Se añadió un mapa de autoridad documental al contrato transversal de módulos y límites de propiedad de jobs/operación.
+
+### Riesgos y pendientes antes de implementar
+
+1. Ratificar conjuntamente el contrato de bootstrap coordinado y sus garantías transaccionales/idempotentes.
+2. Ratificar el catálogo mínimo de capacidades y sus schemas ejecutables.
+3. Completar en Lite el inventario real de endpoints, clientes y flujos de credenciales que entren en el primer alcance.
+4. Definir los contratos concretos de almacenamiento, eventos, jobs y migraciones sobre la tecnología finalmente elegida.
+5. Demostrar con pruebas de integración el aislamiento Tenant, revocación de sesiones, concurrencia de jobs, recuperación y despliegue multi-instancia.
+6. Cerrar los perfiles de backup/restore, RPO/RTO y restore drill real.
+7. Ratificar las decisiones abiertas enumeradas en cada feature antes de convertir propuestas en contratos públicos.
+
+**Resultado:** no se ha detectado una contradicción arquitectónica bloqueante entre los documentos revisados. Sí había límites implícitos y una referencia relativa incorrecta; quedan explicitados/corregidos arriba. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
+
 ## Siguientes bloques de trabajo
 
 No se volverán a crear documentos para materias ya cubiertas. Antes de abrir una feature nueva se comprobará su cobertura en las especificaciones existentes.
