@@ -969,7 +969,9 @@ Lite debe conservar el concepto de **Files como servicio central de archivos**, 
 2. **Metadata Repository:** persistencia de metadatos y estado de los objetos en la base de datos seleccionada por la arquitectura Lite. El dominio no debe depender de una colección o driver concreto.
 3. **Binary Storage Adapter:** interfaz interna para persistir y recuperar bytes. El primer adaptador puede ser filesystem persistente; los adaptadores cloud se incorporarán cuando se elija el perfil de despliegue.
 
-Los módulos y funcionalidades consumirán exclusivamente el contrato del runtime/servicio Files. No recibirán rutas, buckets, containers, credenciales ni SDK de proveedores.
+Los módulos y funcionalidades consumirán exclusivamente el contrato público de Files expuesto por el runtime (capacidad candidata `files.storage.v1`). Esa capacidad es la fachada autorizada para los consumidores; el port `put/openRead/head/delete/exists` descrito aquí es un detalle interno del adaptador binario y no debe publicarse como API de módulo.
+
+Files Service conserva la autoridad sobre metadatos, ACL, cuotas, referencias y ciclo de vida. El Binary Storage Adapter solo persiste y recupera bytes. Ningún consumidor recibirá rutas, buckets, containers, credenciales ni SDK de proveedores.
 
 #### Contrato conceptual del adaptador binario
 
@@ -1044,6 +1046,22 @@ Esta sección define los requisitos operativos para ejecutar Lite con más de un
 - archivos y almacenamiento binario: corresponden al apartado 10.11.
 
 Aquí se especifica cómo deben comportarse esos mecanismos cuando hay varios procesos backend, workers o réplicas.
+
+La propiedad de cada contrato queda separada así:
+
+| Responsabilidad | Autoridad |
+|---|---|
+| Identidad, sesiones, MFA, tokens y revocación | Identidad y cuentas |
+| Tenant, organización, membership y contexto de autorización | Modelo Tenant y roles/permisos |
+| API `jobs.schedule.v1`, permisos y contexto de los jobs solicitados por módulos | Runtime de módulos |
+| Persistencia/leases/ejecución multi-worker, scheduler del core, drenaje y coordinación entre réplicas | Esta feature de instalación y operación |
+| Migraciones de datos del core | Esta feature, coordinador global de migraciones |
+| Migraciones de datos propias de módulos | Runtime de módulos |
+| Metadatos, ACL, cuotas y ciclo de vida de archivos | Files Service, especificado en el apartado 10.11 |
+| Persistencia física de bytes y adaptadores local/cloud | Binary Storage Adapter, especificado en el apartado 10.11 |
+| Contrato de eventos y entrega entre instancias | Comunicaciones y tiempo real |
+
+Compartir infraestructura de ejecución no fusiona la propiedad lógica de los trabajos: los jobs del core y los jobs de módulos mantienen namespaces, autorización, auditoría y reglas de retención diferenciadas. No se debe crear una segunda cola solo para duplicar `jobs.schedule.v1`, ni permitir que un módulo gestione directamente el scheduler o los leases globales.
 
 ### 10.12.2. Evidencia auditada en Bee Cuore
 
