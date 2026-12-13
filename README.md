@@ -17,10 +17,19 @@ Lite comparte con Bee Cuore el mismo enfoque de plataforma extensible y el mismo
 
 ## Documentación
 
+### Producto
+
 - [Visión general del producto](docs/00-product/product-overview.md)
 - [Posicionamiento del producto](docs/00-product/product-positioning.md)
 - [Bee Cuore Lite frente a Bee Cuore](docs/00-product/lite-vs-bee-cuore.md)
-- [Roles y permisos iniciales](docs/01-architecture/users-roles-and-permissions.md)
+
+### Arquitectura
+
+- [Modelo de instalación, Tenant y organización](docs/01-architecture/tenant-model.md)
+- [Usuarios, roles y permisos](docs/01-architecture/users-roles-and-permissions.md)
+
+### Gobierno de la documentación
+
 - [Estado y criterios de documentación](docs/documentation-status.md)
 
 ## Repositorios
@@ -28,4 +37,4 @@ Lite comparte con Bee Cuore el mismo enfoque de plataforma extensible y el mismo
 - [Bee Cuore Lite](https://github.com/alexandre-aparicio/bee-cuore-lite)
 - [Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore)
 
-Bee Cuore es la referencia funcional y técnica para la auditoría de compatibilidad. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
+La rama de referencia técnica para esta etapa de auditoría de Bee Cuore es `agente-dos`. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
