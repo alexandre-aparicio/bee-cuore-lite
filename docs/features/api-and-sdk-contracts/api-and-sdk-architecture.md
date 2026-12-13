@@ -215,3 +215,70 @@ No se fijan librerías ni proveedores antes de contrastar el baseline técnico r
 La auditoría inicial ha leído rutas de Auth, Time Tracking, Documents y Connected Devices, guards de autorización, servicios de host, tipos del plugin y runtime dinámico. Debe completarse el inventario de rutas de todos los plugins de primera parte y revisar tests asociados antes de cerrar las decisiones.
 
 No se han ejecutado tests, builds, CI ni pruebas de carga. Esta especificación no implica que la API o el SDK estén implementados en Lite.
+
+### 3.6 Inventario inicial de rutas de plugins
+
+La lectura de los puntos de registro de rutas muestra varias familias HTTP. No es todavía un inventario exhaustivo de los 78 archivos TypeScript bajo `src/plugins`; identifica superficies representativas y convenciones reales:
+
+| Área | Ejemplos de rutas observadas | Observación |
+|---|---|---|
+| Access | `/access/permissions`, `/access/roles`, `/access/policies` | Recursos de autorización y políticas. |
+| Accounts / Identity | `/accounts/me`, `/accounts/me/profile`, `/identity/parties` | Contexto de cuenta actual y recursos de identidad. |
+| Organizations | `/companies`, `/companies/:companyId/memberships`, `/companies/:companyId/audit-events` | Mezcla de CRUD y acciones explícitas de dominio. |
+| Teams | `/companies/:companyId/teams`, `/resource-access/...` | Rutas anidadas por organización. |
+| Files | `/files`, `/files/:fileId` | Metadatos/operaciones de archivo; contenido tiene límites específicos. |
+| Documents | `/documents`, `/documents/folders`, `/public/documents/:publicId` | Rutas centralizadas en un registro separado de handlers. |
+| Time Tracking | `/time-tracking/me/status`, `/clock-in`, `/team/corrections` | Rutas y handlers separados; comandos de transición con operationId. |
+| Connected Devices | `/connected-devices/pairing-challenges`, `/:deviceId/approve`, `/:deviceId/revoke` | Rutas de dashboard y de dispositivo con autenticaciones distintas. |
+| Notifications / Messages | `/notifications`, `/notifications/realtime-ticket`, `/messages/conversations` | Listas y operaciones realtime; límites específicos por ruta. |
+| Marketplace | `/marketplace/plugins`, `/install-jobs/:jobId` | Operaciones de lifecycle y consulta de jobs. |
+| Mail | `/mail/accounts`, `/mail/messages`, `/mail/send` | Validación manual de campos y paginación offset. |
+| Bulk Operations | `/bulk-operations/jobs`, `/confirm`, `/retry-failed` | Operaciones largas y comandos explícitos. |
+| Platform Admin | `/platform/companies`, `/platform/plugin-packages` | Superficie administrativa separada del uso normal de Tenant. |
+
+Evidencia adicional de rutas:
+- `src/plugins/bee-access/bee-access.plugin.ts`: `815af651ff4525dfa36d6be8a5db893f30d18de6`.
+- `src/plugins/bee-accounts/bee-accounts.plugin.ts`: `e8dd7310f2f36adf6c79a9a63c199d684c7630c3`.
+- `src/plugins/bee-identity/bee-identity.plugin.ts`: `51ce0b32d532a2c6faedba3db88e80ada90e71af`.
+- `src/plugins/bee-organizations/bee-organizations.plugin.ts`: `772b351bd05eb70c006ba6e14bd50779231fdb9c`.
+- `src/plugins/bee-personal-area/bee-personal-area.plugin.ts`: `7012f89d2da2ba43b3013dbd6d75daf3a7c941d4`.
+- `src/plugins/bee-relationships/bee-relationships.plugin.ts`: `fee73779e25f247fccc2b6571cc301621a690ea0`.
+- `src/plugins/bulk-operations/bulk-operations.plugin.ts`: `e68781ddd36ea2ad438d506e1843a4ee41a73f4c`.
+- `src/plugins/files/files.plugin.ts`: `7394ef1c987535f2da6f522751704ddbfec95b5d`.
+- `src/plugins/google-maps/google-maps.plugin.ts`: `85ba59abb8c017d84df973475a17091d8749451d`.
+- `src/plugins/localization/localization.plugin.ts`: `c92e04e4ecb2c0bc2b6deb7a82e7577f7a7fa50f`.
+- `src/plugins/mail/mail.plugin.ts`: `b1568c5b0baaddf92dd2b5cb271c1bd861a5d49a`.
+- `src/plugins/marketplace/marketplace.plugin.ts`: `af9cccead28e79817c0dd216970706a077cc8b3e`.
+- `src/plugins/messages/messages.plugin.ts`: `0bbdf25610ec700cf440876bad4710a084037d0e`.
+- `src/plugins/notifications/notifications.plugin.ts`: `197430eb3f1a0ae5af54bd4c37d74321cf696357`.
+- `src/plugins/organizations/organizations.plugin.ts`: `1e21d130d95b364c6d61f66cfbfd0dd718ec11d2`.
+- `src/plugins/platform-admin/platform-admin.plugin.ts`: `ebf2413b71a1d8b56e720f7ef9c7a65c2c236b1d`.
+- `src/plugins/teams/teams.plugin.ts`: `48a1a0a9487d0d6f56d66f895ef3eefb2c9db510`.
+- `src/plugins/time-tracking-connected/time-tracking-connected.plugin.ts`: `f59feb0dd2afbb19a0dd56030ae71fdeabc2b476`.
+
+### 3.7 Convenciones observadas y divergencias
+
+- Los genéricos TypeScript de Fastify tipan `Params`, `Body` y `Querystring`, pero por sí solos no validan los datos en runtime. En los handlers revisados hay normalización/validación manual; Documents separa algunas reglas puras en `documents.validators.ts`.
+- La forma de error no es uniforme: predominan `{ error: string }`, pero Time Tracking también devuelve `errorCode`. Los status 400, 401, 403, 404, 409, 410, 429, 502 y 503 se usan según el caso.
+- Hay al menos tres patrones de paginación: `limit/skip` en Mail, `limit/before` en Messages y `page/limit` en auditoría de Organizations. Otros endpoints aplican límites fijos, como 200 dispositivos, o límites por defecto/máximo por handler.
+- Time Tracking utiliza `operationId` para reconocer reintentos de una transición y devolver el resultado ya creado. Es una implementación local de idempotencia, no un contrato común de API.
+- Documents separa rutas, controller, handlers, validators, service y repository. Otros plugins concentran más lógica de ruta en un único archivo. Esto es una diferencia de organización interna, no una razón para imponer una arquitectura de carpetas a cada módulo.
+- Los prefijos `apiPrefixes` del manifiesto resuelven aislamiento y enrutamiento del runtime; no sustituyen versionado del contrato HTTP.
+
+Evidencia:
+- `src/plugins/documents/documents.routes.ts`: `53b9a8b94eb2c5684125a1f103dc3f3a78b0965e`.
+- `src/plugins/documents/documents.controller.ts`: `2cc79a5390bca359cec15603157f458e0645d061`.
+- `src/plugins/documents/documents.validators.ts`: `29e9ef8ffab458614694962f5ca0afad653b625f`.
+- `src/plugins/time-tracking/time-tracking.handlers.ts`: `b8062b74d7fedc55fb631a96cf382463706f8e4b`.
+- `src/plugins/mail/mail.plugin.ts`: `b1568c5b0baaddf92dd2b5cb271c1bd861a5d49a`.
+
+### 3.8 Servicios host y límites del SDK
+
+El contrato del runtime Lite ya declara capacidades versionadas y permisos. La auditoría de Bee Cuore muestra servicios host tipados pero también una superficie heredada de configuración requerida/opcional. El SDK de Lite debe resolver capacidades desde el runtime y entregar interfaces acotadas; no debe exponer `BeeContext`, `FastifyInstance`, MongoDB, `process.env`, claves de firma o credenciales de proveedores.
+
+La API frontend y backend son dos clientes distintos:
+- el backend recibe adaptadores de capacidades en contexto del módulo y un actor/tenant autorizado por el host;
+- el frontend recibe un cliente limitado que llama a endpoints del host y nunca obtiene bearer/refresh tokens globales por defecto;
+- las APIs externas de dispositivo usan credenciales específicas y no se reutiliza el token de sesión de dashboard.
+
+No se añadirá un catálogo de capacidades aquí: su fuente de verdad es `module-runtime-contract.md`.
