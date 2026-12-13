@@ -382,5 +382,11 @@ Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
 | `docs/mongodb-9-angular22-deployment.md` | `995b56c62549924e59fd9eff5487b7879f93ee3e` | Actualización preservando datos y límites del instalador destructivo. |
 | `docs/mvp-deployment.md` | `1e222f6a0219fa2d5bad92674e40e7a5873989b8` | Despliegue, backup lógico MongoDB, restore de prueba y checklist de producción. |
 | `src/index.ts` | `d634f698bd801886b61512dc670024b2fd55cbbf` | Inicialización del backend, validación de entorno, health endpoint y dependencias. |
+| `Dockerfile` | `fb1fcac06c29842523b607e6f5042bec1c98f2a1` | Build multi-stage, usuario no privilegiado, directorios persistentes y healthcheck. |
+| `src/core/environment.ts` | `fb1ddeae9a36889b4d61860036116c73b4e069d0` | Validación de JWT, claves MFA/MCP y conexión MongoDB. |
+| `src/core/plugin-migrations.ts` | `36f427403e59cfae9001cc9480569363e28be2c7` | Runner de migraciones de módulos, no migraciones globales del core. |
+| `src/plugins/organizations/organizations.plugin.ts` | `1e21d130d95b364c6d61f66cfbfd0dd718ec11d2` | Índices y backfills de organizaciones/memberships durante inicialización. |
+| `src/plugins/files/files.plugin.ts` | `7394ef1c987535f2da6f522751704ddbfec95b5d` | Metadatos MongoDB y contenido binario persistido en filesystem. |
+| `src/plugins/mail/mail.plugin.ts` | `b1568c5b0baaddf92dd2b5cb271c1bd861a5d49a` | Credenciales de correo cifradas con clave externa BEE_MAIL_ENCRYPTION_KEY. |
 
 No se ejecutaron scripts, builds, backups, restauraciones ni CI durante esta auditoría. Los hallazgos describen archivos inspeccionados, no una verificación operativa del sistema.
