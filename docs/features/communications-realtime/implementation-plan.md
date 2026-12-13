@@ -38,11 +38,12 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 - [x] Contrastar con la sección de estado compartido de instalación/operación.
 - [x] Registrar una inconsistencia estática entre publicación y suscripción de `messages.realtime`, pendiente de prueba de integración.
 - [x] Inventariar las llamadas explícitas al event bus en los plugins de primera parte y clasificar productores/consumidores conocidos.
-- [x] Revisar las pruebas existentes de tickets, WebSocket, SSE y autorización; documentar su cobertura sin ejecutarlas.
-- [x] Revisar los consumidores frontend de los flujos realtime identificados (notificaciones y templates) y confirmar que la bandeja de mensajes actual es una preview sin transporte conectado.
+- [x] Revisar las pruebas existentes de tickets, límites, SSE, autorización y WebSocket; documentar con precisión qué cubren y qué no, sin ejecutarlas.
+- [x] Revisar los consumidores frontend de los flujos realtime identificados (notificaciones y templates); distinguir la UI de mensajes de muestra de los endpoints backend persistentes que aún no están integrados con esa UI.
 - [x] Inspeccionar el contexto backend de paquetes dinámicos y el contrato del registro frontend para identificar límites y exposición de credenciales.
 - [ ] Completar una búsqueda adicional de usos indirectos de APIs realtime en paquetes externos y módulos cargados dinámicamente.
-- [ ] Confirmar el comportamiento de cierre/revocación de sockets mediante pruebas en la referencia.
+- [x] Confirmar por lectura de la suite que SSE privado de templates se cierra tras revocación de sesión y que se comprueban sus límites por usuario.
+- [ ] Confirmar mediante prueba el cierre/revocación de WebSockets de notificaciones.
 
 ## Plan de trabajo
 
@@ -50,11 +51,11 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 
 1. Completar la búsqueda de usos indirectos de APIs realtime en módulos externos y frontend dinámico.
 2. Verificar con pruebas la inconsistencia de namespace de `messages.realtime`.
-3. Verificar cierre de conexiones ante logout, revocación, desactivación de usuario y cambio de membership.
+3. Verificar cierre de WebSockets ante logout, revocación, desactivación de usuario y cambio de membership; la cobertura SSE de templates ya está identificada.
 4. Confirmar si existen consumidores externos para `subscription.updated` y `plugin.entitlement.updated`.
 5. Documentar hallazgos adicionales sin corregir código de Bee Cuore.
 
-**Criterio de salida:** inventario estático de primera parte y cobertura de pruebas existentes documentados; pendientes las verificaciones dinámicas de namespace, revocación y consumidores externos.
+**Criterio de salida:** inventario estático de primera parte y cobertura existente documentados; pendientes la prueba del mismatch de namespace, revocación WebSocket y búsqueda exhaustiva en paquetes externos.
 
 ### Fase 2. Cerrar contratos de Lite
 
