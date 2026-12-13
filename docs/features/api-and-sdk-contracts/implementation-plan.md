@@ -31,12 +31,13 @@ El runtime de módulos es la autoridad para las capacidades y permisos. Esta fea
 - [x] Inspeccionar contratos de servicios host y su scope por módulo.
 - [x] Inspeccionar rutas de Time Tracking y Connected Devices.
 - [x] Identificar contratos existentes de manifiesto, capacidades y permisos para evitar duplicarlos.
-- [ ] Completar inventario de rutas y handlers de plugins de primera parte.
-- [ ] Revisar pruebas de rutas, validación, autorización, errores y paginación.
+- [x] Crear inventario inicial de rutas de Access, Accounts, Identity, Organizations, Teams, Files, Documents, Time Tracking, Connected Devices, Notifications, Messages, Marketplace, Mail, Bulk Operations y Platform Admin.
+- [x] Revisar una muestra representativa de suites de rutas, validación, autorización, errores, idempotencia y aislamiento.
+- [ ] Completar el inventario de todas las rutas y handlers de plugins de primera parte y sus schemas.
 - [ ] Inspeccionar patrones de cliente HTTP/frontend y generación de tipos.
 - [ ] Revisar flujos de credenciales de dispositivo e integraciones externas sin redefinir identidad.
 
-**Criterio de salida:** inventario de contratos HTTP, autenticación y servicios host con evidencia de código y pruebas.
+**Criterio de salida:** inventario completo de contratos HTTP, autenticación y servicios host con evidencia de código y pruebas. El inventario inicial y la muestra de tests ya están documentados; falta cobertura exhaustiva.
 
 ## Fase 2. Cerrar contrato HTTP
 
