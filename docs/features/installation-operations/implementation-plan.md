@@ -109,9 +109,11 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 - [x] Confirmar que los paquetes instalados tienen filesystem y registro/versiones en MongoDB.
 - [x] Inventariar las claves de cifrado/firma observadas y su impacto en recuperación.
 - [x] Distinguir migraciones de módulos del mecanismo de migración global del core.
-- [x] Especificar el registro, descriptor, coordinador, exclusión mutua y estrategias de recuperación de migraciones del core.\n- [ ] Elegir la interfaz operativa y cerrar compatibilidad de releases para el ejecutor.
+- [x] Especificar el registro, descriptor, coordinador, exclusión mutua y estrategias de recuperación de migraciones del core.
+- [ ] Elegir la interfaz operativa y cerrar compatibilidad de releases para el ejecutor.
 - [ ] Definir política de continuidad/rotación de claves y recuperación de secretos.
 - [ ] Definir snapshot/ventana consistente para backup coordinado de MongoDB + archivos + paquetes.
+
 ## Riesgos principales
 
 - Respaldar solo MongoDB y omitir archivos, paquetes o claves.
