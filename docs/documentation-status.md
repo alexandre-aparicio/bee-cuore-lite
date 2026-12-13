@@ -62,6 +62,10 @@ La auditoría inicial de esa rama se realizó sobre el árbol con SHA `e98125e70
 
 La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones de esta etapa salvo indicación expresa.
 
+## Estándar tecnológico global
+
+- `docs/00-product/technology-stack.md`: baseline tecnológico propuesto para MongoDB, Node.js, Angular y TypeScript, contrastado con Bee Cuore `agente-dos`. Pendiente de validación mediante CI y pruebas; no representa todavía una actualización del código.
+
 ## Estado actual de Lite
 
 Documentación global en `main`:
