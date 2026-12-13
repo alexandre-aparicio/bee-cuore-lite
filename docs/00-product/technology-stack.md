@@ -77,6 +77,22 @@ Los módulos frontend que se integran como remotos deben:
 
 En el estado auditado, el frontend principal utiliza Angular `22.2.7`, CDK `22.2.7` y Native Federation `22.2.5`. Estos valores son la referencia observada, no una invitación a actualizar.
 
+
+### 4.1.1 Configuración de federación observada en Bee Cuore
+
+La revisión de `agente-dos` confirma los siguientes mecanismos en el código actual:
+
+- El host declara el nombre de federación `bee-core-host` en `apps/web/federation.config.mjs`.
+- El host comparte dependencias mediante `shareAll`, con `singleton: true`, `strictVersion: true` y `requiredVersion: "auto"`. Para los paquetes Angular principales aplica además `includeSecondaries: { keepAll: true }`.
+- Los remotos revisados (Connected Devices, Time Tracking y Company Cloud Storage) resuelven el adaptador Native Federation desde el paquete del host, en lugar de declarar una instalación independiente del adaptador en cada paquete remoto.
+- Los remotos revisados exponen un componente Angular mediante `./Component` y filtran Angular CDK de las dependencias compartidas cuando el módulo no lo utiliza.
+- Los remotos revisados omiten entradas de RxJS como `rxjs/ajax`, `rxjs/fetch`, `rxjs/testing` y `rxjs/webSocket`, y utilizan las opciones de compilación de Native Federation definidas en sus configuraciones.
+- Los manifiestos frontend de esos remotos son deliberadamente mínimos; la dependencia efectiva del adaptador y de las versiones compartidas se obtiene del host durante la compilación.
+
+**Regla de compatibilidad para Lite:** no basta con comparar el número de versión Angular declarado por un módulo. El proceso de publicación/instalación deberá comprobar el contrato de federación completo: versión compatible del adaptador, dependencias singleton compartidas, paquetes secundarios, dependencias excluidas, componente expuesto y resultado de carga real contra el host de destino. Las dependencias compartidas deben proceder de una única baseline controlada por la plataforma.
+
+**Inconsistencia documental detectada en Bee Cuore:** `docs/architecture/adr-native-angular-plugin-federation.md` todavía describe Angular 19.2.15 y Native Federation 19.x, mientras que los manifiestos actuales revisados declaran Angular 22.2.7 y Native Federation 22.2.5. El ADR también se identifica como prototipo. Por tanto, ese ADR histórico no se debe utilizar como fuente de versiones actuales ni como prueba de que todos sus criterios de aceptación estén verificados. Queda pendiente reconciliarlo con el código y con el estado real de CI antes de trasladar cualquier conclusión de madurez a Lite.
+
 ### 4.2 Módulos backend
 
 Los módulos backend que se cargan dentro del proceso de Bee Cuore deben respetar el runtime Node.js y los contratos de la API/plataforma:
