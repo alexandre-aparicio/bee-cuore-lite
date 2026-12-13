@@ -5,7 +5,7 @@
 - **Rama:** `feat/communications-realtime`.
 - **Referencia:** Bee Cuore `agente-dos`.
 - **Tipo:** capacidad transversal de comunicación y entrega de eventos.
-- **Estado:** auditoría inicial y propuesta arquitectónica; no implementado ni verificado en Lite.
+- **Estado:** auditoría estática ampliada y propuesta de decisiones v1 redactada; pendiente ratificación; no implementado ni verificado en Lite.
 - **Dependencias:** identidad y cuentas, Tenant, motor universal de módulos, instalación/operación y contratos de API.
 
 ## Objetivo
@@ -57,16 +57,17 @@ El contrato de eventos del motor de módulos (`events.publish.v1` y `events.subs
 
 ### Fase 2. Cerrar contratos de Lite
 
-1. Definir envelope y versionado de eventos.
-2. Clasificar eventos efímeros y durables.
-3. Definir autorización de publicación, suscripción y entrega.
-4. Definir outbox/replay o recuperación HTTP para eventos durables.
-5. Definir ports de publicación, suscripción y entrega realtime.
-6. Definir estrategia de tickets, revocación, cuotas y cierre.
-7. Elegir transporte inicial con base en casos de uso reales.
-8. Comparar mecanismos de distribución multi-instancia sin fijar proveedor prematuramente.
+- [x] Redactar propuesta de envelope y versionado, reutilizando el contrato `events.*` del runtime.
+- [x] Clasificar eventos efímeros, durables y señales realtime.
+- [x] Definir principios de autorización de publicación, suscripción y entrega.
+- [x] Proponer recuperación HTTP por snapshot y reservar outbox/replay para los casos que lo requieran.
+- [x] Separar los ports de publicación, distribución y gateway realtime.
+- [x] Definir requisitos de tickets, revocación, cuotas y cierre ordenado.
+- [x] Recomendar SSE para push unidireccional inicial y diferir WebSocket hasta que exista un caso bidireccional real.
+- [x] Establecer el requisito de adaptador compartido para multi-instancia sin seleccionar proveedor.
+- [ ] Ratificar la propuesta v1 y cerrar los casos de uso incluidos en la primera versión.
 
-**Criterio de salida:** decisiones v1 coherentes con el runtime de módulos, identidad y operación multi-instancia.
+**Criterio de salida:** decisiones v1 ratificadas y coherentes con el runtime de módulos, identidad y operación multi-instancia.
 
 ### Fase 3. Diseño técnico e implementación (requiere autorización)
 
