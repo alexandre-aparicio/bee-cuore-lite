@@ -684,7 +684,69 @@ No se mezclan componentes de distintos backupId ni se completa una restauración
 - La retención elimina conjuntos completos, no componentes individuales, y debe respetar bloqueos legales/operativos si se definen.
 - Las copias off-site deben verificarse periódicamente y probarse mediante restore drill; la mera transferencia no demuestra recuperabilidad.
 
-### 10.10.7. Decisiones pendientes
+
+### 10.10.8. Evaluación de mecanismos de captura
+
+La elección debe considerar conjuntamente la base de datos y los volúmenes de archivos/paquetes. No basta con seleccionar la herramienta más rápida para MongoDB.
+
+| Alternativa | Ventajas | Límites y condiciones |
+|---|---|---|
+| `mongodump` + archivo de archivos/paquetes | Portátil, permite restaurar a una instancia MongoDB compatible y seleccionar alcance. Adecuado para despliegues pequeños. | Sin `--oplog`, escrituras concurrentes pueden producir un dump que no representa un único instante. `--oplog` solo aplica a nodos con oplog (miembros de replica set) y tiene restricciones; no se puede asumir en una instalación standalone. |
+| Snapshot de filesystem/volumen | Captura rápida del estado físico y puede preservar el conjunto de datos de MongoDB. | Requiere soporte/configuración del host. Para MongoDB, journal y datos deben quedar dentro de un snapshot coherente; si están separados o no se puede asegurar la sincronización, deben suspenderse escrituras y seguir el procedimiento específico. Un snapshot individual no demuestra atomicidad entre volúmenes distintos. |
+| Copia fría tras parada limpia | No requiere replica set, oplog ni tecnología de snapshots. Permite archivar MongoDB y los demás volúmenes tras detener ordenadamente todos los escritores. | Interrupción durante la captura y coste de copiar todos los datos. Hay que preservar permisos, propietarios, enlaces y estructura de volúmenes; la restauración debe usar una versión de MongoDB compatible con los ficheros. |
+| Servicio gestionado de backup continuo | Puede ofrecer recuperación a punto en el tiempo y automatizar retención. | Añade dependencia externa, coste, credenciales y requisitos de conectividad; no cubre automáticamente archivos, paquetes ni secretos de Lite. |
+
+La documentación oficial de MongoDB indica que `mongodump` es una herramienta apropiada para despliegues pequeños, pero que sin `--oplog` las escrituras concurrentes impiden obtener una imagen de un único instante. La opción `--oplog` está limitada a nodos que mantienen oplog, como los miembros de un replica set. Por tanto, Lite no debe añadir `--oplog` como supuesto universal ni ejecutar `mongodump` mientras la aplicación sigue escribiendo sin una estrategia de consistencia explícita.
+
+MongoDB también documenta snapshots de filesystem para instalaciones autogestionadas, condicionados por el journal, la ubicación de los ficheros y el mecanismo de snapshot. La captura de varios volúmenes de Docker no se vuelve atómica por ejecutarla dentro de la misma ventana temporal.
+
+### 10.10.9. Criterio técnico provisional para Lite v1
+
+Mientras el perfil de despliegue siga siendo una instalación single-instance y no se haya confirmado que el host ofrece snapshots coordinados, la opción conservadora que debe evaluarse primero es una **copia fría coordinada durante mantenimiento**:
+
+1. Bloquear nuevas operaciones de escritura y detener/drain de peticiones, jobs, workers y tareas programadas que puedan modificar datos.
+2. Confirmar que no quedan operaciones de negocio en curso.
+3. Detener ordenadamente los servicios de aplicación y MongoDB, conservando los volúmenes.
+4. Capturar como un único conjunto identificado los volúmenes persistentes de MongoDB, archivos y paquetes, junto con el manifiesto y el bundle cifrado de secretos.
+5. Verificar que cada componente está presente, que los archivos pueden leerse y que los checksums coinciden.
+6. Arrancar de nuevo los servicios y comprobar readiness antes de retirar el modo mantenimiento.
+7. Marcar el backup como completed solo si la captura y las verificaciones han terminado correctamente.
+
+Esta es una **preferencia de diseño pendiente de prueba**, no una decisión irreversible ni una afirmación de que el tiempo de parada sea aceptable. Su principal beneficio es evitar depender de replica sets, oplog o capacidades especiales del almacenamiento. Su coste es que la ventana de mantenimiento puede crecer con el tamaño total de los datos.
+
+La copia debe preservar los datos persistentes de MongoDB tal como los espera la versión exacta de la imagen usada por la instalación. El manifiesto registrará esa versión/digest; no se actualizará MongoDB como parte del backup ni se elegirá una versión nueva por conveniencia.
+
+Si el tiempo de parada resulta inaceptable, la alternativa se evaluará con datos reales: snapshots del almacenamiento con garantías de consistencia verificadas o un diseño de replica set/backup continuo. No se adoptará una solución más compleja sin medir el coste y confirmar que encaja con los requisitos de host de Lite.
+
+**No se prescribe todavía** una herramienta concreta (LVM, ZFS, Btrfs, proveedor cloud, `mongodump` o utilidad de archivo). La decisión depende del perfil de despliegue y de una prueba de captura/restauración con los volúmenes reales.
+
+### 10.10.10. Requisitos de la prueba técnica
+
+La prueba de concepto deberá demostrar, como mínimo:
+
+- Captura de base de datos, archivos y paquetes en un mismo backupId.
+- Ausencia de escrituras de aplicación, workers y procesos de mantenimiento durante el punto de captura.
+- Restauración en una instalación aislada con versión compatible de MongoDB.
+- Integridad de los documentos y referencias de archivos.
+- Correspondencia entre registros de paquetes y ZIPs/artefactos restaurados.
+- Descifrado de secretos con el procedimiento de custodia, sin recuperar claves desde el host original.
+- Arranque de servicios y smoke checks funcionales sin acceso a producción.
+- Medición del tiempo de parada, duración de backup, tamaño, duración de restore y consumo temporal de disco.
+- Comportamiento ante interrupción durante captura, copia externa y restauración.
+- Evidencia reproducible: versiones, configuración no secreta, logs redactados, checksums y resultado.
+
+La prueba no se considerará aprobada por el mero hecho de que los archivos existan o que MongoDB arranque. Debe demostrarse que la aplicación puede leer los registros y sus archivos, reconocer los paquetes instalados y utilizar los secretos restaurados.
+
+### 10.10.11. Referencias técnicas
+
+- MongoDB, *Backup Methods for a Self-Managed Deployment*: https://www.mongodb.com/docs/manual/core/backups/
+- MongoDB, *Back Up a Self-Managed Deployment with Filesystem Snapshots*: https://www.mongodb.com/docs/manual/tutorial/backup-with-filesystem-snapshots/
+- MongoDB Database Tools, *mongodump*: https://www.mongodb.com/docs/database-tools/mongodump/
+- MongoDB, *Back Up and Restore with MongoDB Tools*: https://www.mongodb.com/docs/manual/tutorial/backup-and-restore-tools/
+
+Estas referencias describen capacidades y restricciones del producto MongoDB; no demuestran que un mecanismo concreto esté disponible o configurado en el host donde se desplegará Lite.
+
+### 10.10.12. Decisiones aún pendientes
 
 1. Tecnología de snapshot/backup soportada por el perfil de despliegue Lite.
 2. Si v1 utilizará parada/ventana de mantenimiento o snapshots coordinados sin interrupción.
