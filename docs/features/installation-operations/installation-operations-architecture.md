@@ -47,6 +47,71 @@ Lite debe decidir y documentar su perfil soportado. Si adopta Compose, el despli
 
 No se fijan aquí versiones de runtime ni imágenes para Lite. Deben derivarse de su propia auditoría tecnológica y compatibilidad.
 
+### 3.1.1 Perfil de despliegue propuesto para Lite v1
+
+**Propuesta de trabajo: Docker Compose en un único host Linux**, con servicios separados para backend/API, frontend y MongoDB, y volúmenes persistentes explícitos. Esta propuesta sigue el patrón ya utilizado por Bee Cuore y reduce la cantidad de infraestructura que debe administrar una instalación autogestionada.
+
+No es todavía una decisión cerrada ni implica que Lite ya tenga Compose o contenedores implementados.
+
+#### Alcance del perfil
+
+- Un host y una instalación Lite por organización.
+- Docker Engine y Docker Compose como runtime de despliegue.
+- Un proyecto Compose con servicios de aplicación y base de datos.
+- Red interna para backend y MongoDB; la base de datos no se publica directamente a Internet.
+- Publicación del frontend/punto de entrada web mediante el puerto configurado o un reverse proxy HTTPS del host.
+- Volúmenes nombrados o rutas persistentes explícitas para MongoDB, archivos y paquetes.
+- Configuración y secretos fuera de las imágenes y del repositorio.
+- Healthchecks/readiness para dependencias y aplicación.
+- Imágenes identificadas por versión y, para releases reproducibles, digest.
+
+#### Qué no se incluye en el perfil inicial
+
+- Kubernetes, Docker Swarm o un clúster multi-host.
+- Alta disponibilidad automática o failover entre nodos.
+- MongoDB sharded cluster.
+- Dependencia obligatoria de LVM, ZFS, Btrfs o snapshots del proveedor.
+- Orquestación de backup basada en características específicas de un proveedor cloud.
+- Actualización automática del sistema operativo, Docker Engine o dependencias globales.
+
+Estas capacidades podrán evaluarse si aparecen requisitos concretos; no forman parte del mínimo de una instalación single-instance.
+
+#### Persistencia y volúmenes
+
+Compose permite declarar volúmenes persistentes y montarlos en los servicios que los necesitan. El ciclo de vida de un contenedor debe permanecer separado del ciclo de vida de esos volúmenes: recrear o actualizar un servicio no debe eliminar sus datos.
+
+Para Lite se deben identificar lógicamente, como mínimo, los almacenes siguientes:
+
+| Almacén lógico | Contenido | Regla |
+|---|---|---|
+| MongoDB | Datos, índices, metadatos y registros | Persistencia dedicada; backup/restauración coordinado con el resto. |
+| Archivos | Contenido binario de usuario y datos generados | Persistencia dedicada; conservar permisos y estructura. |
+| Paquetes | ZIP/artefactos instalados y versiones almacenadas | Persistencia dedicada; coherencia con el registro en MongoDB. |
+| Configuración/secretos | Configuración no secreta y material secreto | No incluir secretos en imagen ni repositorio; protegerlos y respaldarlos según política separada. |
+
+Los nombres físicos y rutas definitivos se decidirán en la especificación de implementación. No se copiarán automáticamente los nombres de volúmenes de Bee Cuore, porque pertenecen a su despliegue y podrían no corresponder al diseño final de Lite.
+
+Docker documenta el montaje de volúmenes en contenedores auxiliares para copiar y restaurar datos. Es una capacidad de transporte, no una garantía de consistencia de la aplicación o de MongoDB. La consistencia debe proporcionarla el coordinador de backup descrito en la sección 10.10.
+
+#### Requisitos mínimos del host: pendientes de medición
+
+No se fijan todavía valores de CPU, RAM, disco, distribución Linux, versión mínima de Docker ni tamaño máximo de instalación. Se definirán a partir de:
+- baseline tecnológica que se adopte para Lite;
+- consumo medido de backend, frontend y MongoDB;
+- tamaño y crecimiento esperado de archivos y paquetes;
+- espacio temporal requerido para backup, actualización y restauración;
+- limitaciones reales del VPS objetivo.
+
+La compatibilidad con el VPS no se inferirá a partir de la etiqueta de una imagen ni de la configuración de Bee Cuore. Requiere auditoría del host y prueba del stack exacto.
+
+#### Alternativas futuras
+
+Una instalación nativa sin contenedores podría reducir dependencias de Docker, pero aumentaría el trabajo de instalación, aislamiento de servicios y soporte de entornos heterogéneos. No se justifica mantener dos perfiles en v1 sin una necesidad concreta.
+
+Un despliegue multi-host u orquestado resolvería problemas de escala/alta disponibilidad que no son requisitos actuales de Lite single-tenant. Añadirlo desde el principio elevaría los requisitos de operación y recuperación.
+
+**Estado:** propuesta recomendada para orientar el diseño; pendiente de ratificación junto con la auditoría del VPS y la baseline tecnológica de Lite.
+
 ### 3.2 Configuración previa
 
 Antes de arrancar se validarán:
