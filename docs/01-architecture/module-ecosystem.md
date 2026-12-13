@@ -9,7 +9,20 @@
 - **Fuentes auditadas:** ramas recientes de `alexandre-aparicio/bee-cuore` indicadas al final.
 - **Evidencia:** se separa lo documentado, lo presente en código, lo cubierto por pruebas existentes y lo que sigue pendiente de ejecución o aceptación en producción.
 
-Este documento sustituye la especificación inicial como referencia única del sistema de módulos. Las decisiones de implementación deben derivarse de aquí y, cuando haya una decisión nueva, actualizar este documento antes de introducir contratos incompatibles.
+Este documento es la autoridad transversal del ecosistema de módulos, pero no sustituye los contratos especializados. Para evitar que una misma regla evolucione en varios sitios, se aplica esta jerarquía:
+
+| Materia | Documento de autoridad |
+|---|---|
+| Principios globales, tipos de módulo y visión del ecosistema | Este documento, en `main` |
+| Campos, validación y compatibilidad del paquete/manifiesto | `docs/features/module-engine/module-manifest-v1.md` |
+| Registro, estados, capacidades, permisos y carga del runtime | `docs/features/module-engine/module-runtime-contract.md` |
+| Instalación/actualización del producto, migraciones del core, backup y operación multi-instancia | `docs/features/installation-operations/installation-operations-architecture.md` |
+| Contrato de eventos y entrega realtime | `docs/features/communications-realtime/communications-realtime-architecture.md` |
+| Contratos HTTP públicos y cliente/SDK de consumo | `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md` |
+| Identidad, sesiones y recuperación | `docs/01-architecture/identity-and-accounts.md` |
+| Tenant, organización, membership y roles Lite | `docs/01-architecture/tenant-model.md` y `docs/01-architecture/users-roles-and-permissions.md` |
+
+Las tablas y descripciones de este documento resumen las materias especializadas; no crean una segunda definición normativa. Si dos documentos parecen discrepar, prevalece la autoridad indicada para esa materia y se corrige el resumen dependiente antes de implementar.
 
 > **Objetivo de calidad:** que instalar, actualizar, activar, desactivar o retirar un módulo sea una operación controlada, recuperable, auditable y compatible con el resto de la plataforma. «100 %» es un objetivo de calidad, no una afirmación de que el sistema ya esté implementado o libre de fallos.
 
