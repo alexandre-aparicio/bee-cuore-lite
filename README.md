@@ -1,38 +1,41 @@
 # Bee Cuore Lite
 
-Bee Cuore Lite es la edición autogestionada y gratuita de la plataforma Bee Cuore. Está orientada a una organización que desea instalar y operar su propio entorno en un servidor bajo su control.
+Bee Cuore Lite es la edición autogestionada y gratuita de Bee Cuore. Está orientada a una organización que instala y opera su propio entorno en infraestructura bajo su control.
 
-Lite comparte con Bee Cuore el mismo enfoque de plataforma extensible y el mismo contrato técnico de módulos. Su diferencia principal es el modelo de despliegue y explotación: Lite funciona como una instalación independiente para una única organización (*single-tenant*), mientras que Bee Cuore ofrece capacidades de plataforma multi-tenant y servicios comerciales asociados.
+Lite comparte con Bee Cuore el enfoque de plataforma extensible y el contrato técnico de módulos. Su diferencia principal es el modelo de despliegue y explotación: Lite funciona como una instalación independiente para una única organización (*single-tenant*), mientras Bee Cuore ofrece capacidades de plataforma multi-tenant y servicios comerciales asociados.
 
-> **Estado del proyecto:** este repositorio inicia la documentación funcional y arquitectónica de Bee Cuore Lite. Las decisiones de producto, las capacidades heredadas de Bee Cuore y las funciones pendientes de implementación se identificarán por separado. La documentación no implica que una capacidad esté implementada.
+> **Estado:** este repositorio documenta el producto, sus principios y la construcción progresiva de sus funcionalidades. La documentación no implica que una capacidad esté implementada.
 
-## Principios
+## Principios globales
 
-- **Una organización por instalación.** Una instalación Lite pertenece a una única organización, que puede tener varios usuarios.
+- **Una organización por instalación.** Una instalación Lite corresponde a una organización y puede tener varios usuarios.
 - **Autogestionado.** La organización instala y administra Lite en su propio servidor.
-- **Extensible.** Lite debe permitir instalar y utilizar módulos compatibles.
+- **Extensible.** Lite permite instalar y utilizar módulos compatibles.
 - **Compatibilidad del ecosistema.** El motor, el contrato de módulos, las APIs y el SDK deben mantener compatibilidad con Bee Cuore.
-- **Sin recortes artificiales.** Las diferencias comerciales no deben romper el funcionamiento del motor ni impedir que un módulo compatible funcione en Lite.
-- **Evolución transparente.** Las diferencias entre Lite y Bee Cuore deben estar expresadas como capacidades de plataforma y licencia, no como incompatibilidades técnicas ocultas.
+- **Sin recortes artificiales.** Las diferencias comerciales no deben romper el motor ni impedir que un módulo compatible funcione en Lite.
+- **Evolución transparente.** Las diferencias deben expresarse como capacidades de plataforma y licencia, no como incompatibilidades técnicas ocultas.
+- **Seguridad común.** La simplificación single-tenant no elimina los controles de identidad, autorización ni aislamiento.
 
-## Documentación
+## Documentación global
 
 ### Producto
+- [Visión general](docs/00-product/product-overview.md)
+- [Posicionamiento](docs/00-product/product-positioning.md)
+- [Lite frente a Bee Cuore](docs/00-product/lite-vs-bee-cuore.md)
 
-- [Visión general del producto](docs/00-product/product-overview.md)
-- [Posicionamiento del producto](docs/00-product/product-positioning.md)
-- [Bee Cuore Lite frente a Bee Cuore](docs/00-product/lite-vs-bee-cuore.md)
+### Gobierno y arquitectura
+- [Estado de documentación](docs/documentation-status.md)
 
-### Arquitectura
+## Desarrollo por funcionalidades
 
-- [Modelo de instalación, Tenant y organización](docs/01-architecture/tenant-model.md)
-- [Usuarios, roles y permisos](docs/01-architecture/users-roles-and-permissions.md)
+Cada funcionalidad se trabaja en su propia rama `feat/*`. La rama contiene la especificación, decisiones particulares, dependencias, plan de construcción, pruebas y criterios de aceptación.
 
-### Gobierno de la documentación
+Las ramas de funcionalidad se integran en `main` mediante revisión cuando están terminadas. No se considera implementada una funcionalidad solo porque exista su especificación.
 
-- [Estado y criterios de documentación](docs/documentation-status.md)
+### Funcionalidades en curso
+- [Modelo de Tenant y organización — rama feat/tenant-organization-model](https://github.com/alexandre-aparicio/bee-cuore-lite/tree/feat/tenant-organization-model)
 
-## Repositorios
+## Repositorios de referencia
 
 - [Bee Cuore Lite](https://github.com/alexandre-aparicio/bee-cuore-lite)
 - [Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore)
