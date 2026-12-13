@@ -280,6 +280,45 @@ La guía `docs/mongodb-9-angular22-deployment.md` describe una actualización qu
 
 La documentación de despliegue de Bee Cuore contiene referencias a diferentes momentos y perfiles. La guía MongoDB/Angular describe una configuración concreta y el instalador fija una rama; no se deben generalizar sus comandos, versiones ni rutas a Lite sin validar su propio stack. Esta auditoría no ejecutó scripts, Compose, backups ni restauraciones.
 
+## 10.6. Auditoría ampliada: almacenamiento y secretos
+
+La inspección de los servicios confirma que el volumen de archivos no es una copia derivable de MongoDB:
+
+- src/plugins/files/files.plugin.ts almacena el contenido binario en filesystem bajo BEE_FILES_DIR (por defecto /data/bee-files).
+- La ruta se particiona por tenant mediante un identificador derivado con SHA-256; los nombres de archivo se almacenan en metadatos MongoDB (tenant_files).
+- El fichero se escribe con creación exclusiva y permisos 0600; el registro MongoDB conserva tamaño, checksum, storage key, tenant y otros metadatos.
+- Recuperar la colección tenant_files sin recuperar el volumen produce referencias a contenido ausente. Recuperar el volumen sin sus metadatos produce contenido huérfano.
+- Los paquetes ZIP instalados se almacenan bajo BEE_PLUGIN_PACKAGES_DIR (por defecto /data/bee-plugins) y su registro/versiones se mantienen en MongoDB. Deben recuperarse en conjunto.
+
+La configuración de producción y el arranque utilizan varias claves distintas, no una única clave universal:
+
+| Variable | Uso observado | Consecuencia operativa |
+|---|---|---|
+| JWT_SECRET | Firma/verificación de tokens y contexto de sesión | Cambiarla puede invalidar sesiones/tokens; debe tratarse como secreto de continuidad. |
+| AUTH_MFA_ENCRYPTION_KEY | Cifrado de secretos MFA | Sin la clave correcta no se recuperan los secretos MFA cifrados. |
+| MCP_CREDENTIALS_ENCRYPTION_KEY | Credenciales de proveedores MCP | Obligatoria y validada como 32 bytes en Base64 canónico. |
+| BEE_MAIL_ENCRYPTION_KEY | Cifrado AES-256-GCM de credenciales de correo | La pérdida impide descifrar credenciales almacenadas. |
+| CLOUD_STORAGE_ENCRYPTION_KEY | Credenciales de almacenamiento cloud | Debe inventariarse y respaldarse si el módulo se usa. |
+| BEE_PLUGIN_PUBLISHER_PUBLIC_KEY | Verificación de paquetes firmados | Debe conservarse la clave pública compatible con los paquetes restaurados. |
+
+src/index.ts expone las rutas persistentes y carga varias de estas variables; src/core/environment.ts valida explícitamente las claves MFA y MCP. BEE_MAIL_ENCRYPTION_KEY se consume en el módulo de correo. La configuración de entorno debe versionarse como plantilla, pero los valores reales deben custodiarse como secretos recuperables y no incluirse en el manifiesto del backup.
+
+No se debe asumir que rotar una clave es equivalente a cambiar una variable: si existen datos cifrados con la clave anterior, la rotación necesita un procedimiento de descifrado/re-cifrado o conservación controlada de claves históricas.
+
+## 10.7. Auditoría ampliada: migraciones del core
+
+En el árbol inspeccionado no se identificó un runner general de migraciones versionadas para el core comparable al contrato de migraciones de módulos. Sí se observan tareas de inicialización/migración ejecutadas por plugins durante su initialize, por ejemplo:
+
+- src/plugins/organizations/organizations.plugin.ts crea índices y realiza backfills de slugs públicos y memberships durante el arranque.
+- src/plugins/files/files.plugin.ts crea índices y reconstruye registros de uso de almacenamiento a partir de tenant_files cuando faltan.
+- El core dispone de un runner específico para migraciones de módulos (src/core/plugin-migrations.ts), pero no debe confundirse con un coordinador de migraciones del esquema global de Lite.
+
+Esto deja una decisión arquitectónica importante para Lite: las migraciones del core necesitan un registro global, independiente del lifecycle de módulos, con versión origen/destino, checksum, estado, exclusión mutua, estrategia de reintento, precondiciones y resultado. Los backfills grandes deben poder reanudarse por lotes y reportar progreso; no conviene ejecutar una transformación masiva no acotada en cada arranque.
+
+Una migración de core no se considerará reversible solo porque exista un binario anterior. Cada migración debe declarar una de estas estrategias: compatible hacia atrás, compensable, restauración obligatoria o irreversible con preflight/backup y ventana de mantenimiento. Si falla a mitad, el sistema debe quedar en estado explícito de mantenimiento/recuperación y no aceptar escrituras con una versión incompatible.
+
+Implicación: antes de fijar el mecanismo de actualización de Lite, hay que decidir si el core migrará con un ejecutor integrado en el backend o con una herramienta/CLI de mantenimiento. En ambos casos debe existir el mismo registro persistente y no debe depender del arranque normal de cada plugin.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
