@@ -86,7 +86,7 @@ La especificación de una funcionalidad no certifica que esté implementada.
 ## Funcionalidades en especificación
 
 - `feat/tenant-organization-model`: modelo single-tenant, organización, membership y roles.
-- `feat/module-engine`: especificación inicial del motor de módulos, ciclo de vida, evidencia de código/pruebas de Bee Cuore y criterios de aceptación. En curso; no implica implementación en Lite.
+- `feat/module-engine`: especificación del motor universal. Incluye el plan de implementación y el contrato propuesto del manifiesto v1 (`docs/features/module-engine/module-manifest-v1.md`), con identidad, compatibilidad, capacidades, dependencias, permisos por edición, transportes, datos, migraciones y envelope criptográfico. En curso; falta ratificar decisiones pendientes y convertir el contrato en schema ejecutable. No implica implementación en Lite.
 
 ## Siguientes funcionalidades a especificar
 
