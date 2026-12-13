@@ -424,3 +424,23 @@ La ejecución durable de trabajos continúa usando el contrato de jobs ya defini
 | Revocación de streams | Invalidación inmediata preferida y revalidación como límite de seguridad | Requisito; mecanismo pendiente |
 
 La ratificación final depende de cerrar el inventario de casos de uso v1 y coordinar el adaptador con el perfil de despliegue de instalación/operación.
+
+### 3.7 Límite de módulos dinámicos y frontend registrado
+
+Se inspeccionaron también el runtime de paquetes y el registro frontend para delimitar qué puede hacer un módulo y qué no se ha podido confirmar:
+
+- BeeDynamicPluginRuntime crea un servidor Fastify separado para cada paquete cargado, pero entrega al contexto del paquete base.events.forPlugin(pluginId). El bus continúa siendo el bus local del proceso y aplica namespace; no es un gateway realtime ni un transporte distribuido.
+- El contexto backend de un paquete incluye server, events, mongoClient y los servicios host autorizados/registrados. No se encontró una fachada realtime específica en ese contexto.
+- El registro frontend tipa BeePluginFrontendContext con tenantId, role, accessToken, section y presentation. En la lista de registros estáticos revisada solo aparece Documents. Esto demuestra que el contrato frontend de referencia contempla entregar el access token a una integración registrada, pero no demuestra que todos los paquetes ZIP reciban ese contexto ni que alguno abra sockets directamente.
+- El runtime de paquetes no constituye un sandbox de seguridad del navegador: el contrato de Lite debe mantener las conexiones bajo control del host y no confiar en que un módulo frontend no pueda crear sus propios transportes.
+
+**Consecuencia para Lite:** los módulos publican y consumen eventos mediante las capacidades events.* declaradas en el runtime. Para recibir actualizaciones del navegador, el host debe ofrecer una API/SDK de suscripción autorizada y mantener el ticket, el stream, la autorización y la reconexión fuera del código del módulo. No se deben pasar access/refresh tokens a módulos como mecanismo de autenticación realtime. Esta recomendación coincide con el principio de mínimo privilegio del runtime Lite y no introduce un segundo contrato de eventos.
+
+Evidencia adicional:
+- src/core/dynamic-plugin-runtime.ts: 4bc07d017985ce328e8b78220c908625ea893466.
+- src/core/plugin-services.ts: eed4921bc64ca009c9812720a6b3eaddefe92430.
+- apps/web/src/app/plugins/plugin-frontend-registry.service.ts: 349a1be8e17b56a812f2df25f46916a51541b64e.
+- apps/web/src/app/plugins/plugin-frontend-registrations.ts: 6f3d2c4c10b771a7d6611c088c4c1ad97699eb8b.
+- src/plugins/native-modules/native-modules.plugin.ts: c2f86ee63ea3a9b444cc1afbcb6ad3ae9d417f90.
+
+La búsqueda de usos directos de WebSocket, EventSource o APIs equivalentes dentro de todos los paquetes externos y sus bundles no queda cerrada por esta inspección. Se mantiene como pendiente y no se infiere ausencia a partir de los archivos anteriores.
