@@ -44,7 +44,7 @@ No incluye inicialmente:
 1. Completar auditoría de Auth, sesión, contexto de Tenant, memberships y recuperación en Bee Cuore `agente-dos`.
 2. Identificar las colecciones, índices, endpoints y contratos que pueden compartirse.
 3. Determinar qué partes del modelo comercial dependen de Super Admin, multi-tenant o billing y no deben entrar en Lite.
-4. Confirmar email frente a username, perfil mínimo, MFA y recuperación.
+4. Definir reglas de username y perfil mínimo; MFA y recuperación ya tienen decisión inicial documentada.
 5. Definir el contrato de bootstrap coordinado con la funcionalidad Tenant.
 
 **Criterio de salida:** mapa de contratos, decisiones pendientes resueltas y dependencias aceptadas por ambas funcionalidades.
@@ -61,7 +61,7 @@ No incluye inicialmente:
 
 ### Fase 3. Bootstrap de instalación y Owner
 
-1. Definir variables de entorno de instalación, inicialmente `LITE_OWNER_EMAIL` y `LITE_OWNER_PASSWORD`.
+1. Definir variables de entorno de instalación, inicialmente `OWNER_USERNAME` y `OWNER_PASSWORD`.
 2. Validar configuración antes de crear datos.
 3. Coordinar creación de Tenant, organización, User y membership Owner.
 4. Persistir estado de bootstrap completado o equivalente durable.
