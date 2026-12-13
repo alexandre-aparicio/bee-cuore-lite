@@ -897,6 +897,142 @@ Estas referencias describen capacidades y restricciones del producto MongoDB; no
 7. RPO/RTO por perfil de instalación y tamaño de datos.
 8. Frecuencia obligatoria de restore drills y criterios de aprobación.
 
+## 10.11. Auditoría del componente Files de Bee Cuore y adaptación propuesta para Lite
+
+### 10.11.1. Alcance y evidencia
+
+Se inspeccionó el componente backend Private Files de Bee Cuore en la rama `agente-dos`, junto con el contrato de servicios de plugins, el adaptador usado por Documents, la integración Company Cloud Storage y las pruebas de integración.
+
+Esta auditoría describe el código fuente inspeccionado; no afirma que las pruebas se hayan ejecutado durante este trabajo.
+
+| Archivo | Blob SHA | Qué demuestra |
+|---|---|---|
+| `src/plugins/files/files.plugin.ts` | `7394ef1c987535f2da6f522751704ddbfec95b5d` | API privada de archivos, metadatos MongoDB, persistencia física local, cuotas, validación, permisos y servicio interno. |
+| `src/core/plugin-services.ts` | Inspeccionado en `agente-dos` | Interfaces `FilesStorageService`, `StoredFileMetadata` y `StoreFileInput`, además del registro de servicios entre plugins. |
+| `src/plugins/documents/files-storage.adapter.ts` | `25f39c3d6fd99656e4ec6318a3facd631f862e7b` | Documents consume el servicio de Files mediante un adaptador pequeño, sin conocer el filesystem. |
+| `test/files.integration.test.ts` | `6479c12395dda1dbf6c42ffc633c14b9ac822b10` | Casos de aislamiento, permisos, referencias opacas, validación de contenido, cuotas y ciclo de vida del servicio. |
+| `src/plugins/company-cloud-storage/company-cloud-storage.plugin.ts` | `13705d2e5611b00104e7e635ea1cd64e0035cb75` | La importación desde Drive obtiene `files.storage` y escribe a través de su contrato, sin acceder a las colecciones de Files. |
+| `src/plugins/company-cloud-storage/README.md` | `903a9c773c77bc700b826ef08ce2fce66f04e5a7` | El proveedor externo importa contenido a Private Files y respeta sus validaciones y cuotas. |
+| `docs/company-cloud-storage.md` | `09cfcb928ee30e32d2a8062e10dc4e0e8ce632fd` | Separa el proveedor remoto del almacenamiento privado y establece una dirección de evolución para otros proveedores. |
+
+En el árbol de `agente-dos` inspeccionado, Files aparece como plugin backend con endpoints y servicio interno. No se ha identificado un frontend autónomo dentro de `plugins/files`; no se presupone que Lite necesite copiar una pantalla de administración independiente.
+
+### 10.11.2. Cómo funciona actualmente
+
+**Metadatos y contenido están separados:**
+
+- MongoDB conserva `tenant_files`: identificador, organización, nombre original saneado, MIME, tamaño, SHA-256, `storageKey`, usuario que subió el archivo y fecha.
+- El contenido binario se guarda en filesystem, bajo `fileStoragePath` (por defecto `/data/bee-files`).
+- La carpeta de cada organización se deriva de SHA-256 de su identificador; el nombre físico del objeto es un UUID.
+- Los ficheros se crean con permisos `0600`.
+- `tenant_storage_usage` mantiene el consumo y la reserva de cuota se realiza con una actualización atómica en MongoDB.
+
+**La capa funcional aplica seguridad y política:**
+
+- Verifica sesión dashboard, organización activa, permisos, instalación/activación y entitlement del módulo.
+- Aplica ACL por recurso además de los permisos generales.
+- Valida MIME declarado frente a firmas/contenido reconocido; no confía únicamente en la extensión.
+- Sanea el nombre recibido y limita el tamaño de entrada.
+- Calcula SHA-256 y reutiliza contenido duplicado cuando el usuario tiene acceso al recurso existente.
+- Devuelve identificadores opacos vinculados a la sesión y caducidad; no expone directamente el UUID interno.
+- Sirve imágenes inline y otros tipos como descarga, con `private, no-store` y `nosniff`.
+
+**Los consumidores no conocen el almacenamiento físico:**
+
+- Files registra `files.storage` mediante el registro de servicios del runtime.
+- Documents utiliza `FilesStorageAdapter`, que delega en el contrato compartido.
+- Company Cloud Storage importa archivos desde Google Drive usando `FilesStorageService.store`; no escribe en las colecciones de Files ni en las de Documents.
+- La integración remota conserva su propio ciclo OAuth y credenciales; no convierte Google Drive en el almacén primario de archivos.
+
+Este es el patrón que interesa conservar en Lite: un servicio de dominio estable que controla identidad, permisos, cuotas y metadatos, y que delega la persistencia binaria.
+
+### 10.11.3. Límites detectados en la implementación de referencia
+
+El diseño de servicio es reutilizable, pero su implementación física no es todavía portable a varias réplicas:
+
+1. **Acoplamiento a filesystem:** Files importa directamente operaciones de `node:fs/promises` y calcula rutas físicas. Una segunda réplica no comparte necesariamente ese disco.
+2. **Lectura/escritura en memoria:** el contrato actual recibe y devuelve `Buffer`; la ruta HTTP también carga el fichero completo en memoria. Es suficiente para el límite pequeño de referencia, pero no es el contrato adecuado para ficheros grandes ni transferencias eficientes.
+3. **Persistencia duplicada dentro del plugin:** la operación interna `store` y el endpoint HTTP implementan parte del mismo flujo de reserva, escritura y registro. Lite debe evitar que cada canal tenga una implementación distinta del ciclo de almacenamiento.
+4. **No hay port físico independiente:** `FilesStorageService` abstrae a los consumidores, pero la implementación del servicio sigue resolviendo filesystem, MongoDB, cuotas y validación en el mismo módulo.
+5. **Consistencia entre metadatos y bytes:** la escritura intenta compensar errores borrando el objeto y liberando cuota, pero filesystem y MongoDB no comparten una transacción. En borrado, el objeto físico se elimina antes que el metadato; un fallo posterior puede dejar un registro sin contenido. Lite debe modelar estados/reintentos o una operación compensable.
+6. **Deduplificación concurrente:** la búsqueda por checksum previa a insertar no equivale por sí sola a una garantía de unicidad ante dos cargas concurrentes. Si Lite exige deduplicación estricta, deberá proteger esa decisión con una restricción/operación atómica apropiada.
+7. **Listado limitado:** el servicio interno y el endpoint aplican límites fijos; Lite deberá definir paginación explícita si el catálogo crece.
+8. **Política de producto mezclada con capacidad técnica:** límite de tamaño, MIME permitidos y cuotas son decisiones de producto/seguridad, no propiedades del filesystem. No se deben heredar automáticamente los 10 MB de Bee Cuore como límite de Lite.
+
+Estos puntos son observaciones del código fuente, no resultados de pruebas de fallo o carga.
+
+### 10.11.4. Arquitectura propuesta para Lite
+
+Lite debe conservar el concepto de **Files como servicio central de archivos**, pero separar tres responsabilidades:
+
+1. **Files Service (dominio):** autorización, ACL, cuotas, deduplicación, metadatos, referencias públicas, auditoría y ciclo de vida.
+2. **Metadata Repository:** persistencia de metadatos y estado de los objetos en la base de datos seleccionada por la arquitectura Lite. El dominio no debe depender de una colección o driver concreto.
+3. **Binary Storage Adapter:** interfaz interna para persistir y recuperar bytes. El primer adaptador puede ser filesystem persistente; los adaptadores cloud se incorporarán cuando se elija el perfil de despliegue.
+
+Los módulos y funcionalidades consumirán exclusivamente el contrato del runtime/servicio Files. No recibirán rutas, buckets, containers, credenciales ni SDK de proveedores.
+
+#### Contrato conceptual del adaptador binario
+
+La interfaz de implementación deberá cubrir, como mínimo:
+
+- `put`: crear un objeto en una clave generada por el servidor, con escritura no sobrescribible o condición equivalente; devolver tamaño, checksum y versión/identificador físico cuando aplique.
+- `openRead`: devolver un stream legible, no obligar a materializar todo el contenido como `Buffer`.
+- `head`: consultar existencia, tamaño y metadatos de integridad sin descargar el objeto.
+- `delete`: borrar el objeto de forma idempotente.
+- `exists` o una operación equivalente cuando sea necesaria para reconciliación.
+- soporte de abortar y limpiar cargas temporales/incompletas si el adaptador usa multipart o staging.
+
+El contrato de Files hacia los módulos debe ser de nivel superior y estable: guardar, obtener metadatos, abrir contenido, listar/paginar y eliminar. No debe exponer operaciones específicas de S3, Azure Blob ni rutas locales.
+
+#### Adaptadores y evolución
+
+| Adaptador | Uso | Estado |
+|---|---|---|
+| Filesystem local persistente | Instalación inicial sencilla; directorio fuera del contenedor y compartido por las instancias que lo necesiten. | Candidato inicial; debe implementarse detrás del port. |
+| Amazon S3 | Perfil AWS con almacenamiento de objetos durable y acceso mediante identidad/rol de servicio. | Adaptador futuro; no seleccionado ni implementado. |
+| Azure Blob Storage | Perfil Azure con almacenamiento de objetos y credenciales gestionadas. | Adaptador futuro; no seleccionado ni implementado. |
+
+No se debe prometer compatibilidad universal S3-compatible como sustituto automático de Azure Blob. La interfaz común será la de Lite; cada proveedor tendrá un adaptador explícito que traduzca sus capacidades y limitaciones.
+
+La selección de proveedor y el uso de servicios gestionados quedan abiertos. No se añaden SDK de AWS/Azure al dominio ni se exige Kubernetes para usar el servicio Files.
+
+### 10.11.5. Reglas de integridad, concurrencia y seguridad
+
+- La clave física la genera el servidor y no deriva del nombre aportado por el usuario.
+- La clave de objeto no se devuelve al cliente ni se acepta desde módulos como ruta arbitraria.
+- La organización/ámbito se valida antes de cualquier operación y se incorpora a la clave lógica del objeto.
+- Los streams se someten a límites de tamaño, timeout y cancelación; validar el contenido no debe implicar confiar en MIME o extensión.
+- El checksum de contenido se calcula durante la transferencia siempre que sea posible y se conserva como metadato de integridad. El ETag de un proveedor no se tratará como SHA-256.
+- La creación del objeto debe evitar sobrescrituras accidentales. Los reintentos deben distinguir entre objeto ya creado, carga incompleta y conflicto concurrente.
+- Los metadatos tendrán estados de ciclo de vida suficientes para distinguir carga pendiente, objeto disponible y borrado pendiente; los detalles se cerrarán en el contrato de implementación.
+- Las operaciones no atómicas entre base de datos y storage deberán ser recuperables mediante compensación/reconciliación. No se afirmará atomicidad distribuida.
+- El borrado lógico/físico, retención y eliminación definitiva deberán tener una política explícita; no se asumirán las mismas garantías en filesystem y object storage.
+- Las URLs firmadas, si se incorporan, serán de corta duración y solo se emitirán tras autorizar el recurso. La descarga proxy seguirá siendo una alternativa válida; no se exponen contenedores públicos.
+- Las credenciales de almacenamiento pertenecen a la infraestructura/identidad de servicio, nunca a los módulos consumidores ni al navegador.
+- El backup coordinado ya definido deberá incluir el adaptador físico y sus objetos; cambiar a object storage no elimina la obligación de coordinar base de datos, paquetes, configuración y secretos.
+
+### 10.11.6. Decisiones que no se cierran todavía
+
+1. Si el primer adaptador será filesystem local o almacenamiento de objetos desde la primera instalación.
+2. Proveedor cloud, cuenta, región, bucket/container y política de redundancia.
+3. Límites de tamaño y tipos admitidos por Lite.
+4. Si las transferencias grandes usarán streaming proxy, multipart o URLs firmadas temporales.
+5. Política de versionado, retención, papelera y borrado definitivo.
+6. Cifrado en reposo gestionado por el proveedor frente a cifrado de aplicación, según sensibilidad y requisitos de recuperación.
+7. Política de deduplicación: por organización, global o desactivada.
+8. Requisitos de consistencia y reconciliación entre metadatos y objetos.
+9. Paginación, búsqueda y filtros del catálogo de archivos.
+
+### 10.11.7. Referencias externas para capacidades de proveedores
+
+- Amazon S3 valida checksums durante cargas y descargas, y documenta checksums completos y compuestos para cargas multipart: https://docs.aws.amazon.com/AmazonS3/latest/userguide/checking-object-integrity-upload.html
+- Amazon S3 permite cargas multipart reintentables por partes y requiere completar o abortar cargas iniciadas: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html
+- Amazon S3 soporta escrituras condicionales para evitar sobrescrituras concurrentes: https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html
+- Azure Blob Storage documenta validación CRC64/MD5 durante transferencias y cargas por bloques: https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blob-upload
+- Azure Blob Storage documenta encabezados condicionales para operaciones compatibles: https://learn.microsoft.com/en-us/rest/api/storageservices/specifying-conditional-headers-for-blob-service-operations
+
+Estas referencias describen capacidades de los proveedores; no implican que Lite haya elegido o integrado ninguno de ellos.
+
 ## 11. Adaptación propuesta para Lite
 
 ### Conservar como requisitos
@@ -965,6 +1101,12 @@ Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
 | `src/core/plugin-migrations.ts` | `36f427403e59cfae9001cc9480569363e28be2c7` | Runner de migraciones de módulos, no migraciones globales del core. |
 | `src/plugins/organizations/organizations.plugin.ts` | `1e21d130d95b364c6d61f66cfbfd0dd718ec11d2` | Índices y backfills de organizaciones/memberships durante inicialización. |
 | `src/plugins/files/files.plugin.ts` | `7394ef1c987535f2da6f522751704ddbfec95b5d` | Metadatos MongoDB y contenido binario persistido en filesystem. |
+| `src/core/plugin-services.ts` | Inspeccionado en `agente-dos` | Contrato interno `FilesStorageService` y registro de servicios entre plugins. |
+| `src/plugins/documents/files-storage.adapter.ts` | `25f39c3d6fd99656e4ec6318a3facd631f862e7b` | Documents consume Files mediante el contrato, sin rutas físicas. |
+| `test/files.integration.test.ts` | `6479c12395dda1dbf6c42ffc633c14b9ac822b10` | Cobertura definida para aislamiento, ACL, referencias opacas, MIME, cuotas y ciclo de vida. |
+| `src/plugins/company-cloud-storage/company-cloud-storage.plugin.ts` | `13705d2e5611b00104e7e635ea1cd64e0035cb75` | Importación de Drive a través de `files.storage`. |
+| `src/plugins/company-cloud-storage/README.md` | `903a9c773c77bc700b826ef08ce2fce66f04e5a7` | Dependencias y flujo de importación a Private Files. |
+| `docs/company-cloud-storage.md` | `09cfcb928ee30e32d2a8062e10dc4e0e8ce632fd` | Separación entre proveedor cloud y almacén privado. |
 | `src/plugins/mail/mail.plugin.ts` | `b1568c5b0baaddf92dd2b5cb271c1bd861a5d49a` | Credenciales de correo cifradas con clave externa BEE_MAIL_ENCRYPTION_KEY. |
 
 No se ejecutaron scripts, builds, backups, restauraciones ni CI durante esta auditoría. Los hallazgos describen archivos inspeccionados, no una verificación operativa del sistema.
