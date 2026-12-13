@@ -82,25 +82,31 @@ No incluye inicialmente:
 
 **Criterio de salida:** pruebas de login válido/incorrecto, cuenta deshabilitada, membership suspendida, sesión expirada, refresh rotatorio y reutilización de token.
 
-### Fase 5. Gestión de cuentas
+### Fase 5. Gestión de cuentas y recuperación
 
 1. Permitir al Owner crear usuarios y asignar roles Lite permitidos.
 2. Definir permisos de Admin para gestionar usuarios sin adquirir propiedad.
-3. Implementar cambio de contraseña y recuperación.
-4. Implementar invitaciones o alta controlada, según decisión de producto.
-5. Auditar operaciones sensibles.
-6. Coordinar deshabilitación de cuenta, suspensión de membership y revocación de sesiones.
+3. Implementar cambio de contraseña y restablecimiento por correo con token de un solo uso, hash, caducidad y límites de frecuencia.
+4. Implementar códigos de recuperación MFA de un solo uso, mostrados una sola vez y almacenados como hashes.
+5. Implementar recuperación administrativa por otro Owner, con reautenticación, confirmación, notificación, revocación y auditoría.
+6. Diseñar e implementar el procedimiento local CLI de recuperación de Owner, tras validar el CLI y el entorno de despliegue. No debe existir endpoint HTTP equivalente ni secreto maestro.
+7. Implementar invitaciones o alta controlada, según decisión de producto.
+8. Auditar operaciones sensibles.
+9. Coordinar deshabilitación de cuenta, suspensión de membership y revocación de sesiones.
 
-**Criterio de salida:** matriz de acciones por rol y pruebas negativas que impidan autoasignación de privilegios.
+**Criterio de salida:** matriz de acciones por rol; pruebas negativas contra autoasignación de privilegios; pruebas de códigos usados/expirados/regenerados; recuperación por segundo Owner; recuperación local autorizada; expiración y reutilización de tokens; revocación de sesiones y verificación de auditoría.
 
-### Fase 6. MFA y proveedores externos
+### Fase 6. MFA del Owner y proveedores externos
 
-1. Decidir si MFA será obligatorio para Owner.
-2. Si se aprueba, implementar enrolamiento, verificación, recuperación y revocación de MFA.
-3. Evaluar proveedor externo opcional y vinculación segura a cuentas existentes.
-4. Mantener el login local disponible como mecanismo base.
+1. Implementar TOTP compatible con aplicaciones autenticadoras estándar.
+2. Activar por defecto la exigencia de MFA para Owner en instalaciones nuevas.
+3. Permitir al Owner desactivar o reactivar la exigencia desde Seguridad, previa reautenticación y con auditoría.
+4. Verificar el enrolamiento antes de activar MFA y generar códigos de recuperación.
+5. Integrar la recuperación MFA con los códigos de emergencia, el segundo Owner y el procedimiento local CLI. El restablecimiento por correo no omitirá MFA.
+6. Evaluar proveedor externo opcional y vinculación segura a cuentas existentes.
+7. Mantener el login local disponible como mecanismo base.
 
-**Criterio de salida:** decisión de producto documentada y, si entra en alcance, pruebas de seguridad MFA/OAuth.
+**Criterio de salida:** pruebas de enrolamiento, verificación, activación por defecto, desactivación/reactivación autorizada, códigos de recuperación, recuperación de emergencia, revocación de sesiones y auditoría.
 
 ### Fase 7. Validación y cierre
 
@@ -121,6 +127,8 @@ No incluye inicialmente:
 - Confiar solo en JWT sin revisar sesión y membership permite conservar acceso tras una revocación.
 - Habilitar registro público sin controles introduce abuso y enumeración de cuentas.
 - Resolver MFA y recuperación después de cerrar autenticación puede exigir cambios en el modelo de cuenta.
+- Un mecanismo de recuperación demasiado permisivo puede convertirse en una vía de apropiación de cuentas; cada canal debe exigir pruebas proporcionales, límites y auditoría.
+- El acceso CLI debe diseñarse para el entorno real de instalación y no convertirse en un endpoint remoto ni en una contraseña maestra.
 
 ## Regla de trabajo
 
