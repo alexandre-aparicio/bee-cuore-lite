@@ -103,7 +103,7 @@ La auditoría de referencia se realizó sobre Bee Cuore, rama `agente-dos`. Los 
 
 No se volverán a crear documentos para materias ya cubiertas. Antes de abrir una feature nueva se comprobará su cobertura en las especificaciones existentes.
 
-1. **Contratos de API y SDK — en curso:** `feat/api-and-sdk-contracts` contiene auditoría inicial de Fastify, rutas de módulos, autenticación/autorización, servicios host y capacidades del runtime. Siguiente: completar inventario de rutas y pruebas, después ratificar schemas, errores, versionado, paginación e interfaces backend/frontend del SDK sin duplicar identidad, permisos ni capacidades.
+1. **Contratos de API y SDK — en curso:** `feat/api-and-sdk-contracts` contiene auditoría ampliada de Fastify, rutas representativas, guards, servicios host, cliente Angular de Documents y suites de pruebas. Se han identificado divergencias de validación/schemas, errores, paginación e idempotencia. JSON Schema como fuente canónica y un SDK gestionado por el host son propuestas, no decisiones ratificadas. Siguiente: completar inventario de rutas/schemas y clientes frontend, revisar credenciales de dispositivos y cerrar versionado, envelope de errores, paginación e interfaces backend/frontend.
 2. **Revisión de coherencia arquitectónica:** pendiente. Contrastar identidad, Tenant, módulos, templates, almacenamiento, comunicaciones e instalación para detectar responsabilidades duplicadas o contratos incompatibles.
 
 ### Límites de alcance y no duplicación
