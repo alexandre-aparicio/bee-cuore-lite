@@ -1,0 +1,347 @@
+# Instalación y operación de Bee Cuore Lite
+
+## 1. Estado y alcance
+
+- **Rama:** `feat/installation-operations`.
+- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Estado Lite:** especificación; no implica implementación.
+- **Objetivo:** definir cómo instalar, configurar, actualizar, respaldar, restaurar y diagnosticar una instalación completa de Bee Cuore Lite.
+
+Este documento trata el ciclo de vida del **producto completo**. No vuelve a definir:
+- la creación de la cuenta inicial Owner, credenciales ni autenticación: corresponde a `feat/identity-and-accounts`;
+- Tenant, organización y membership: corresponde a `feat/tenant-organization-model`;
+- instalación, actualización, migración y recuperación de módulos: corresponde a `feat/module-engine`;
+- firma, confianza, certificación y entitlements de módulos: ya tienen contrato en el ecosistema de módulos.
+
+Las referencias de Bee Cuore se consideran evidencia del repositorio auditado, no decisiones automáticas de Lite.
+
+## 2. Principios operativos
+
+1. **Datos antes que contenedores:** una actualización de aplicación no debe borrar datos persistentes.
+2. **Instalación limpia explícita:** cualquier operación destructiva debe identificarse claramente, exigir confirmación y no ser el camino de actualización normal.
+3. **Backup completo:** respaldar base de datos, archivos persistentes, paquetes instalados y secretos/configuración necesarios para recuperar el servicio.
+4. **Restauración probada:** un backup no se considera válido hasta haber restaurado una copia y verificado su integridad y utilidad.
+5. **Actualizaciones recuperables:** conocer la versión de origen/destino, comprobar compatibilidad y definir cómo actuar ante un fallo.
+6. **Observabilidad:** exponer salud y diagnóstico sin filtrar secretos ni información sensible.
+7. **Operación reproducible:** instalación y actualización deben ejecutarse mediante procedimientos versionados, documentados y repetibles.
+8. **Separación de responsabilidades:** el instalador de la aplicación no administra identidades ni sustituye el lifecycle de módulos.
+
+## 3. Instalación inicial
+
+### 3.1 Perfil de despliegue
+
+Bee Cuore utiliza Docker Compose con servicios separados para:
+- API/backend;
+- frontend servido por Nginx;
+- MongoDB;
+- volúmenes persistentes para base de datos, archivos y paquetes.
+
+Lite debe decidir y documentar su perfil soportado. Si adopta Compose, el despliegue inicial deberá:
+- fijar versiones e imágenes compatibles;
+- mantener API y base de datos en una red privada;
+- publicar únicamente el punto de entrada web/reverse proxy necesario;
+- definir healthchecks y dependencias de arranque;
+- ejecutar backend con usuario no privilegiado;
+- persistir datos fuera del filesystem efímero del contenedor;
+- mantener secretos fuera del repositorio y restringir permisos del archivo de entorno.
+
+No se fijan aquí versiones de runtime ni imágenes para Lite. Deben derivarse de su propia auditoría tecnológica y compatibilidad.
+
+### 3.2 Configuración previa
+
+Antes de arrancar se validarán:
+- variables obligatorias y formato;
+- secretos aleatorios con longitud/entropía suficiente;
+- claves de cifrado necesarias para datos persistidos;
+- configuración de base de datos y conectividad;
+- puertos libres y reverse proxy;
+- permisos y espacio disponible en volúmenes;
+- dominio, HTTPS y orígenes permitidos, si aplican.
+
+Los valores de credenciales del Owner pertenecen a la especificación de identidad. El instalador solo debe entregar al bootstrap de identidad la configuración validada, sin crear usuarios ni interpretar roles por su cuenta.
+
+### 3.3 Secuencia de instalación
+
+1. Comprobar requisitos del host y versiones de Docker/Compose si se usa ese perfil.
+2. Validar configuración sin imprimir secretos.
+3. Preparar volúmenes/directorios persistentes.
+4. Iniciar la base de datos y esperar su readiness real.
+5. Iniciar la API y esperar healthcheck.
+6. Ejecutar el bootstrap coordinado definido por identidad + Tenant.
+7. Iniciar frontend y comprobar disponibilidad.
+8. Verificar conectividad web/API, versión instalada y estado de migraciones.
+9. Mostrar resumen sin credenciales ni tokens.
+
+La operación debe ser idempotente: reejecutarla no duplica datos, no reinicia credenciales y no reinicializa una instalación existente.
+
+## 4. Datos persistentes y configuración recuperable
+
+El inventario debe declarar explícitamente qué se persiste y cómo se recupera.
+
+| Categoría | Ejemplos | Tratamiento |
+|---|---|---|
+| Base de datos | cuentas, organización, preferencias, configuración, auditoría y datos de módulos | Backup lógico o físico consistente, según tecnología |
+| Archivos | documentos, adjuntos, imágenes y contenido privado | Backup de volumen/almacenamiento |
+| Paquetes | paquetes de módulos instalados y versiones almacenadas | Backup de artefactos y metadatos asociados |
+| Secretos | claves de cifrado, JWT y credenciales de servicios | Backup cifrado separado y controlado |
+| Configuración | variables de entorno, dominio, proxy, límites y parámetros | Exportación segura, sin exponer secretos |
+| Código e imágenes | versión exacta de aplicación y artefactos de despliegue | Identificar por tag/digest y commit |
+
+La base de datos no es el único dato persistente. Restaurar solo MongoDB puede dejar referencias a archivos, claves o paquetes que ya no existen; restaurar solo volúmenes de archivos puede producir el caso inverso.
+
+Las claves de cifrado son especialmente críticas: perderlas puede hacer irrecuperables credenciales y datos cifrados aunque el backup de base de datos esté intacto. No se deben guardar en el mismo repositorio ni en el mismo medio sin protección que los datos cifrados.
+
+## 5. Backup
+
+### 5.1 Requisitos
+
+El sistema operativo de Lite debe ofrecer un procedimiento de backup que:
+- identifique la instalación y versión;
+- capture todos los almacenes persistentes necesarios;
+- mantenga consistencia entre base de datos y archivos;
+- genere manifiesto con fecha, versión, componentes, tamaños y checksums;
+- cifre el backup antes de transferirlo fuera del servidor;
+- aplique retención configurable;
+- registre resultado y errores sin secretos;
+- permita verificar el artefacto antes de considerarlo válido.
+
+Si los datos cambian mientras se respalda, la solución debe utilizar snapshot/pausa/ventana consistente o documentar una estrategia que evite combinar estados incompatibles.
+
+### 5.2 Destino y retención
+
+Los backups deben copiarse fuera del host de producción. Una copia en el mismo VPS o volumen no constituye recuperación ante pérdida del servidor.
+
+La política de Lite debe decidir:
+- destinos admitidos (local, almacenamiento remoto compatible o ambos);
+- cifrado en reposo y durante transferencia;
+- retención diaria/semanal/mensual;
+- límites de espacio y alertas;
+- protección frente a borrado o ransomware;
+- quién puede iniciar, descargar, restaurar o eliminar backups.
+
+No se presupone que Lite vaya a incluir desde v1 una interfaz de backup en la aplicación; puede comenzar con procedimientos operativos automatizables, siempre que sean verificables.
+
+### 5.3 Cobertura mínima
+
+Un backup completo debe incluir, o referenciar de forma recuperable:
+- base de datos;
+- archivos de usuario y datos generados;
+- paquetes/versiones de módulos y metadatos necesarios;
+- configuración de despliegue;
+- secretos/claves imprescindibles, protegidos y con acceso separado;
+- versión exacta de la aplicación y herramientas necesarias para restaurar.
+
+No incluir contraseñas de usuarios en claro ni secretos en manifiestos/logs.
+
+## 6. Restauración y recuperación del servicio
+
+### 6.1 Restauración de prueba
+
+La restauración de prueba debe ejecutarse primero en un entorno aislado:
+1. verificar firma/checksum y descifrar con autorización;
+2. identificar la versión de origen del backup;
+3. desplegar una instancia compatible aislada;
+4. restaurar base de datos y almacenes de archivos/paquetes;
+5. restaurar las claves y configuración necesarias mediante el procedimiento seguro;
+6. ejecutar verificaciones de integridad y consistencia;
+7. comprobar login, lectura de archivos, módulos instalados y operaciones críticas;
+8. registrar duración, errores y resultado.
+
+Una restauración de prueba nunca debe sobrescribir producción.
+
+### 6.2 Recuperación en producción
+
+La recuperación real debe disponer de un runbook que:
+- determine el incidente y el punto de recuperación elegido;
+- detenga escrituras o ponga la aplicación en mantenimiento;
+- conserve evidencia y datos dañados antes de reemplazarlos, cuando sea posible;
+- restaure un conjunto consistente de base de datos, archivos, paquetes y secretos;
+- arranque servicios en orden y valide readiness;
+- compruebe integridad funcional antes de reabrir tráfico;
+- registre qué backup se usó y qué pérdida de datos se acepta.
+
+La restauración puede invalidar sesiones o credenciales creadas después del punto de backup. Debe definirse cómo se comunican estos efectos y cómo se revocan credenciales potencialmente comprometidas.
+
+### 6.3 Objetivos de recuperación
+
+Lite debe fijar explícitamente:
+- **RPO:** pérdida máxima de datos tolerable, expresada en tiempo.
+- **RTO:** tiempo objetivo para recuperar el servicio.
+
+No se inventan cifras antes de conocer el perfil de instalación, el volumen de datos y los recursos de almacenamiento. Sin objetivos acordados no puede afirmarse que el backup cubre las necesidades operativas.
+
+## 7. Actualización del producto
+
+Una actualización del core es distinta de actualizar un módulo.
+
+### 7.1 Procedimiento normal
+
+1. Identificar versión actual, versión destino y commit/tag.
+2. Leer notas de versión y requisitos de migración.
+3. Comprobar compatibilidad de runtime, base de datos y configuración.
+4. Verificar backup reciente y su resultado.
+5. Descargar artefactos identificados por versión/digest.
+6. Validar configuración y despliegue antes de cambiar servicios.
+7. Aplicar migraciones de core en orden, con estado persistente.
+8. Recrear servicios de aplicación sin borrar volúmenes.
+9. Esperar readiness y comprobar versión efectiva.
+10. Ejecutar smoke checks y validar datos/archivos.
+11. Registrar resultado y conservar información suficiente para recuperación.
+
+Las actualizaciones no deben ejecutar comandos destructivos de instalación limpia ni eliminar volúmenes.
+
+### 7.2 Migraciones de datos del core
+
+Las migraciones deben ser:
+- versionadas y ordenadas;
+- idempotentes o con control explícito de ejecución;
+- observables y auditables;
+- compatibles con el procedimiento de recuperación;
+- probadas con datos representativos;
+- diseñadas para no perder datos silenciosamente.
+
+Una migración no reversible no debe tratarse como si bastara con volver a desplegar la imagen anterior. El plan debe indicar si se requiere restaurar backup, ejecutar una migración compensatoria o mantener compatibilidad hacia atrás.
+
+### 7.3 Fallo de actualización
+
+Si falla una actualización:
+- no marcar la versión nueva como estable;
+- conservar logs y estado de migración;
+- no eliminar datos ni artefactos anteriores;
+- determinar si es seguro volver al binario anterior;
+- si la migración cambió el esquema de forma incompatible, restaurar el conjunto consistente o ejecutar el procedimiento de recuperación documentado;
+- impedir que dos versiones incompatibles escriban simultáneamente.
+
+El rollback de contenedores no equivale a rollback de datos. Ambos deben diseñarse y verificarse por separado.
+
+## 8. Instalación limpia y reinicialización
+
+La instalación limpia es una operación excepcional y potencialmente destructiva.
+
+Requisitos:
+- separar claramente instalación nueva de reinicialización;
+- mostrar exactamente qué bases de datos, archivos, paquetes y configuraciones se eliminarán;
+- exigir confirmación explícita y comprobar que el operador está en la instalación correcta;
+- verificar nombres/identidad/etiquetas de volúmenes antes de eliminar;
+- abortar si encuentra recursos inesperados;
+- no eliminar secretos ni backups externos;
+- registrar el resultado sin imprimir datos sensibles.
+
+No se debe ofrecer un único comando ambiguo que pueda confundirse con una actualización. La operación de reinicialización no se ejecutará como consecuencia de un fallo de arranque o de migración.
+
+## 9. Salud, diagnóstico y observabilidad
+
+El despliegue debe diferenciar:
+- **liveness:** el proceso está vivo y no está bloqueado;
+- **readiness:** puede atender tráfico de forma segura;
+- **dependencias:** base de datos y servicios imprescindibles están disponibles;
+- **estado de migraciones:** no hay migración crítica pendiente o fallida;
+- **estado de almacenamiento:** espacio y volúmenes disponibles;
+- **versión:** build, commit y schema version.
+
+Los healthchecks no deben exponer secretos, datos de usuarios, URI de conexión ni detalles internos sensibles. Debe haber logs estructurados con correlación y límites de retención/rotación. Las alertas operativas deben cubrir, como mínimo, caída de servicios, disco próximo a llenarse, errores repetidos, fallos de backup y fallos de actualización.
+
+## 10. Auditoría de Bee Cuore en `agente-dos`
+
+### 10.1 Compose y persistencia
+
+El `docker-compose.yml` de la rama auditada define MongoDB, API y frontend, con volúmenes Docker separados:
+- `bee_core_mongodb_data`;
+- `bee_core_files`;
+- `bee_core_plugins`.
+
+MongoDB y API no publican puertos de host en el overlay de producción. El backend tiene healthcheck HTTP en `/health`; la web depende de que la API esté saludable. La configuración de producción publica el frontend en un puerto dedicado para un reverse proxy externo.
+
+### 10.2 Instalación limpia
+
+`instalacion-limpia.sh`:
+- exige `.env`;
+- rechaza cambios locales en archivos versionados;
+- actualiza checkout desde `origin/main`;
+- valida Compose y la versión de MongoDB esperada;
+- construye imágenes;
+- valida etiquetas de los tres volúmenes antes de eliminarlos;
+- detiene servicios, elimina volúmenes validados y arranca de nuevo;
+- espera healthchecks de MongoDB/API y estado running del frontend.
+
+Es un procedimiento deliberadamente destructivo. No es el flujo de actualización normal.
+
+### 10.3 Actualización normal
+
+La guía `docs/mongodb-9-angular22-deployment.md` describe una actualización que conserva volúmenes: actualiza código, valida Compose, construye imágenes y recrea servicios. Advierte no usar limpieza de volúmenes ni borrar archivos locales como `.env`, secretos o artefactos.
+
+### 10.4 Backup/restore observado y brecha
+
+`docs/mvp-deployment.md` incluye ejemplos de `mongodump` y restauración en una base de datos separada para una prueba. También recomienda cifrado, copia off-site, retención y pruebas de restore.
+
+**Brecha detectada:** los ejemplos de backup/restore descritos se centran en MongoDB, mientras Compose mantiene también volúmenes separados para archivos y paquetes de plugins. La guía no demuestra un procedimiento completo y coordinado de respaldo/restauración de los tres volúmenes ni de las claves de cifrado. Tampoco se encontró en los archivos auditados un plan automatizado integral con retención y restore drill completo. Lite no debe declarar backup completo basándose únicamente en un dump de MongoDB.
+
+### 10.5 Límites de la evidencia
+
+La documentación de despliegue de Bee Cuore contiene referencias a diferentes momentos y perfiles. La guía MongoDB/Angular describe una configuración concreta y el instalador fija una rama; no se deben generalizar sus comandos, versiones ni rutas a Lite sin validar su propio stack. Esta auditoría no ejecutó scripts, Compose, backups ni restauraciones.
+
+## 11. Adaptación propuesta para Lite
+
+### Conservar como requisitos
+- separación de servicios y persistencia explícita;
+- healthchecks/readiness de dependencias;
+- instalación idempotente;
+- actualización no destructiva;
+- identificación exacta de versiones;
+- backup completo de todos los almacenes;
+- cifrado y copia fuera del host;
+- restore drill en entorno aislado;
+- runbook de recuperación;
+- separación entre rollback de aplicación y recuperación de datos.
+
+### Simplificar
+- una instalación y una organización;
+- sin DNS wildcard ni resolución multi-tenant por hostname salvo requisito expreso;
+- sin procedimientos específicos del VPS comercial de Bee Cuore;
+- sin instalar ni actualizar módulos desde el instalador del core;
+- sin consola compleja de operaciones en v1 si un CLI/runbook seguro cubre el uso inicial.
+
+### Decisiones pendientes
+1. Perfil de despliegue soportado en Lite: Docker Compose, instalación nativa u otro.
+2. Sistemas operativos y versiones mínimas del host.
+3. Destinos de backup admitidos y si habrá backup programado desde v1.
+4. RPO/RTO objetivo según perfil de instalación.
+5. Estrategia consistente para base de datos + archivos + paquetes.
+6. Gestión, exportación y custodia de claves de cifrado.
+7. Política de migraciones y compatibilidad entre versiones.
+8. Política de rollback y condiciones que obligan a restaurar backup.
+9. Retención de logs, métricas y alertas.
+10. Quién puede ejecutar backup, restore y reinicialización.
+
+## 12. Criterios de aceptación
+
+- Una instalación nueva puede completarse desde configuración validada y queda identificada por versión.
+- Repetir el bootstrap de instalación no duplica datos ni modifica credenciales.
+- La actualización ordinaria conserva base de datos, archivos y paquetes.
+- Ningún procedimiento normal de actualización elimina volúmenes.
+- La instalación limpia enumera y valida todos los recursos que destruirá.
+- Un backup completo contiene todos los almacenes y secretos/configuración necesarios, protegidos.
+- Los artefactos de backup tienen manifiesto y checksums.
+- La copia off-site puede verificarse y descifrarse por un operador autorizado.
+- Una restauración de prueba reconstruye base de datos, archivos y paquetes compatibles en entorno aislado.
+- El procedimiento de recuperación registra punto de restauración y pérdida de datos aceptada.
+- Las migraciones de core tienen estado persistente y política explícita ante fallo.
+- El rollback de binarios no se confunde con rollback de datos.
+- Liveness/readiness detectan dependencias esenciales sin exponer secretos.
+- Los procedimientos se prueban y registran; su mera existencia documental no se considera verificación.
+
+## 13. Evidencia inspeccionada
+
+Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
+
+| Archivo | Blob SHA | Evidencia |
+|---|---|---|
+| `docker-compose.yml` | `ff50ab296df855180b12828a436ae24e2759f245` | Servicios, redes, healthchecks y volúmenes persistentes. |
+| `docker-compose.prod.yml` | `b9d1a3afdf3b2bf8b1b26145e194429c10168a1d` | Perfil de producción y publicación web detrás de reverse proxy. |
+| `instalacion-limpia.sh` | `9cb1583de7566d363801c6aa6a4809bde7763439` | Instalación limpia y eliminación validada de volúmenes. |
+| `.env.production.example` | `0c1e5cca6f398744d056946083b43e0844a39e2d` | Variables de entorno y secretos requeridos/opcionales. |
+| `docs/mongodb-9-angular22-deployment.md` | `995b56c62549924e59fd9eff5487b7879f93ee3e` | Actualización preservando datos y límites del instalador destructivo. |
+| `docs/mvp-deployment.md` | `1e222f6a0219fa2d5bad92674e40e7a5873989b8` | Despliegue, backup lógico MongoDB, restore de prueba y checklist de producción. |
+| `src/index.ts` | `d634f698bd801886b61512dc670024b2fd55cbbf` | Inicialización del backend, validación de entorno, health endpoint y dependencias. |
+
+No se ejecutaron scripts, builds, backups, restauraciones ni CI durante esta auditoría. Los hallazgos describen archivos inspeccionados, no una verificación operativa del sistema.
