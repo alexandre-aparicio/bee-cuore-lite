@@ -71,12 +71,12 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 
 ### Fase 5. Actualización del core
 
-1. Definir versionado de releases y compatibilidad.
-2. Definir preflight y backup previo.
-3. Definir migraciones del core y su estado persistente.
-4. Definir despliegue no destructivo.
-5. Definir recuperación ante fallo y política de rollback.
-6. Separar rollback de binarios de recuperación de datos.
+1. [x] Definir principios de actualización no destructiva y separación de rollback de binarios/datos.
+2. [x] Especificar coordinador global de migraciones del core y su estado persistente.
+3. [x] Especificar preflight, backup previo por riesgo, activación, validación y recuperación ante fallos.
+4. [x] Definir manifiesto de release, compatibilidad, promoción de artefactos y protección frente a concurrencia.
+5. [ ] Elegir registro de artefactos, mecanismo de firma y canal de distribución.
+6. [ ] Implementar y probar el flujo completo en Lite cuando se autorice la fase de implementación.
 
 **Criterio de salida:** actualización probada entre versiones soportadas sin pérdida de persistencia.
 
@@ -92,6 +92,19 @@ El foco es el ciclo de vida de la aplicación completa y de sus datos persistent
 8. Elegir la interfaz de mantenimiento (CLI o proceso dedicado) según el perfil de despliegue.
 
 **Criterio de salida:** contrato de migraciones del core completo, sin duplicar el runner de migraciones de módulos, y con comportamiento definido para concurrencia, fallo y recuperación.
+
+### Fase 5B. Contrato de publicación y actualización del core
+
+1. Definir formato/versionado de release y manifiesto inmutable.
+2. Vincular commit, schema version, migraciones, runtime y digests de imágenes.
+3. Definir CI bloqueante, provenance, firma y publicación de artefactos.
+4. Definir canales y política de promoción sin reconstrucción.
+5. Diseñar preflight, backup requerido, activación y smoke checks.
+6. Definir exclusión mutua y protección contra actualizaciones concurrentes.
+7. Definir matriz de recuperación para fallos antes/durante/después de migraciones.
+8. Definir política de compatibilidad y saltos de versión soportados.
+
+**Criterio de salida:** una release verificable y un procedimiento de actualización/recuperación que preserve datos y separe CI de validación operativa.
 
 ### Fase 6. Diagnóstico y cierre
 
