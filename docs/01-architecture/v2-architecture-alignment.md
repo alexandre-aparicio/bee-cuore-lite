@@ -1,0 +1,159 @@
+# Alineación arquitectónica con Bee Cuore V2
+
+- **Rama:** `feat/v2-architecture-alignment`.
+- **Repositorio de referencia:** `alexandre-aparicio/Bee-cuore`, rama `v2`.
+- **Repositorio destino:** `alexandre-aparicio/bee-cuore-lite`.
+- **Estado:** primera consolidación de criterios y registro de discrepancias.
+- **Alcance:** alinear la documentación de Lite con la arquitectura común V2 sin trasladar a Lite el catálogo ni los derechos comerciales Premium.
+- **No implica:** implementación de código, integración de ramas, aprobación automática de ADR pendientes ni modificación del repositorio Bee Cuore.
+
+## 1. Decisión rectora
+
+Bee Cuore Lite y Bee Cuore comparten una única arquitectura técnica, sus contratos comunes y los mismos motores. No se desarrollan versiones independientes del core, del runtime universal de módulos ni del motor nuevo de templates.
+
+La diferencia entre ediciones se expresa mediante perfiles de producto, distribución de módulos, capacidades disponibles y derechos de licencia. No se resuelve bifurcando los motores ni duplicando lógica funcional.
+
+La rama `v2` de Bee Cuore es la referencia arquitectónica para esta alineación. Se utilizan sus documentos especializados como fuente de los contratos compartidos, respetando el estado de cada decisión (acordada, propuesta o pendiente).
+
+## 2. Regla esencial: arquitectura común no significa catálogo común
+
+Se distinguen tres planos que no deben mezclarse:
+
+1. **Arquitectura compartida:** contratos, APIs, seguridad, runtime, manifiestos, lifecycle, persistencia, motor de templates, firma, confianza, auditoría y mecanismos comunes.
+2. **Distribución por edición:** qué módulos se incluyen, se registran, se ofrecen o se administran en cada edición.
+3. **Derechos de uso:** licencias, entitlements, límites, activación y permisos efectivos.
+
+Que un módulo utilice el runtime común no significa que sea gratuito, que venga incluido en Lite ni que pueda instalarse sin autorización comercial.
+
+### 2.1 Clasificación de módulos para Lite
+
+La decisión de producto comunicada para esta alineación es:
+
+- Los módulos funcionales que V2 reserva para Bee Cuore Premium siguen siendo **Premium**. No se incorporan al catálogo gratuito ni a la instalación limpia de Lite.
+- No se deben copiar automáticamente a Lite los cinco módulos descritos en el catálogo Premium de V2.
+- **Bee MCP (`bee.mcp`) constituye la excepción expresamente indicada:** en Lite podrá instalarse mediante el licenciamiento correspondiente. La licencia autoriza la instalación conforme a su scope; el uso efectivo seguirá sujeto a entitlement vigente, compatibilidad, activación/readiness y permisos.
+- Esta excepción no convierte MCP en una capacidad gratuita ni habilita automáticamente Bee AI Providers, cuotas, proveedores externos u otros módulos Premium.
+- Cualquier otra excepción de disponibilidad para Lite requiere una decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo de V2.
+
+La instalación, la activación, la autorización y el entitlement son estados independientes. La UI no es una frontera de seguridad: el backend debe aplicar las comprobaciones en APIs, jobs y ejecución interna.
+
+## 3. Modelo de edición
+
+| Dimensión | Bee Cuore Lite | Bee Cuore |
+|---|---|---|
+| Despliegue | Instalación autogestionada | Plataforma comercial |
+| Tenant operativo | Uno por instalación | Múltiples tenants aislados |
+| Localizaciones | Varias dentro del Tenant único | Varias, distribuidas entre tenants de una empresa |
+| Control plane del proveedor | No incluido | Incluido |
+| Super Admin de plataforma | No existe en Lite | Pertenece al control plane |
+| Core y contratos comunes | Compartidos | Compartidos |
+| Runtime de módulos | Compartido | Compartido |
+| Motor nuevo de templates | Compartido | Compartido |
+| Catálogo funcional | Perfil Lite; excluye módulos Premium salvo excepción licenciada expresa | Catálogo gobernado por plataforma y oferta Premium |
+| Licenciamiento | Solo capacidades o paquetes expresamente autorizados para Lite, incluida la instalación licenciada de MCP | Derechos de operador, planes, add-ons, compras y grants según contratos comerciales |
+
+Lite conserva el modelo técnico de Tenant y sus controles de aislamiento. Que solo opere uno no autoriza a eliminar `tenantId`, relajar autorización ni crear un runtime alternativo.
+
+## 4. Contratos comunes que deben reutilizarse
+
+| Dominio | Referencia V2 | Tratamiento en Lite |
+|---|---|---|
+| Dirección de producto | `docs/00-product/v2-product-direction.md` | Adoptar la separación de ediciones y el núcleo único. |
+| Core compartido | `docs/01-architecture/shared-core-lite-premium.md` (V2-ADR-001) | Adoptar como dirección arquitectónica acordada. |
+| Identidad y seguridad | `execution-context-and-universal-security-enforcement.md` y contratos de identidad relacionados | Compartir principios y enforcement; concretar bootstrap Lite y perfil de cuenta sin crear una segunda autoridad de seguridad. |
+| Tenant y datos | `company-tenant-location-control-plane.md`, `tenant-execution-context-and-safe-repository-contract.md`, registro de ownership | Compartir frontera `tenantId`; Lite opera un Tenant y no implementa control plane. |
+| Módulos | `module-ecosystem.md` | Reutilizar runtime, manifiesto, compatibilidad, dependencias, lifecycle y seguridad. |
+| Licencias | `capabilities-entitlements-and-licensing.md` (V2-ADR-002) | Reutilizar el modelo conceptual de gates independientes; aplicar solo scopes y derechos que correspondan a Lite. |
+| Distribución | `module-distribution-and-system-modules.md` (V2-ADR-003) | Reutilizar distinciones técnicas, pero aplicar la clasificación de producto de la sección 2 de este documento. |
+| MCP | `docs/02-modules/bee-mcp-runtime-acceptance.md` | Reutilizar runtime y contrato MCP; instalación Lite requiere licencia válida. |
+| Templates | Documentación V2 del motor nuevo | Reutilizar el motor nuevo; el catálogo disponible puede diferir por edición. |
+| APIs y SDK | Contratos comunes V2 | Evitar contratos HTTP/SDK paralelos por edición. |
+| Files, jobs, eventos y auditoría | Contratos transversales V2 | Reutilizar ownership y mecanismos comunes; adaptar despliegue y servicios opcionales al perfil Lite. |
+
+Los enlaces de esta tabla identifican documentos de referencia. No convierten una propuesta pendiente de V2 en una decisión aprobada ni certifican que el contrato esté implementado.
+
+## 5. MCP en Lite: regla de licenciamiento
+
+MCP debe utilizar el único Bee MCP Runtime y los contratos de provider/client de V2. Lite no tendrá un servidor, registry, dispatcher, cliente o política MCP paralelos.
+
+Flujo conceptual de instalación y uso:
+
+1. El usuario con permiso de administración solicita instalar `bee.mcp`.
+2. El host comprueba que el paquete y su release son auténticos, íntegros y compatibles con Lite.
+3. El resolver verifica una licencia/entitlement válido para instalar ese módulo en esa instalación y dentro del scope declarado.
+4. El lifecycle instala el paquete mediante el runtime universal y registra su procedencia y estado.
+5. La activación vuelve a comprobar dependencias, entitlement y readiness.
+6. Discovery e invocation comprueban en backend entitlement vigente, permisos, contexto, grants de conexión, políticas de riesgo, límites y autorización del owner del recurso.
+7. Si la licencia expira o se revoca, se bloquean nuevas operaciones protegidas conforme a la política; no se borran automáticamente datos ni configuración.
+
+Reglas adicionales:
+
+- Una licencia de MCP no concede por sí misma una licencia de Bee AI Providers ni credenciales de proveedores.
+- Una licencia no concede permisos al usuario ni amplía su Tenant.
+- Una tool publicada por otro módulo solo se ejecuta a través del registry y pipeline de Bee MCP Runtime.
+- El módulo no puede suministrar su propio `tenantId`, actor, permisos o capabilities como contexto de confianza.
+- Los límites comerciales de MCP (por ejemplo, integraciones activas o consumo) deben proceder de entitlements tipados y scopes explícitos; sus valores y precios siguen pendientes de definición comercial.
+- El modo offline, duración de leases y política de gracia ante indisponibilidad del servicio de licencias no se presuponen: requieren contrato específico.
+
+## 6. Reconciliación de la documentación Lite existente
+
+La documentación de las ramas anteriores se conserva como evidencia y trabajo especializado. No se sobrescribe en bloque ni se considera automáticamente vigente cuando contradiga V2 o las decisiones específicas de producto.
+
+| Área Lite | Tratamiento de alineación |
+|---|---|
+| `feat/module-engine` | Mantener como detalle local solo lo que complemente V2. Comparar manifiesto/runtime campo por campo y retirar duplicaciones o divergencias. |
+| `feat/template-engine` | Mantener como adaptación del motor nuevo. Sustituir referencias de autoridad V1 por V2 y no crear un motor alternativo. |
+| `feat/identity-and-accounts` | Revisar el supuesto de cuentas exclusivamente locales frente al modelo de cuentas globales V2. Conservar el bootstrap `OWNER_USERNAME` / `OWNER_PASSWORD` como requisito de instalación Lite, definiendo cómo se materializa en el modelo compartido. |
+| `feat/tenant-organization-model` | Conservar Tenant único en Lite; reconciliar organización, company y location con el modelo V2 sin introducir control plane. |
+| `feat/system-modules-catalog` | Reclasificar sus propuestas: servicios internos del host, superficies administrativas Lite y módulos funcionales Premium. No convertir módulos Premium en módulos incluidos de Lite. |
+| `feat/api-and-sdk-contracts` | Reutilizar contratos comunes V2; conservar únicamente decisiones específicas no cubiertas y todavía válidas. |
+| `feat/communications-realtime` | Reutilizar los contratos comunes V2; mantener decisiones de transporte Lite solo si no contradicen el runtime compartido. |
+| `feat/installation-operations` | Conservar requisitos operativos propios de Lite (instalación autogestionada, backup/restore, despliegue y configuración); sustituir contratos de core duplicados por los comunes V2. |
+| `feat/implementation-roadmap` | Reordenar después de cerrar la matriz de contratos compartidos y las discrepancias de producto. |
+
+## 7. Discrepancia explícita con V2-ADR-003
+
+La versión consultada de `docs/01-architecture/module-distribution-and-system-modules.md` clasifica cinco módulos —Bee Documents, Bee Contacts, Bee Devices, Bee MCP y Bee AI Providers— como módulos Premium en Bee Cuore y, a la vez, como módulos oficiales opcionales instalables en Lite.
+
+Esa regla de disponibilidad para Lite **no se adopta automáticamente** en este repositorio. Para la alineación actual prevalece la clasificación de producto indicada en la sección 2:
+
+- Los módulos que V2 reserva para Premium no forman parte del catálogo gratuito de Lite.
+- Bee MCP es la excepción autorizada para instalación en Lite mediante licencia.
+- No se extiende esa excepción a Bee Documents, Bee Contacts, Bee Devices ni Bee AI Providers sin una decisión explícita.
+
+La discrepancia debe resolverse también en la documentación de producto/distribución de V2 para que no existan dos fuentes normativas contradictorias. Este trabajo no modifica el repositorio Bee Cuore ni su rama `v2`.
+
+## 8. Método de unificación
+
+La unificación se realizará por dominios, no mediante copia masiva:
+
+1. Identificar el contrato V2 y su estado de decisión.
+2. Compararlo con el documento Lite y las decisiones explícitas de producto.
+3. Clasificar cada elemento como compartido, específico de Lite, específico de Premium, excepción licenciada, obsoleto o pendiente.
+4. Mantener una sola autoridad normativa para cada contrato.
+5. Actualizar los documentos Lite dependientes y sus índices sin borrar la trazabilidad.
+6. Revisar coherencia transversal antes de modificar el roadmap.
+
+No se modificará código funcional, no se ejecutarán workflows/Actions y no se fusionarán ramas durante esta fase documental.
+
+## 9. Decisiones todavía abiertas
+
+- Modelo de identidad global V2 aplicado al bootstrap autogestionado Lite.
+- Representación de la instalación Lite y del Tenant único en el modelo company/tenant/location.
+- Catálogo definitivo de superficies administrativas que Lite necesita de forma nativa.
+- Detalle del mecanismo de licencia MCP: emisión, validación, renovación, revocación, offline/grace y recuperación.
+- Si otros módulos Premium tendrán en el futuro una modalidad licenciada para Lite. No se presume.
+- Estrategia de repositorios/paquetes para compartir implementación real, más allá de compartir contratos documentales.
+- Qué documentos V2 están ratificados y cuáles siguen siendo propuestas pendientes.
+
+## 10. Criterios de aceptación documental
+
+- [ ] Lite y Bee Cuore se describen como ediciones de un núcleo técnico compartido.
+- [ ] Lite conserva un único Tenant operativo y sus controles de aislamiento.
+- [ ] No se copian módulos Premium al catálogo gratuito de Lite.
+- [ ] Bee MCP solo se instala en Lite mediante licencia/entitlement válido.
+- [ ] Licencia, instalación, activación, readiness y permisos permanecen separados.
+- [ ] Los contratos comunes tienen una única autoridad y los documentos Lite enlazan a ella o describen solo adaptaciones.
+- [ ] Las diferencias de edición se expresan mediante distribución/política, no mediante motores paralelos.
+- [ ] Los documentos previos se reconcilian sin perder decisiones Lite que sigan siendo válidas.
+- [ ] La documentación distingue diseño, implementación y verificación real.
