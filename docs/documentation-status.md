@@ -83,7 +83,7 @@ La rama `v2` de `alexandre-aparicio/bee-cuore` es la autoridad de los contratos 
 
 ## Alineación de producto y arquitectura con Bee Cuore V2
 
-La rama de referencia arquitectónica actual es `alexandre-aparicio/Bee-cuore:v2`. La alineación se documenta en `feat/v2-architecture-alignment`, sin fusionar ramas ni modificar el repositorio Bee Cuore.
+La rama de referencia arquitectónica actual es `alexandre-aparicio/bee-cuore:v2`. La alineación está consolidada en `main`, en `docs/01-architecture/v2-architecture-alignment.md`; el contrato de Query/MCP se adopta en `docs/01-architecture/universal-query-and-mcp-runtime-contract.md`. Las ramas `feat/*` se conservan para revisión y evolución, no como autoridades paralelas.
 
 La clasificación de funcionalidades sigue cinco grupos:
 
