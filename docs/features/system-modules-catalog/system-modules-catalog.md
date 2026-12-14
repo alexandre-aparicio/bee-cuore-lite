@@ -1,7 +1,9 @@
 # Catálogo de módulos de sistema de Bee Cuore Lite
 
-- **Rama:** `feat/system-modules-catalog`.
-- **Estado:** propuesta de catálogo v1 basada en auditoría estática de Bee Cuore `agente-dos`; pendiente de ratificación funcional.
+- **Rama:** `main` (documentación consolidada).
+- **Referencia histórica:** Bee Cuore `agente-dos` (V1, solo lectura).
+- **Autoridad compartida:** Bee Cuore V2, especialmente V2-ADR-001/002/003 y los contratos de Module Runtime, Query/MCP y seguridad.
+- **Estado:** propuesta de catálogo Lite; pendiente ratificar IDs, grants y criticidad. No implica implementación.
 - **Alcance:** definir qué funcionalidades nativas debe traer Lite, distinguirlas de los servicios internos del host y de los módulos de negocio opcionales.
 - **No implica:** implementación en Lite, ejecución de pruebas, integración de ramas ni adopción automática de todos los plugins de Bee Cuore.
 
@@ -18,7 +20,7 @@ Criterios:
 3. Las superficies nativas deben registrarse mediante la lista explícita de bootstrap del host, usando el descriptor normalizado del motor universal.
 4. Un módulo de sistema se distribuye con el producto y no se desinstala como un ZIP de tercero. Su disponibilidad y activación se rigen por política del host.
 5. No se crea un módulo por cada pantalla, pestaña o ajuste. Las pantallas relacionadas pertenecen a un módulo funcional coherente.
-6. No se copia complejidad comercial/multi-tenant de Bee Cuore cuando Lite no la necesita.
+6. Lite opera exactamente un Tenant por instalación y admite varias localizaciones dentro de él; no incorpora Control Plane ni administración multi-tenant de Bee Cuore.
 7. Las capacidades consumidas por módulos se exponen mediante los contratos del host; no se entregan conexiones, secretos ni acceso genérico a infraestructura.
 
 ## 2. Distinciones normativas
@@ -29,18 +31,18 @@ Son autoridades y mecanismos de la plataforma. Pueden tener APIs/capacidades, pe
 
 | Servicio interno | Responsabilidad | Documento canónico |
 |---|---|---|
-| Bootstrap e instalación | Validar entorno, conectar almacenamiento, coordinar primer arranque y crear el Owner inicial una sola vez. | `feat/identity-and-accounts` + `feat/installation-operations` |
-| Identity/Auth | Credenciales, login, sesiones, MFA, recuperación, revocación y contexto autenticado. | `docs/01-architecture/identity-and-accounts.md` en `feat/identity-and-accounts` |
-| Tenant/Organization context | Tenant único de Lite, organización vinculada, memberships y contexto derivado por el host. | `docs/01-architecture/tenant-model.md` en `feat/tenant-organization-model` |
-| Authorization engine | Catálogo de permisos, roles fijos Lite y evaluación de permisos efectivos. | `docs/01-architecture/users-roles-and-permissions.md` en `feat/tenant-organization-model` |
-| Audit service | Escritura protegida y append-only de eventos de seguridad/administración. | `feat/installation-operations` |
-| Universal module runtime | Registro, resolución de dependencias, carga, capacidades, permisos y lifecycle. | `docs/01-architecture/module-ecosystem.md` + `feat/module-engine` |
+| Bootstrap e instalación | Validar entorno, conectar almacenamiento y coordinar Tenant real, organización, Global Account Owner, TenantMembership Owner y readiness una sola vez. | `identity-and-accounts.md` + `installation-operations-architecture.md` |
+| Global Account / Bee Authentication | Cuenta, credenciales, login identifiers, sesiones, MFA, federación y revocación mediante authorities V2. | `identity-and-accounts.md` + Bee Accounts/Bee Authentication V2 |
+| Tenant / Membership / Execution Context | Tenant único, organización vinculada, localizaciones, TenantMembership y TenantUserContext derivado por servidor. | `tenant-model.md`, `users-roles-and-permissions.md` + Execution Context V2 |
+| Authorization authorities | Membership Authority, Bee Access/Tenant Authorization, Resource Authorization y evaluación de permisos/ACL efectiva. | `users-roles-and-permissions.md` + Bee Access V2 |
+| Security Audit / Durable Outbox | Escritura protegida, durable y redactada de eventos críticos; transporte desacoplado de la fuente de auditoría. | Contratos de auditoría/operación V2 + installation-operations-architecture.md |
+| Universal Module Runtime | Registro, resolución de dependencias, carga, capacidades, permisos y lifecycle compartidos. | `module-ecosystem.md` + `module-runtime-contract.md` |
 | Settings/configuration service | Persistencia tipada de configuración; secretos mediante almacén seguro separado. | `feat/installation-operations` + `feat/module-engine` |
-| Files service y binary adapter | Metadatos, ACL, cuotas, referencias y ciclo de vida; adaptador físico intercambiable. | `feat/installation-operations` |
-| Event/realtime service | Publicación/suscripción autorizada y transporte push compartido. | `feat/communications-realtime` + `feat/module-engine` |
-| Jobs y scheduler | Ejecución durable, leases, workers y coordinación multi-instancia. | `feat/installation-operations` + `feat/module-engine` |
-| Core migration/release coordinator | Migraciones globales, compatibilidad, actualización y recuperación del core. | `feat/installation-operations` |
-| Template engine | Resolución de templates, composición, configuración declarativa y apariencia. | `feat/template-engine` |
+| Files service y binary adapter | Infraestructura común para metadatos/bytes; Bee Documents es owner de documentos/carpetas/ACL documental y consume Files por contrato. | `installation-operations-architecture.md` + V2 ownership contracts |
+| Event/realtime service | Publicación/suscripción autorizada, durable outbox cuando corresponde y transporte push compartido. | `communications-realtime-architecture.md` + `module-runtime-contract.md` |
+| Jobs y scheduler | Ejecución durable, leases, workers, reautorización al ejecutar y coordinación multi-instancia. | `installation-operations-architecture.md` + `module-runtime-contract.md` |
+| Core migration/release coordinator | Migraciones globales, compatibilidad, actualización y recuperación del core. | `installation-operations-architecture.md` |
+| Template engine | Resolución de templates, composición, configuración declarativa y apariencia mediante el motor nuevo compartido. | `template-engine-architecture.md` |
 | Localization runtime | Resolución de locale, traducciones, formatos y fallback. | `feat/installation-operations` (contrato por cerrar) |
 
 Un servicio puede ser utilizado por varios módulos a través de una capability versionada. Eso no convierte la capability en un módulo ni permite al consumidor acceder a la implementación interna.
@@ -80,7 +82,7 @@ Los IDs son propuestas de identidad lógica, no IDs ya implementados ni manifies
 
 ### 2.4 Clasificación de producto según Bee Cuore V2
 
-Este catálogo debe leerse conforme a la clasificación de cinco grupos definida en `docs/01-architecture/v2-architecture-alignment.md` de la rama `feat/v2-architecture-alignment`:
+Este catálogo debe leerse conforme a la clasificación de cinco grupos definida en [alineación V2](../../01-architecture/v2-architecture-alignment.md) y V2-ADR-003 de Bee Cuore:
 
 - **Grupo A — Core obligatorio compartido:** servicios internos del host descritos en 2.1. Son autoridades comunes, no módulos desinstalables.
 - **Grupo B — Motores compartidos:** Module Runtime, Bee MCP Runtime, AI Providers Runtime, Template Runtime nuevo, repositorios, APIs y SDK. No se crean motores alternativos para Lite.
@@ -88,15 +90,15 @@ Este catálogo debe leerse conforme a la clasificación de cinco grupos definida
 - **Grupo D — Capacidades exclusivas de Bee Cuore:** Control Plane, administración global de empresas/Tenants, Super Organization y Super Admin. No se incluyen en el catálogo Lite.
 - **Grupo E — Restricciones propias de Lite:** un Tenant por instalación, sin alta de Tenants adicionales y administración local por Owner/Admin de los módulos/capacidades disponibles o contratados.
 
-La pertenencia al Grupo C no implica inclusión gratuita ni instalación por defecto. La política de disponibilidad debe respetar la dirección V2 y las decisiones comerciales explícitas:
+La pertenencia al Grupo C no implica inclusión gratuita ni instalación por defecto. Según V2-ADR-003, estos cinco módulos son oficiales opcionales instalables en Lite y módulos de sistema administrados por plataforma en Bee Cuore. La política de disponibilidad debe respetar la dirección V2 y las decisiones comerciales explícitas:
 
 | Módulo | Tratamiento en Lite |
 |---|---|
-| Bee Documents | Perfil de capacidades Lite reducido sobre implementación y contratos comunes; entitlement/distribución según decisión comercial. |
-| Bee Contacts | Perfil de capacidades Lite reducido sobre implementación y contratos comunes; entitlement/distribución según decisión comercial. |
-| Bee Devices | Disponibilidad de Devices Lite sujeta a licencia/entitlement específico. |
-| Bee MCP | Instalación/uso sujeto a licencia/entitlement específico. |
-| Bee AI Providers | Módulo Premium y opcional instalable en Lite conforme a V2-ADR-003, sujeto a entitlement/licencia propia; no queda habilitado por licencias MCP o Devices. |
+| Bee Documents | Módulo oficial opcional instalable en Lite; perfil funcional y entitlement propios. |
+| Bee Contacts | Módulo oficial opcional instalable en Lite; perfil funcional y entitlement propios. |
+| Bee Devices | Módulo oficial opcional instalable en Lite; licencia/entitlement independiente. |
+| Bee MCP | Módulo oficial opcional instalable en Lite; licencia/entitlement independiente. |
+| Bee AI Providers | Módulo oficial opcional instalable en Lite conforme a V2-ADR-003; entitlement propio, no concedido por MCP ni Devices. |
 
 Las ediciones/perfiles Lite no deben convertirse en módulos con lógica de dominio duplicada. El manifiesto y el resolver de capacidades/entitlements deben expresar qué distribución y perfil están autorizados en cada edición.
 
@@ -308,7 +310,7 @@ No se ejecutaron pruebas ni se modificó código de Bee Cuore durante esta audit
 
 ## 10. Evidencias de la auditoría
 
-Repositorio de referencia: `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+Repositorio de referencia: `alexandre-aparicio/bee-cuore`, rama `agente-dos` (evidencia histórica V1; solo lectura).
 
 | Archivo | SHA del blob | Uso en la auditoría |
 |---|---|---|
@@ -340,3 +342,26 @@ Repositorio de referencia: `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
 | `apps/web/src/app/app.component.ts` | `0aa9e0cb70d60ffeedd36c709868ddbb54f4e9c4` | Integración del shell, navegación, perfil y templates. |
 
 La auditoría es estática y se limita a los archivos enumerados. No demuestra que todos los flujos funcionen en producción ni que sus pruebas se hayan ejecutado.
+
+## 11. Autoridad V2 y límites del catálogo Lite
+
+Este documento clasifica superficies administrativas nativas de Lite; no sustituye el catálogo de módulos comerciales compartidos ni las authorities del core.
+
+- [V2-ADR-001 — Core compartido Lite/Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/shared-core-lite-premium.md).
+- [V2-ADR-002 — Capabilities, entitlements y licensing](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/capabilities-entitlements-and-licensing.md).
+- [V2-ADR-003 — Distribución de módulos de sistema](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/module-distribution-and-system-modules.md).
+- [Alineación V2 Lite](../../01-architecture/v2-architecture-alignment.md).
+- [Ecosistema universal de módulos](../../01-architecture/module-ecosystem.md).
+- [Contrato universal Query + MCP](../../01-architecture/universal-query-and-mcp-runtime-contract.md).
+
+Reglas obligatorias:
+1. Los servicios internos del host no son módulos desinstalables.
+2. Las superficies nativas de administración Lite no se confunden con los cinco módulos oficiales del Grupo C.
+3. Los cinco módulos del Grupo C se distribuyen como opcionales instalables en Lite y como módulos de sistema en Bee Cuore; su código y contratos son comunes.
+4. Distribution, installation, entitlement, activation/readiness y authorization son dimensiones separadas.
+5. Los entitlements de Bee MCP, Bee Devices y Bee AI Providers son independientes.
+6. Bee Documents/Contacts pueden aplicar perfiles funcionales Lite sin duplicar implementación.
+7. Query Runtime, Bee MCP Runtime, Module Runtime, Template Runtime, Bee Access y Session Authority son servicios/contratos compartidos; no se crean versiones locales.
+8. Una instalación Lite tiene un Tenant y varias localizaciones; la navegación/administración local nunca introduce un Control Plane.
+
+**Estado:** alineación documental con V2 aplicada; IDs finales, permisos/grants, dependencias, readiness y conformidad de implementación siguen pendientes.
