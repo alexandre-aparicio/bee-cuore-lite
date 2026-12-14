@@ -364,7 +364,19 @@ La política de confianza debe ser explícita y auditable. No habrá confianza a
 
 El motor debe funcionar con módulos locales gratuitos sin depender de un App Store. Cuando haya módulos comerciales, el entitlement autoriza el uso dentro de un alcance definido. No se confunde con paquete instalado, confianza o activación.
 
-En Lite el alcance comercial puede incluir instalación y Tenant (que es único por instalación). No se importarán los ámbitos de operador/control plane ni la administración multi-tenant de Bee Cuore.
+En Lite se adopta el modelo común de V2-ADR-002, con los scopes aplicables a la edición: instalación, Tenant único, módulo y capacidad. Lite no necesita operator/deployment entitlement de SaaS ni un Control Plane comercial multi-tenant. El namespace de entitlement no sustituye al Tenant scope de datos.
+
+La resolución distingue siempre:
+- Registered/compatible: el runtime conoce el descriptor y la edición/API lo soporta.
+- Entitled: existe un derecho válido para instalación/Tenant/módulo/capacidad cuando corresponda.
+- Provisioned/activated/ready: la capacidad está disponible, activada y sus dependencias listas.
+- Authorized: el actor tiene permiso y ACL para la operación concreta.
+
+La disponibilidad efectiva no se reduce a un booleano. Instalación, compatibilidad, entitlement, activación/readiness y autorización son dimensiones independientes. Perder un entitlement bloquea nuevas operaciones protegidas según política, pero no borra automáticamente datos ni configuración.
+
+Los cinco módulos oficiales del Grupo C son opcionales instalables en Lite. Bee MCP, Bee Devices y Bee AI Providers requieren entitlements independientes. Bee Documents y Bee Contacts pueden ofrecer perfiles funcionales Lite con sus propios límites. La instalación de un paquete no crea entitlement; un entitlement no concede permisos al usuario.
+
+Referencia normativa: [V2-ADR-002 — modelo común de capacidades, entitlements y licencias](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/capabilities-entitlements-and-licensing.md) y [V2-ADR-003 — distribución de módulos de sistema](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/module-distribution-and-system-modules.md).
 
 ---
 
