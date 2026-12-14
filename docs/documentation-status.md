@@ -245,3 +245,12 @@ La auditoría estática inicial se registra en [Query/MCP module audit de Bee Cu
 El árbol inspeccionado de Lite `main` no contiene fuentes de runtime identificables en ese corte documental. Por tanto, la adopción documental de Query/MCP está confirmada, pero la implementación Lite queda pendiente de evidencia. No se afirma ausencia definitiva de código ni paridad runtime. Próximo paso: inventario exhaustivo de módulos V1 como providers/consumers MCP y repositorios/callsites Query, y contraste con un árbol fuente Lite verificable.
 
 Esta revisión es estática y documental. No se modificó código ni se ejecutaron tests, builds, migraciones, Actions o workflows.
+
+
+### Auditoría de paridad Query Runtime / Bee MCP Runtime — ampliación 14-12-2026
+
+La documentación de Lite `main` se ha actualizado con la evidencia estática V1 publicada en Bee Cuore V2. Se han contrastado authorities y módulos transversales (Auth, Accounts, Identity, Organizations, Teams, Notifications, Bulk Operations, Documents, Devices, Time Tracking, Marketplace, Messages y Files), además del runtime MCP y Google Maps MCP Connected.
+
+**Resultado documental:** Lite adopta el contrato común; su repositorio inspeccionado sigue siendo documental y no acredita implementación. La referencia V1 conserva superficies legacy y accesos raw/cross-owner que deberán migrarse. No se declara paridad runtime ni inventario exhaustivo.
+
+**Siguiente trabajo:** cerrar inspección estática de handlers, services, workers y scripts de los módulos priorizados; inventariar invariantes de índices/TTL/transacciones/outbox; mantener Query Runtime y Bee MCP Runtime como autoridades únicas en ambas ediciones. No se han ejecutado tests, builds, Actions ni workflows.
