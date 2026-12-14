@@ -4,8 +4,8 @@
 
 La diferencia principal es el modelo de plataforma:
 
-- **Bee Cuore Lite:** instalación autogestionada para una única organización (*single-tenant*).
-- **Bee Cuore:** plataforma comercial que puede operar múltiples organizaciones (*multi-tenant*) y ofrecer servicios de administración y explotación centralizados.
+- **Bee Cuore Lite:** instalación autogestionada con exactamente un Tenant operativo, una organización vinculada y varias localizaciones dentro de ese Tenant.
+- **Bee Cuore:** plataforma multi-tenant; una empresa cliente puede tener varios Tenants completamente aislados y distribuir sus localizaciones entre ellos.
 
 No son dos motores de módulos distintos.
 
@@ -13,8 +13,10 @@ No son dos motores de módulos distintos.
 
 | Área | Bee Cuore Lite | Bee Cuore |
 |---|---|---|
-| Modelo de organización | Una organización por instalación | Múltiples organizaciones/tenants |
-| Usuarios | Varios usuarios en la organización | Usuarios y memberships en múltiples tenants |
+| Tenants | Exactamente uno por instalación | Múltiples Tenants aislados por plataforma |
+| Organización | Una organización vinculada al Tenant | Una empresa cliente puede agrupar varios Tenants |
+| Localizaciones | Varias dentro del Tenant único | Varias por empresa, distribuidas entre uno o varios Tenants |
+| Usuarios | Varios usuarios con membership en el Tenant único | Cuentas y memberships independientes por Tenant |
 | Infraestructura | Servidor administrado por la organización | Según el modelo comercial: plataforma/servicio gestionado |
 | Motor de módulos | Contrato técnico común | Contrato técnico común |
 | Manifiestos y dependencias | Compatibles | Compatibles |
@@ -80,7 +82,7 @@ El alcance comercial previsto se concentra en capacidades de plataforma:
 - gestión comercial de planes, suscripciones y entitlements;
 - funciones de operador de plataforma.
 
-La lista definitiva debe cerrarse en la especificación de licencias y límites comerciales.
+La capacidad multi-tenant pertenece a Bee Cuore, pero no es exclusiva de Enterprise: puede concederse mediante plan, oferta, add-on, compra o grant autorizado. Esto no habilita Tenants adicionales en Lite. Los límites y derechos comerciales se resuelven por separado del aislamiento y la autorización.
 
 ## 7. Evolución entre ediciones
 
