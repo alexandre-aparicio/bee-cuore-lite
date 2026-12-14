@@ -49,7 +49,8 @@ No se utilizará «implementado» basándose únicamente en una hoja de ruta, un
 
 - Repositorio Lite: https://github.com/alexandre-aparicio/bee-cuore-lite
 - Repositorio comercial: https://github.com/alexandre-aparicio/bee-cuore
-- Rama de referencia auditada de Bee Cuore: `agente-dos`.
+- Autoridad de contratos compartidos: rama `v2`.
+- Evidencia histórica de implementación V1: rama `agente-dos` (solo lectura).
 
 La auditoría inicial de la rama `agente-dos` se realizó sobre el árbol con SHA `e98125e70de639fab2b447b01b28d4eabe0f1921`. Para la arquitectura unificada y los contratos compartidos, la referencia posterior es la rama `v2` de Bee Cuore. Los archivos principales revisados para el modelo de organización fueron:
 - `src/core/tenant-context.ts`
@@ -60,7 +61,7 @@ La auditoría inicial de la rama `agente-dos` se realizó sobre el árbol con SH
 - `docs/platform-superadmin.md`
 - `docs/plugin-marketplace.md`
 
-La rama `v2` de Bee Cuore es la referencia arquitectónica para la alineación Lite actual. La rama `agente-dos` permanece como referencia de auditorías históricas de código V1. La rama `main` de Bee Cuore no se utilizará como autoridad para estas decisiones salvo indicación expresa.
+La rama `v2` de Bee Cuore es la autoridad normativa de los contratos compartidos y de los owners transversales. La rama `agente-dos` permanece como referencia histórica de auditorías de código V1. Lite `main` debe describir solo el perfil de edición y sus adaptaciones explícitas; no redefine motores, credenciales, sesiones, consultas, MCP ni seguridad.
 
 ## Alineación normativa con Bee Cuore V2
 
@@ -105,19 +106,19 @@ La documentación de funcionalidades está integrada en `main`; las ramas `feat/
 
 ### Funcionalidades documentadas en `main`
 
-- **Tenant y organización** (`docs/01-architecture/tenant-model.md`, `docs/01-architecture/users-roles-and-permissions.md` y `docs/features/tenant-organization-model/implementation-plan.md`): modelo single-tenant, organización, membership y roles Lite (Owner, Admin, Member y Guest). Especificación documental; pendiente cerrar dependencias con el bootstrap de identidad. No implica implementación.
-- **Identidad y cuentas**: `docs/01-architecture/identity-and-accounts.md` y `docs/features/identity-and-accounts/implementation-plan.md`. Cubre cuenta local, bootstrap Owner mediante `OWNER_USERNAME` y `OWNER_PASSWORD`, autenticación, sesiones, contraseñas, MFA, recuperación, identidades externas y auditoría. Especificación documental; quedan decisiones operativas y coordinación final con Tenant. No implica implementación.
-- **Motor de módulos**: manifiesto v1, runtime/registro universal, capacidades, dependencias, permisos, lifecycle, instalación/actualización, jobs durables, migraciones, recuperación, trust/firma/certificación y entitlements. El documento canónico transversal es `docs/01-architecture/module-ecosystem.md`; las especificaciones de detalle están en `docs/features/module-engine/`. Especificación consolidada; faltan ratificar decisiones v1, schema ejecutable y servicios/pruebas de Lite. No implica implementación.
+- **Tenant y organización** (`docs/01-architecture/tenant-model.md`, `docs/01-architecture/users-roles-and-permissions.md` y `docs/features/tenant-organization-model/implementation-plan.md`): exactamente un Tenant por instalación, una organización vinculada y varias localizaciones dentro del Tenant; membership y roles Lite (Owner, Admin, Member y Guest). El bootstrap de cliente se coordina con Global Account y Session Authority; no es el bootstrap de Super Admin. Especificación documental; no implica implementación.
+- **Identidad y cuentas**: `docs/01-architecture/identity-and-accounts.md` y `docs/features/identity-and-accounts/implementation-plan.md`. Lite adopta Global Account, Bee Accounts, Bee Authentication, Session Authority, MFA Authority, Federated Identity Broker, TenantMembership y revocación comunes de V2. Su bootstrap crea un Tenant real de cliente, organización vinculada, Global Account Owner y TenantMembership Owner; no crea Platform Identity ni tenant `default`. `OWNER_USERNAME` requiere ratificación como login identifier en el contrato común, porque V2 describe actualmente login por email. Especificación documental; no implica implementación.
+- **Motor de módulos**: manifiesto v1, runtime/registro universal compartido, capacidades, dependencias, permisos, lifecycle, instalación/actualización, jobs durables, migraciones, recuperación, trust/firma/certificación y entitlements. El documento canónico transversal es `docs/01-architecture/module-ecosystem.md`; las especificaciones de detalle están en `docs/features/module-engine/`. Query Runtime y Bee MCP Runtime son contratos únicos externos al módulo, obligatorios para todos los módulos. Especificación documental; faltan schemas ejecutables y pruebas de conformidad Lite. No implica implementación.
 - **Motor de templates**: `docs/features/template-engine/template-engine-architecture.md`. Especificación basada exclusivamente en el motor nuevo de templates de Bee Cuore. Cubre targets public/dashboard, manifests, registro, composición, configuración declarativa de header/sidebar y páginas, componentes compartidos, apariencia, selección, preview y persistencia. Quedan por inventariar las superficies definitivas de Lite y ratificar decisiones v1. No implica implementación.
-- **Comunicaciones y realtime**: auditoría estática de eventos, HTTP, WebSocket, SSE, consumidores frontend, pruebas existentes y límites del runtime de paquetes. Especificación v1 documental cerrada: HTTP para comandos/consultas, SSE para push unidireccional, snapshot HTTP para recuperación, WebSocket/replay genérico aplazados y adaptador compartido antes de multi-instancia. El mismatch `messages.realtime` está confirmado estáticamente, pero no reproducido en prueba; tampoco se ha probado cierre de WebSockets ni instrumentado cada bundle externo. Esas comprobaciones son criterios de aceptación si se implementa. No implica implementación en Lite.
-- **API y SDK**: arquitectura y plan documental cerrados como baseline de contratos HTTP y SDK de módulos. Incluye auditoría representativa de Fastify, rutas, guards, servicios host, cliente Angular y pruebas existentes; identifica divergencias de validación/schemas, errores, paginación e idempotencia. JSON Schema como fuente canónica y SDK gestionado por el host siguen siendo propuestas, no decisiones ratificadas. El inventario no se declara exhaustivo; deberá completarse sobre el alcance real de Lite antes de implementar. Las decisiones de versionado, envelope, paginación e interfaces SDK siguen abiertas. No implica implementación ni verificación en Lite.
-- **Instalación y operaciones**: `docs/features/installation-operations/installation-operations-architecture.md` y `implementation-plan.md`. Especificación avanzada del ciclo operativo del producto completo. Incluye auditoría de despliegue y almacenamiento, estrategia portable de Compose a cloud, adaptador de almacenamiento de archivos, estado compartido y multi-instancia, sesiones, caché, realtime local, workers/jobs, migraciones globales del core, publicación/actualización de releases y backup coordinado. No implica implementación ni validación operativa.
+- **Comunicaciones y realtime**: auditoría estática de eventos, HTTP, WebSocket, SSE, consumidores frontend, pruebas existentes y límites del runtime de paquetes. Especificación documental consolidada en `main`, subordinada a Session Authority, Revocation Coordinator, Execution Context y el runtime de módulos V2: HTTP para comandos/consultas, SSE para push unidireccional, snapshot HTTP para recuperación, WebSocket/replay genérico aplazados y adaptador compartido antes de multi-instancia. El mismatch `messages.realtime` está confirmado estáticamente, pero no reproducido en prueba; tampoco se ha probado cierre de WebSockets ni instrumentado cada bundle externo. Esas comprobaciones son criterios de aceptación si se implementa. No implica implementación en Lite.
+- **API y SDK**: arquitectura y plan documental consolidados en `main` como baseline de contratos HTTP y SDK de módulos. Subordinados a Global Account, Session Authority, Execution Context, Query Runtime y Bee MCP Runtime V2. Incluye auditoría representativa de Fastify, rutas, guards, servicios host, cliente Angular y pruebas existentes; identifica divergencias de validación/schemas, errores, paginación e idempotencia. JSON Schema como fuente canónica y SDK gestionado por el host siguen siendo propuestas, no decisiones ratificadas. El inventario no se declara exhaustivo; deberá completarse sobre el alcance real de Lite antes de implementar. Las decisiones de versionado, envelope, paginación e interfaces SDK siguen abiertas. No implica implementación ni verificación en Lite.
+- **Instalación y operaciones**: `docs/features/installation-operations/installation-operations-architecture.md` y `implementation-plan.md` (documentación canónica en `main`). Especificación del ciclo operativo del producto completo. Incluye despliegue, persistencia, Files/storage, estado compartido, sesiones mediante Session Authority, workers/jobs, migraciones del core y módulos, releases y backup coordinado. Aplica un Tenant por instalación y varias localizaciones; no introduce Control Plane ni un runtime alternativo. No implica implementación ni validación operativa.
 - **Catálogo de módulos de sistema**: `docs/features/system-modules-catalog/system-modules-catalog.md` y `implementation-plan.md`. Auditoría estática de los 20 plugins registrados en Bee Cuore `agente-dos`, navegación y configuración del frontend. Separa servicios internos del host, módulos nativos del sistema, superficies del shell y módulos funcionales opcionales. Propone catálogo de instalación limpia, responsabilidades, dependencias, criticidad y exclusiones Lite. **Estado:** propuesta documental pendiente de ratificación; no implica implementación.
 - **Roadmap de implementación**: `docs/implementation-roadmap.md`. Mapa de dependencias entre dominios, orden propuesto de construcción, bootstrap coordinado, fases, mínimo técnico/funcional/operativo, puertas de calidad y decisiones bloqueantes. **Estado:** roadmap documental propuesto; pendiente de ratificación y no implica implementación.
 
 ### Estado detallado de instalación y operación
 
-En `feat/installation-operations` ya están documentados los siguientes contratos y auditorías:
+En `main`, dentro de `docs/features/installation-operations/installation-operations-architecture.md`, están documentados los siguientes contratos y auditorías:
 
 - Instalación inicial y propuesta de perfil Compose single-host, sin fijar requisitos mínimos de hardware ni cerrar el perfil soportado.
 - Evolución de despliegue hacia AWS/Azure: portabilidad, backend sin estado local obligatorio, almacenamiento desacoplado, coordinación multi-instancia y servicios gestionados. No se ha elegido proveedor ni orquestador.
@@ -139,9 +140,9 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 | Dominio | Documento de referencia | Límite |
 |---|---|---|
 | Tecnología y compatibilidad | `docs/00-product/technology-stack.md` | Baseline observada; no implica que Lite ya use esas versiones ni que se haya auditado el VPS. |
-| Tenant y organización | `docs/01-architecture/tenant-model.md` | Define Tenant único, organización vinculada y aislamiento por `tenantId`. |
+| Tenant y organización | `docs/01-architecture/tenant-model.md` | Define Tenant único por instalación, organización vinculada, varias localizaciones y aislamiento por `tenantId`. |
 | Roles y permisos | `docs/01-architecture/users-roles-and-permissions.md` | Define Owner, Admin, Member y Guest; el motor común evalúa permisos. |
-| Identidad y cuentas | `docs/01-architecture/identity-and-accounts.md` | Define cuenta, bootstrap Owner, credenciales, sesiones, MFA y recuperación. |
+| Identidad y cuentas | `docs/01-architecture/identity-and-accounts.md` | Adopta Global Account, Bee Authentication, Session Authority, MFA, federación, TenantMembership y revocación V2; documenta el perfil de bootstrap Lite. |
 | Ecosistema de módulos | `docs/01-architecture/module-ecosystem.md` | Autoridad transversal; remite a contratos especializados de manifiesto/runtime. |
 | Consultas y MCP | `docs/01-architecture/universal-query-and-mcp-runtime-contract.md` | Adopta el contrato normativo V2; no acredita runtime implementado en Lite. |
 | Manifiesto de módulos | `docs/features/module-engine/module-manifest-v1.md` | Identidad, paquete, compatibilidad, permisos declarados y firma. |
@@ -153,8 +154,8 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 
 ### Hallazgos y resolución
 
-- **Bootstrap:** Identidad define las credenciales `OWNER_USERNAME`/`OWNER_PASSWORD`; Tenant define la organización y membership Owner; Instalación coordina la secuencia. Ningún documento debe crear por su cuenta una segunda cuenta Owner ni un segundo Tenant.
-- **Contexto de seguridad:** `tenantId` es el ámbito de aislamiento. `organizationId` identifica la organización vinculada. El contexto lo deriva el host desde la sesión y la membership; no lo elige el cliente ni el módulo.
+- **Bootstrap:** Identidad define la Global Account inicial y credenciales; Tenant define el Tenant único, organización y TenantMembership Owner; Instalación coordina la secuencia. Este bootstrap de cliente crea un Tenant real y no debe confundirse con el bootstrap de Super Admin V2, que no crea Tenant ni tenant `default`. Ningún documento debe crear por su cuenta una segunda cuenta Owner ni un segundo Tenant.
+- **Contexto de seguridad:** `tenantId` es la frontera de aislamiento. `organizationId` identifica la organización vinculada y `locationId` es un scope adicional cuando el dominio lo requiere. El contexto lo derivan Session Authority, Membership Authority y Execution Context Resolver; no lo elige el cliente ni el módulo.
 - **Módulos y trabajos:** el runtime publica `jobs.schedule.v1` para consumidores de módulos. Instalación/Operación define la ejecución durable, leases, scheduler del core y coordinación multi-instancia. Los trabajos conservan propietarios y namespaces separados; no se introduce una cola paralela.
 - **Migraciones:** las migraciones globales del core pertenecen al coordinador de instalación/actualización; las migraciones propias de módulos pertenecen al lifecycle del runtime. Un rollback de contenedor no revierte automáticamente datos.
 - **Files:** Files Service es propietario de metadatos, ACL, cuotas y ciclo de vida. El adaptador binario es un detalle interno. `files.storage.v1` es la fachada del runtime para módulos; no se exponen rutas o credenciales de almacenamiento.
@@ -208,3 +209,18 @@ El orden puede ajustarse tras la auditoría técnica y el análisis de dependenc
 No se copiará documentación de Bee Cuore automáticamente. Cada rama debe auditar la rama `agente-dos`, reutilizar los contratos comunes, documentar simplificaciones Lite y excluir solo las capacidades de plataforma que no correspondan.
 
 Toda afirmación técnica relevante debe vincularse a código, pruebas o documentación de referencia. Cuando falte evidencia, se marcará como pendiente.
+
+### Alineación adicional aplicada — identidad, instalación y motores compartidos
+
+En esta continuación se actualizaron en Lite `main`:
+
+- `docs/01-architecture/identity-and-accounts.md`: adopta Global Account y separa Bee Accounts, Bee Authentication, Bee Identity, TenantMembership y Session Authority. Distingue bootstrap Owner cliente de bootstrap Super Admin. Deja registrada la discrepancia pendiente de `OWNER_USERNAME` frente al login por email documentado en V2.
+- `docs/features/installation-operations/installation-operations-architecture.md`: establece Tenant como frontera de datos, localizaciones como scope adicional, sesiones bajo Session Authority y coordinación de bootstrap. Corrige referencias de almacenamiento y backup que utilizaban organización como si fuera frontera de aislamiento.
+- `docs/features/module-engine/module-runtime-contract.md`: establece runtime compartido y obligatoriedad de Query Runtime/Bee MCP Runtime; elimina la idea de un runtime Lite alternativo.
+- `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md`: subordina API/SDK a las authorities y runtimes comunes; prohíbe accesos alternativos a datos y MCP.
+- `docs/features/communications-realtime/communications-realtime-architecture.md`: alinea autorización, revocación, eventos y suscripciones con TenantContext y authorities V2.
+- `docs/features/template-engine/template-engine-architecture.md`: alinea el motor nuevo y aclara que localización, presentación y visibilidad nunca sustituyen autorización.
+
+**Pendiente:** ratificar en el contrato V2 de Credential Authority los login identifiers admitidos para Lite (username además de email, si se conserva la decisión `OWNER_USERNAME`). No se ha modificado Bee Cuore V2 para introducir esa extensión; queda registrada como discrepancia a resolver antes de implementar.
+
+Esta actualización es exclusivamente documental. No se ha modificado código ni se han ejecutado tests, builds, migraciones, Actions o workflows.
