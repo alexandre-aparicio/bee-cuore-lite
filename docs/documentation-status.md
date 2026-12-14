@@ -228,3 +228,12 @@ En esta continuación se actualizaron en Lite `main`:
 **Cerrado documentalmente en esta fase:** V2 ratifica `email` y `username` como login identifiers iniciales. Lite utiliza `OWNER_USERNAME` dentro del namespace local de la instalación. Siguen pendientes la definición ejecutable de schemas/índices y la implementación de Credential Authority.
 
 Esta actualización es exclusivamente documental. No se ha modificado código ni se han ejecutado tests, builds, migraciones, Actions o workflows.
+
+
+### Reconciliación adicional — bootstrap coordinado y lifecycle de identidad (14-12-2026)
+
+El último corte de Lite `main` (`0a060ee8e11a95835601a9351029c745f2ccde4a`) adopta el contrato compartido de instalación/bootstrap de Bee Cuore V2. Existe un único Bootstrap Coordinator con perfiles Lite y Bee Cuore; no se mantiene una secuencia local alternativa. Lite crea un Tenant real único y su Owner mediante Global Account + TenantMembership; Bee Cuore crea la identidad de plataforma mediante PlatformMembership, sin Tenant ficticio.
+
+Lite adopta además el lifecycle de Account Identity Link: la suspensión conserva cuenta/link/party; la retirada archiva el vínculo sin borrar la party ni su historial; la reactivación exige verificación de los owners y no usa coincidencia de email; la purga física queda sujeta a política explícita.
+
+**Estado:** ambas brechas están cerradas documentalmente. Permanecen pendientes el diseño ejecutable, schemas/índices, API, receipts/leases/outbox/compensaciones, política concreta de retención/purga y verificación de implementación. La siguiente auditoría debe recorrer los módulos que consumen o publican Query Runtime/Bee MCP Runtime y registrar evidencia por módulo. Esta actualización es documental; no se ejecutaron tests, builds, migraciones, Actions ni workflows.
