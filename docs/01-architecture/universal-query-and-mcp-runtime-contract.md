@@ -270,3 +270,21 @@ La regla de producto/arquitectura no cambia: un solo Query Runtime y un solo Bee
 La auditoría V1 también ha inspeccionado Documents, Connected Devices, Time Tracking, Marketplace, Messages y Files. Se confirman lecturas cross-owner en Documents (Access/Teams/Membership/Users), Time Tracking (Users/Membership) y Messages (Membership/Teams/Users). Marketplace mezcla catálogo/paquetes platform con subscriptions, compras, instalaciones tenant y jobs. Files usa TenantCollection solo en parte y mantiene operaciones raw de aggregate/distinct/checksum/lookup. Connected Devices mantiene ownership propio de devices/challenges, pero exige preservar índices de unicidad, TTL, replay y recovery al migrar.
 
 Estas observaciones se detallan con blob SHAs en la auditoría V2 enlazada. La arquitectura Lite no admite wrappers ni repositorios alternativos: todos estos módulos convergen en Query Runtime común, con contratos de los owners y contextos Platform/Tenant separados.
+
+
+### Quinta ampliación de evidencia V1 — handlers, servicios y procesos asíncronos
+
+La quinta pasada de la auditoría estática V1 amplía la inspección más allá de los repositories:
+
+- **Documents:** handlers consultan directamente Teams, Membership, Users y Resource Policies, además de consumir Files Storage y Resource Access. La migración debe cubrir handlers y services, no solo el repository.
+- **Connected Devices:** services y routes mantienen acceso directo a devices, pairing challenges, tenant settings y audit outbox. Hay que preservar hash-only credentials, constant-time comparison, one-time pairing, expiración, replay protection, rotación/revocación y cifrado de respuestas idempotentes. Se detecta además un helper de capability que accede a Mongo fuera del repository.
+- **Time Tracking:** handlers consultan Users directamente y dependen de Membership; el adaptador Time Tracking Connected, en cambio, consume contratos públicos de Core, Connected Devices y Time Tracking sin acceso Mongo directo en el plugin inspeccionado.
+- **Marketplace:** combina catálogo/distribución de plataforma, instalaciones tenant, subscriptions, purchases, entitlement y workers de instalación con leases, timers, audit/outbox y rollback.
+- **Bulk Operations:** mantiene staging/imports, revisiones, checkpoints, índices compuestos e idempotencia; realiza bulk writes por lotes y consulta directamente Bee Organizations y Files.
+- **Messages:** mantiene conversaciones/mensajes, pero resuelve directorio, equipos, memberships, usuarios y destinatarios consultando colecciones de otros owners; emite eventos realtime y notification.
+
+**Decisiones de destino:** un Query Runtime para todas las operaciones; un Bee MCP Runtime para todos los providers/consumers MCP; y un Durable Job Runtime común para jobs de Marketplace y Bulk Operations. Los módulos conservan payloads, estados e invariantes propios, no schedulers/queues paralelos. Audit/Event Delivery debe formalizar ownership, outbox, retry y deduplicación. Los owners de dominio mantienen autorización final.
+
+Esta evidencia procede exclusivamente de la referencia V1 y se registra como deuda/migración. No demuestra presencia ni ausencia de estas implementaciones en Lite. El árbol de bee-cuore-lite main del corte 519319e98859596d56fa318f7b4b5af66602562f contiene documentación y no aporta fuentes de runtime verificables. La paridad de implementación continúa sin acreditarse.
+
+La auditoría completa y sus blob SHAs se mantienen en [Bee Cuore V2 — Query/MCP module audit](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/query-mcp-module-audit.md).
