@@ -45,9 +45,9 @@ Son autoridades y mecanismos de la plataforma. Pueden tener APIs/capacidades, pe
 
 Un servicio puede ser utilizado por varios módulos a través de una capability versionada. Eso no convierte la capability en un módulo ni permite al consumidor acceder a la implementación interna.
 
-### 2.2 Módulos de sistema (incluidos con Lite)
+### 2.2 Módulos/superficies de administración nativos de Lite
 
-Son unidades funcionales nativas con descriptor, permisos, navegación/API y estado de disponibilidad. Se registran desde una allowlist explícita del host. No pueden ser sustituidos por un ZIP de tercero ni desinstalados por un administrador de la instalación.
+Son unidades funcionales de administración incluidas con Lite, con descriptor, permisos, navegación/API y estado de disponibilidad. Se registran desde una allowlist explícita del host. No son los módulos de negocio del Grupo C ni sustituyen su distribución. Su gobierno/lifecycle se define en el host y no pueden ser sustituidos por un ZIP de tercero ni desinstalados por un administrador de la instalación.
 
 Se propone este catálogo inicial:
 
@@ -77,6 +77,30 @@ Los IDs son propuestas de identidad lógica, no IDs ya implementados ni manifies
 | Instalador y asistente de primer arranque | Flujo del host, coordinado con Bootstrap. |
 | Template engine y renderer | Servicio del host; el módulo Appearance ofrece su configuración. |
 | Health/readiness y diagnóstico operativo | Endpoints y servicios del host; las vistas de diagnóstico pueden vivir en Settings/Activity. |
+
+### 2.4 Clasificación de producto según Bee Cuore V2
+
+Este catálogo debe leerse conforme a la clasificación de cinco grupos definida en `docs/01-architecture/v2-architecture-alignment.md` de la rama `feat/v2-architecture-alignment`:
+
+- **Grupo A — Core obligatorio compartido:** servicios internos del host descritos en 2.1. Son autoridades comunes, no módulos desinstalables.
+- **Grupo B — Motores compartidos:** Module Runtime, Bee MCP Runtime, AI Providers Runtime, Template Runtime nuevo, repositorios, APIs y SDK. No se crean motores alternativos para Lite.
+- **Grupo C — Módulos compartidos con distribución diferente:** Bee Documents, Bee Contacts, Bee Devices, Bee MCP, Bee AI Providers y otros módulos definidos por V2. Implementación y contratos comunes; distribución, perfil de capacidades, entitlement, activación y administración pueden variar por edición.
+- **Grupo D — Capacidades exclusivas de Bee Cuore:** Control Plane, administración global de empresas/Tenants, Super Organization y Super Admin. No se incluyen en el catálogo Lite.
+- **Grupo E — Restricciones propias de Lite:** un Tenant por instalación, sin alta de Tenants adicionales y administración local por Owner/Admin de los módulos/capacidades disponibles o contratados.
+
+La pertenencia al Grupo C no implica inclusión gratuita ni instalación por defecto. La política de disponibilidad debe respetar la dirección V2 y las decisiones comerciales explícitas:
+
+| Módulo | Tratamiento en Lite |
+|---|---|
+| Bee Documents | Perfil de capacidades Lite reducido sobre implementación y contratos comunes; entitlement/distribución según decisión comercial. |
+| Bee Contacts | Perfil de capacidades Lite reducido sobre implementación y contratos comunes; entitlement/distribución según decisión comercial. |
+| Bee Devices | Disponibilidad de Devices Lite sujeta a licencia/entitlement específico. |
+| Bee MCP | Instalación/uso sujeto a licencia/entitlement específico. |
+| Bee AI Providers | Capacidad Premium; no queda habilitada por una licencia MCP o Devices. Cualquier modalidad Lite requiere decisión y entitlement propios. |
+
+Las ediciones/perfiles Lite no deben convertirse en módulos con lógica de dominio duplicada. El manifiesto y el resolver de capacidades/entitlements deben expresar qué distribución y perfil están autorizados en cada edición.
+
+Este documento define las superficies nativas de administración de Lite; no vuelve a especificar ni sustituye los módulos de negocio del Grupo C. Que un módulo no aparezca en la instalación limpia no significa que el runtime no pueda soportarlo como paquete opcional.
 
 ## 3. Auditoría de Bee Cuore `agente-dos`
 
