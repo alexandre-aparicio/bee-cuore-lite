@@ -2,9 +2,10 @@
 
 ## Estado y alcance
 
-- **Rama:** `feat/api-and-sdk-contracts`.
-- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
-- **Estado:** especificación documental cerrada como arquitectura y baseline de diseño. Las decisiones enumeradas como pendientes siguen siendo propuestas sujetas a ratificación antes de implementar. No implementado ni verificado en Lite.
+- **Rama:** `main` (especificación consolidada).
+- **Referencia histórica auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos` (V1, solo lectura).
+- **Autoridad compartida:** contratos de `alexandre-aparicio/bee-cuore:v2`.
+- **Estado:** especificación documental; las decisiones pendientes siguen sujetas a ratificación. No implementado ni verificado en Lite.
 - **Objetivo:** definir un contrato HTTP coherente para el núcleo y una fachada estable para que los módulos consuman servicios del host sin acoplarse a internals, secretos o tecnología de almacenamiento.
 
 Esta feature no vuelve a especificar:
@@ -18,7 +19,7 @@ Esos documentos son autoridades de sus respectivos dominios. API/SDK los consume
 ## 1. Objetivos del contrato
 
 1. Que las rutas del core y de los módulos sigan convenciones coherentes y documentadas.
-2. Que la autorización se ejecute en backend con contexto derivado de sesión y Tenant; nunca confiar en IDs, roles o permisos enviados por el cliente.
+2. Que la autorización se ejecute en backend con ExecutionContext tipado derivado de Session Authority y TenantMembership; nunca confiar en IDs, roles o permisos enviados por el cliente.
 3. Que las entradas se validen con schemas explícitos y límites antes de ejecutar lógica de dominio.
 4. Que respuestas, errores, paginación y compatibilidad tengan semántica predecible.
 5. Que el SDK de módulos exponga capacidades versionadas del host, no objetos internos, secretos ni acceso arbitrario a la base de datos.
@@ -56,7 +57,7 @@ Evidencia:
 ### 3.2 Autenticación y autorización
 
 - `requireAuth` verifica JWT y vuelve a resolver el contexto persistido de usuario, sesión, Tenant y membership.
-- El contexto autenticado se adjunta a la request; los guards de rol y permisos evalúan ese contexto, no solo los claims del token.
+- El contexto autenticado se adjunta a la request; los guards y authorities evalúan TenantUserContext o el contexto tipado correspondiente, no solo claims del token.
 - Las rutas de módulos combinan autenticación, disponibilidad del módulo y permisos efectivos.
 - Algunas rutas de integración/dispositivo usan credenciales separadas y capacidades propias.
 
@@ -136,7 +137,7 @@ El status HTTP seguirá expresando la clase general del resultado. No devolver s
 
 Se recomienda paginación por cursor para colecciones que puedan crecer o cambiar durante el recorrido. Offset/page puede reservarse a catálogos pequeños y estables cuando sea suficiente.
 
-Toda lista define límite por defecto, máximo, orden estable, campos filtrables y campos ordenables. El servidor aplica el tenant y los permisos antes de paginar; el cursor no puede ampliar el ámbito de autorización. No se aceptan filtros o nombres de campos arbitrarios que se traduzcan directamente a consultas de base de datos.
+Toda lista define límite por defecto, máximo, orden estable, campos filtrables y campos ordenables. El servidor aplica el Tenant scope derivado de contexto y los permisos antes de paginar; location scope se valida dentro del Tenant cuando aplique. El cursor no puede ampliar el ámbito de autorización. No se aceptan filtros o nombres de campos arbitrarios que se traduzcan directamente a consultas de base de datos.
 
 ### 4.5 Idempotencia y concurrencia
 
@@ -147,7 +148,7 @@ Las actualizaciones concurrentes que puedan pisarse deben utilizar versión/revi
 ### 4.6 Seguridad y límites
 
 - Autorización en servidor en cada operación; no confiar en el frontend ni en roles enviados por el cliente.
-- Contexto Tenant derivado de la sesión autenticada; IDs enviados por el cliente son selectores de recurso, nunca prueba de pertenencia.
+- TenantUserContext derivado por Session Authority y Membership Authority; los IDs enviados por el cliente son selectores de recurso, nunca prueba de pertenencia. locationId es un scope adicional validado dentro del Tenant.
 - Validación de entrada, límites de body, arrays, strings, uploads y filtros.
 - Rate limits por identidad, tenant, IP y operación según riesgo.
 - CORS explícito, protección CSRF donde aplique cookie auth, política de origen y cabeceras seguras.
@@ -163,7 +164,7 @@ Los límites numéricos y mecanismos se fijarán con el perfil operativo y prueb
 
 El SDK es una fachada tipada sobre capacidades del host. No es un wrapper que entregue `BeeContext`, Fastify, MongoDB, filesystem, variables de entorno ni tokens globales.
 
-El contrato de capacidades y sus permisos sigue en `module-runtime-contract.md`. Este documento define las reglas de diseño y consumo del SDK, no vuelve a enumerar ni reemplazar el catálogo de capacidades.
+El contrato de capacidades y sus permisos sigue en `module-runtime-contract.md`. Query Runtime y Bee MCP Runtime se rigen además por el contrato universal adoptado en `../../01-architecture/universal-query-and-mcp-runtime-contract.md` y por su autoridad normativa V2. Este documento define API/SDK, no crea mecanismos alternativos.
 
 ### 5.2 Separación backend/frontend
 
@@ -274,7 +275,7 @@ Evidencia:
 
 ### 3.8 Servicios host y límites del SDK
 
-El contrato del runtime Lite ya declara capacidades versionadas y permisos. La auditoría de Bee Cuore muestra servicios host tipados pero también una superficie heredada de configuración requerida/opcional. El SDK de Lite debe resolver capacidades desde el runtime y entregar interfaces acotadas; no debe exponer `BeeContext`, `FastifyInstance`, MongoDB, `process.env`, claves de firma o credenciales de proveedores.
+El contrato del runtime Lite ya declara capacidades versionadas y permisos. La auditoría de Bee Cuore muestra servicios host tipados pero también una superficie heredada de configuración requerida/opcional. El SDK de Lite debe resolver capacidades desde el runtime compartido y entregar interfaces acotadas; no debe exponer `BeeContext`, `FastifyInstance`, MongoDB, `process.env`, claves de firma o credenciales de proveedores. Los accesos a datos usan Query Runtime y las tools MCP usan Bee MCP Runtime.
 
 La API frontend y backend son dos clientes distintos:
 - el backend recibe adaptadores de capacidades en contexto del módulo y un actor/tenant autorizado por el host;
@@ -355,3 +356,25 @@ Antes de implementar será necesario:
 - convertir las decisiones ratificadas en schemas/fixtures y criterios verificables.
 
 La fase de implementación y verificación requiere autorización expresa. Hasta entonces, el estado es **especificación documental cerrada; implementación pendiente**.
+
+## Alineación normativa V2 y perfil Lite
+
+Esta especificación define la fachada HTTP y el SDK; no redefine las autoridades de identidad, contexto, autorización, consultas o MCP.
+
+- [Identidad y cuentas Lite](../../01-architecture/identity-and-accounts.md): Global Account, Bee Authentication, Session Authority y TenantMembership.
+- [Contrato universal Query + MCP Lite](../../01-architecture/universal-query-and-mcp-runtime-contract.md).
+- [V2 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md).
+- [V2 — contrato universal Query + MCP](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md).
+- [V2 — Bee Authentication & Session Authority](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-authentication-session-authority-acceptance.md).
+
+Reglas obligatorias:
+1. Una instalación Lite opera un Tenant; admite varias localizaciones bajo ese Tenant.
+2. El backend resuelve el contexto; no se acepta un tenantId como autoridad del cliente.
+3. Los módulos consumen capacidades versionadas del host y no reciben acceso raw a persistencia, credenciales o contexto interno.
+4. CRUD, listados, filtros, agregaciones, exports y jobs usan Query Runtime.
+5. Publicación/consumo MCP pasa por Bee MCP Runtime.
+6. La sesión se administra por Session Authority; el frontend SDK no recibe refresh credentials.
+7. Los endpoints de plataforma/control plane no forman parte del perfil Lite.
+8. La instalación, activación, entitlement y autorización se verifican por separado.
+
+**Estado:** adopción documental de los contratos compartidos; no acredita implementación ni validación en Lite.
