@@ -145,6 +145,7 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 | Identidad y cuentas | `docs/01-architecture/identity-and-accounts.md` | Adopta Global Account, Bee Authentication, Session Authority, MFA, federación, TenantMembership y revocación V2; documenta el perfil de bootstrap Lite. |
 | Ecosistema de módulos | `docs/01-architecture/module-ecosystem.md` | Autoridad transversal; remite a contratos especializados de manifiesto/runtime. |
 | Consultas y MCP | `docs/01-architecture/universal-query-and-mcp-runtime-contract.md` | Adopta el contrato normativo V2; no acredita runtime implementado en Lite. |
+| Referencias opacas | OpaqueReferenceCodec compartido V2 | Tipadas por recurso/propósito; resolver nunca concede autorización; conformidad por módulo pendiente. |
 | Manifiesto de módulos | `docs/features/module-engine/module-manifest-v1.md` | Identidad, paquete, compatibilidad, permisos declarados y firma. |
 | Runtime de módulos | `docs/features/module-engine/module-runtime-contract.md` | Registro, capacidades, permisos, carga y jobs consumidos por módulos. |
 | Templates | `docs/features/template-engine/template-engine-architecture.md` | Motor nuevo de Bee Cuore; no redefine permisos ni runtime de módulos. |
