@@ -37,12 +37,13 @@ Cada funcionalidad se trabaja en su propia rama `feat/*`. La rama contiene la es
 
 Las ramas de funcionalidad se integran en `main` mediante revisión cuando están terminadas. No se considera implementada una funcionalidad solo porque exista su especificación.
 
-### Funcionalidades en curso
+### Documentación base consolidada
 - [Modelo de Tenant y organización](docs/01-architecture/tenant-model.md)
+- [Alineación arquitectónica V2](docs/01-architecture/v2-architecture-alignment.md)
 
 ## Repositorios de referencia
 
 - [Bee Cuore Lite](https://github.com/alexandre-aparicio/bee-cuore-lite)
 - [Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore)
 
-La rama de referencia técnica para esta etapa de auditoría de Bee Cuore es `agente-dos`. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
+La rama `v2` de Bee Cuore es la autoridad arquitectónica para los contratos compartidos. `agente-dos` se conserva únicamente como referencia histórica de auditorías de implementación V1. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
