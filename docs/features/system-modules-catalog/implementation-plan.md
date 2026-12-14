@@ -1,6 +1,6 @@
 # Plan de trabajo — catálogo de módulos de sistema
 
-Documento de planificación para `feat/system-modules-catalog`.
+Documento de planificación consolidado en `main` para el catálogo de módulos de sistema Lite.
 
 La especificación funcional y la auditoría están en [system-modules-catalog.md](./system-modules-catalog.md). Este plan no vuelve a describir módulos ni contratos: controla el cierre de decisiones y prepara su futura implementación.
 
@@ -12,13 +12,13 @@ La especificación funcional y la auditoría están en [system-modules-catalog.m
 - [x] Auditar la navegación y las secciones de configuración del frontend de referencia.
 - [x] Clasificar servicios internos, módulos de sistema, superficies del host y módulos funcionales opcionales.
 - [x] Proponer el catálogo inicial de Lite y sus dependencias conceptuales.
-- [ ] Ratificar el catálogo v1 con el propietario del producto.
+- [ ] Ratificar el catálogo v1 con el propietario del producto, incluyendo la distinción entre superficies nativas Lite y los cinco módulos oficiales opcionales del Grupo C.
 - [ ] Ratificar el alcance de Activity, Notifications, Profile, Localization y Appearance.
 - [ ] Fijar IDs definitivos y política de criticidad/activación.
 - [ ] Contrastar los IDs propuestos con el manifiesto y los IDs reservados del motor Lite.
 - [ ] Completar el inventario de pantallas y flujos que entran en la primera instalación.
-- [ ] Actualizar la matriz de permisos para cada superficie del catálogo.
-- [ ] Cerrar el grafo de dependencias de bootstrap con Identity, Tenant y Installation/Operations.
+- [ ] Cerrar la matriz de grants Lite sobre Bee Access/Tenant Authorization y Resource Authorization V2.
+- [x] Alinear documentalmente el grafo de bootstrap con Global Account, Bee Authentication, Tenant Lifecycle, Membership Authority e Installation/Operations; falta contrato ejecutable.
 - [ ] Definir la lista explícita de bootstrap de módulos nativos y sus versiones.
 - [ ] Añadir criterios de aceptación a las suites de implementación de Lite.
 - [ ] Implementar únicamente cuando los contratos transversales estén ratificados y exista autorización expresa.
@@ -48,7 +48,7 @@ Ratificar:
 - Definir si cada módulo tiene frontend, backend o ambos.
 - Establecer qué módulos no pueden desactivarse.
 
-Los contratos genéricos de manifiesto, runtime, Tenant, identidad, Files, comunicaciones y templates permanecen en sus documentos canónicos.
+Los contratos genéricos de manifiesto, runtime, Tenant, identidad, Files, comunicaciones, templates, Query y MCP permanecen en sus documentos canónicos y siguen la autoridad normativa de Bee Cuore V2.
 
 ### Fase 3 — Instalación limpia
 
