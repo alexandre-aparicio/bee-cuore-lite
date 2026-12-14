@@ -2,10 +2,10 @@
 
 ## 1. Estado y alcance
 
-- **Rama:** `feat/identity-and-accounts`
-- **Base:** `main`
-- **Estado:** especificación inicial y auditoría de referencia; no implementado en Lite.
-- **Referencia técnica:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Rama:** `main` (especificación consolidada).
+- **Estado:** contrato documental Lite pendiente de reconciliación final con Global Account V2; no implementado en Lite.
+- **Autoridad arquitectónica compartida:** `alexandre-aparicio/bee-cuore`, rama `v2`.
+- **Referencia de implementación histórica:** `agente-dos` (V1, solo lectura).
 - **Dependencias:** bootstrap de instalación, Tenant/organización, memberships, roles y autorización.
 
 Esta funcionalidad define cómo una persona obtiene una cuenta, demuestra su identidad ante una instalación Lite, mantiene una sesión y recupera el acceso. No define la administración de la organización ni sustituye el modelo de memberships.
