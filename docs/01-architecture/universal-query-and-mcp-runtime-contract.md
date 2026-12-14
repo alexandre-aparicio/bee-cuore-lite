@@ -234,3 +234,23 @@ Si este documento y el contrato V2 discrepan, prevalece el contrato V2; la adapt
 **Estado documental:** contrato V2 adoptado para Lite y adaptación de edición documentada.
 
 **Estado de implementación:** no acreditado. La presencia de este documento no demuestra que exista un Query Runtime, Bee MCP Runtime, Tool Provider, Bee MCP Client o AI Providers funcional en Lite. Antes de declarar conformidad se necesita inventario de código, revisión estática por módulo y pruebas de contrato/aislamiento en ambas ediciones.
+
+
+## Auditoría documental cruzada — corte 14-12-2026
+
+Bee Cuore Lite `main` (`ac67029c9f9c85ef7cd4f24322888a98d9072338`) adopta el contrato Query/MCP compartido cuya autoridad normativa reside en Bee Cuore V2. La inspección recursiva del árbol de este repositorio devuelve 39 entradas documentales y no identifica fuentes de runtime. Por tanto:
+
+- **Adopción del contrato:** verificada documentalmente.
+- **Implementación Lite de Query Runtime/Bee MCP Runtime:** no acreditada en este repositorio/corte.
+- **Ausencia definitiva de implementación:** no afirmada; debe localizarse e inspeccionarse el repositorio de software correspondiente.
+- **Paridad de implementación con Bee Cuore:** no demostrada.
+
+La auditoría V2 clasifica como superficies legacy V1 el MCP Core central (registry/orchestrator y adapters IA acoplados), el proveedor de tool Google Maps y los accesos Mongo directos detectados en módulos. La migración debe converger en un solo Query Runtime y un solo Bee MCP Runtime para ambas ediciones. Lite no puede introducir clientes, registries, query builders, repositorios ni políticas paralelas.
+
+La matriz V1 inicial identifica como prioridades P0 las authorities/ownership base (Auth, Accounts, Identity, Access, Organizations/Membership), los repositorios transversales (Teams, Documents, Files, Messages, Notifications) y la resolución de duplicidad entre Organizations legacy y Bee Organizations. Las oleadas P1 cubren integraciones/credenciales, procesos bulk y módulos conectados. La clasificación detallada y sus criterios de aceptación están en [la auditoría de paridad de Bee Cuore V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/query-mcp-module-audit.md).
+
+### Regla de aceptación común
+
+Un módulo Lite o Cuore solo cumple cuando declara ownership único, utiliza Query Specifications + Repository Contract, deriva scope del Execution Context, preserva índices/TTL/transacciones/idempotencia/outbox, aplica policy enforcement central, utiliza OpaqueReferenceCodec y consume/publica MCP exclusivamente mediante Bee MCP Client / Tool Provider Contract. El owner del dominio mantiene la autorización final. AI Providers conserva adapters, conexiones y secretos; Bee MCP no accede directamente a credenciales.
+
+Este apartado registra una auditoría documental, no una certificación runtime. No se modificó código ni se ejecutaron tests, builds, migraciones, GitHub Actions o workflows.
