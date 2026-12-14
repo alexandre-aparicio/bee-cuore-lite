@@ -357,6 +357,17 @@ Antes de implementar será necesario:
 
 La fase de implementación y verificación requiere autorización expresa. Hasta entonces, el estado es **especificación documental cerrada; implementación pendiente**.
 
+## Referencias opacas e identificadores públicos
+
+Las APIs y SDK de Lite deben consumir el OpaqueReferenceCodec compartido. Los IDs internos de persistencia no se publican directamente cuando el contrato del recurso exige una referencia opaca.
+
+- Las referencias están tipadas por recurso y purpose/audience; su integridad, versión y expiración las valida el codec común.
+- La referencia puede estar ligada a sesión y contexto Tenant según la política del recurso.
+- Resolver/desenmascarar una referencia no autoriza la operación.
+- El servicio owner vuelve a comprobar TenantMembership, permisos, ACL, estado y entitlement.
+- Los módulos no implementan codificadores propios ni aceptan tenantId/locationId como prueba de pertenencia.
+- Los DTOs, errores, eventos y resultados MCP deben respetar la misma política de exposición.
+
 ## Alineación normativa V2 y perfil Lite
 
 Esta especificación define la fachada HTTP y el SDK; no redefine las autoridades de identidad, contexto, autorización, consultas o MCP.
