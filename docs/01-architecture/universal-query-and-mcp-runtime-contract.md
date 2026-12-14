@@ -96,6 +96,18 @@ En código ordinario de módulos queda prohibido:
 
 Las operaciones de infraestructura —bootstrap, migraciones, backup/restore y reparación— usan interfaces técnicas limitadas, auditadas y no disponibles a módulos ordinarios.
 
+## 3.6 Referencias opacas e IDs internos
+
+Lite utiliza el mismo OpaqueReferenceCodec del core compartido V2. No se crea un codec local ni cada módulo implementa su propio enmascarado.
+
+- Los IDs internos de MongoDB y las claves primarias de dominio no se exponen directamente en DTOs públicos, APIs, eventos externos o resultados MCP cuando el contrato requiere una referencia opaca.
+- La referencia declara/bindea el tipo de recurso y el propósito/audience permitido; el codec valida integridad, versión y expiración.
+- Cuando la política lo requiera, la referencia se liga a sesión y/o contexto de Tenant. Las referencias de plataforma y Tenant son tipos distintos.
+- Desenmascarar o resolver una referencia solo recupera el identificador interno; nunca concede autorización.
+- El owner del dominio vuelve a comprobar TenantMembership, permisos, ACL, estado, entitlement y demás reglas antes de leer o modificar el recurso.
+- No se aceptan IDs internos, tenantId ni locationId enviados por el cliente como prueba de pertenencia.
+- La rotación de claves, versionado, expiración y compatibilidad de referencias pertenecen al codec/Secret Manager común, no al módulo.
+
 ## 4. Bee MCP Runtime universal
 
 ### 4.1 Un único runtime
@@ -176,7 +188,8 @@ Un módulo Lite no es conforme si:
 - accede directamente a servidores MCP, proveedores o secretos;
 - omite tenant/location scope, ACL, permisos o reautorización al ejecutar;
 - implementa rate limits, approvals, idempotencia o auditoría MCP paralelos;
-- expone IDs internos o datos raw donde corresponde una referencia/DTO opaco.
+- expone IDs internos o datos raw donde corresponde una referencia/DTO opaco;
+- implementa un codec de referencias propio o interpreta el desenmascarado como autorización.
 
 Estos criterios se aplican por igual a módulos de sistema, instalables y extensiones.
 
