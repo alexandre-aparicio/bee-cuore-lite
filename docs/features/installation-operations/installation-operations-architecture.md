@@ -1332,3 +1332,16 @@ Esta especificación es la autoridad Lite para el perfil de instalación y opera
 8. La instalación no ejecuta GitHub Actions ni workflows de desarrollo como parte del runtime del producto.
 
 **Estado:** alineación documental de instalación/operación aplicada. La arquitectura descrita sigue sin acreditar implementación ni pruebas de recuperación, despliegue o escalado en Lite.
+
+
+## 15. Contrato único de bootstrap y readiness
+
+La instalación Lite adopta el contrato compartido V2 de [Instalación y bootstrap](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/shared-installation-and-bootstrap-contract.md). El instalador valida el perfil, configuración y dependencias; no crea cuentas, memberships ni entidades de dominio por acceso directo al almacenamiento.
+
+El Bootstrap Coordinator ejecuta/reconcilia los pasos mediante sus owners, mantiene estado durable, exclusión mutua, idempotency keys, receipts/checkpoints y estado de recuperación. Si no existe transacción común entre owners, se utiliza una saga durable. Un timeout exige consultar el receipt antes de repetir una escritura. No se borran entidades a ciegas como compensación.
+
+La instalación no se declara lista hasta que el Tenant único, organización, Global Account Owner, credenciales, TenantMembership Owner, contexto de ejecución y dependencias esenciales satisfagan sus invariantes. Un estado recovery_required bloquea readiness de escritura. Cambiar variables de entorno después del bootstrap no reinicia ni reemplaza credenciales.
+
+El bootstrap de Lite nunca crea Super Organization, PlatformMembership, PlatformUserContext ni tenant técnico default. El bootstrap de plataforma Bee Cuore es un perfil distinto del mismo contrato, sin Tenant cliente artificial. El alta posterior de empresas/tenants clientes es lifecycle de Control Plane, no bootstrap inicial de proveedor.
+
+**Estado:** adopción documental realizada; diseño ejecutable, implementación y validación runtime pendientes.
