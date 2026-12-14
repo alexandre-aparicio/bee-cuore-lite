@@ -39,7 +39,7 @@ Configuración propuesta:
 - `OWNER_PASSWORD`: contraseña inicial.
 - El nombre visible del Owner será un dato de perfil separado y no debe confundirse con el identificador de autenticación. El correo, si se solicita, será un dato de contacto y no sustituirá al username como identificador de acceso.
 
-El contrato V2 inspeccionado describe login normalizado por email y Account Authority admite login identifiers. Lite conserva la decisión de producto de `OWNER_USERNAME` como identificador inicial, pero esto requiere que el contrato compartido de Credential Authority admita explícitamente username como login identifier, con normalización, unicidad y protección anti-enumeración comunes. No se implementará un verificador de credenciales distinto para Lite. Hasta ratificar esa extensión del contrato V2, username es una decisión documental Lite pendiente de compatibilidad normativa; el email sigue siendo un atributo de contacto y no se debe asumir que es intercambiable.
+El contrato V2 admite `email` y `username` como login identifiers iniciales bajo Credential Authority. Lite utiliza `OWNER_USERNAME` como identificador inicial de tipo `username`, normalizado y único dentro del namespace de Account Authority de esa instalación. La unicidad no se define por Tenant y no permite compartir cuentas entre instalaciones. Bee Authentication aplica el mismo verificador, anti-enumeración, recuperación y auditoría que Bee Cuore.
 
 La cuenta inicial se crea mediante el contrato común de Global Account + Credential Authority y recibe una TenantMembership activa con rol `owner` en el Tenant real de la instalación. Este Owner de cliente no es Super Admin. Lite no crea PlatformMembership, Super Organization ni un tenant técnico `default` para alojar al Owner.
 
@@ -312,7 +312,7 @@ La autoridad normativa de esta especificación es la rama `v2` de Bee Cuore:
 | Super Admin / PlatformMembership | Platform Identity | No disponible en Lite |
 | Super Organization / Control Plane | Platform Identity | No existe en Lite |
 
-**Decisión pendiente de ratificación transversal:** V2 Auth describe actualmente login normalizado por email, mientras el bootstrap Lite conserva `OWNER_USERNAME`. La compatibilidad exige ampliar/ratificar el contrato común de Credential Authority para declarar identificadores de login permitidos (email y username), sus reglas de normalización, unicidad, recuperación y anti-enumeración. Hasta que V2 lo ratifique, Lite no debe implementar un autenticador separado ni asumir que username ya forma parte del contrato compartido.
+**Decisión ratificada en V2:** Credential Authority admite `email` y `username` como login identifiers iniciales. Bee Accounts define el namespace de unicidad (directorio global en Bee Cuore; instalación en Lite), mientras Bee Authentication verifica las credenciales. Lite conserva `OWNER_USERNAME` sin crear un autenticador alternativo.
 
 **Bootstrap:** Lite crea exactamente un Tenant cliente real, la organización vinculada, la Global Account inicial, la TenantMembership Owner y el estado durable de instalación. El bootstrap de Super Admin de Bee Cuore crea Platform Identity y no crea Tenant. Son dos casos de uso distintos que comparten infraestructura de bootstrap segura, idempotente y auditable; no deben mezclarse.
 
