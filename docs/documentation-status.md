@@ -222,6 +222,8 @@ En esta continuación se actualizaron en Lite `main`:
 - `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md`: subordina API/SDK a las authorities y runtimes comunes; prohíbe accesos alternativos a datos y MCP.
 - `docs/features/communications-realtime/communications-realtime-architecture.md`: alinea autorización, revocación, eventos y suscripciones con TenantContext y authorities V2.
 - `docs/features/template-engine/template-engine-architecture.md`: alinea el motor nuevo y aclara que localización, presentación y visibilidad nunca sustituyen autorización.
+- `docs/01-architecture/users-roles-and-permissions.md`: adopta Bee Access, Membership Authority, Tenant Authorization y Resource Authorization; mantiene el perfil Lite de cuatro roles sin duplicar el motor.
+- `docs/01-architecture/universal-query-and-mcp-runtime-contract.md` y API/SDK: incorporan OpaqueReferenceCodec común; resolver una referencia no autoriza.
 
 **Cerrado documentalmente en esta fase:** V2 ratifica `email` y `username` como login identifiers iniciales. Lite utiliza `OWNER_USERNAME` dentro del namespace local de la instalación. Siguen pendientes la definición ejecutable de schemas/índices y la implementación de Credential Authority.
 
