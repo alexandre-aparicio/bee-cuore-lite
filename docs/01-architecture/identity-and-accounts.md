@@ -334,3 +334,10 @@ Perfil Lite obligatorio:
 La coordinación cross-owner es una saga durable cuando no exista una transacción común demostrable. Cada paso debe tener idempotency key, receipt/checkpoint, reconciliación tras timeout y política explícita de recuperación. La instalación no alcanza readiness hasta verificar los invariantes y el contexto Tenant del Owner.
 
 La antigua decisión pendiente de cómo coordinar transaccionalmente Tenant, organización, User, membership y estado de bootstrap queda resuelta a nivel de contrato arquitectónico por el documento compartido. Permanecen pendientes el diseño físico/API, schemas, índices, receipts, leases, compensaciones y evidencia de implementación/aceptación.
+
+
+## 14. Lifecycle del vínculo Account-to-Tenant-Person
+
+Lite adopta la regla común de Bee Accounts V2: suspender una TenantMembership bloquea el acceso, pero no elimina Global Account, Account Identity Link ni party. Al retirar definitivamente la membership, el link de ese Tenant se desactiva/archiva y conserva trazabilidad; la party y su historial no se borran automáticamente.
+
+Una reactivación solo puede reutilizar el vínculo después de que Bee Accounts, Membership Authority y Bee Identity verifiquen la misma relación y descarten conflictos. No se enlazan cuentas y parties por coincidencia de email. La purga física requiere política explícita de retención, revisión de obligaciones legales y referencias, y autorización del owner. Esta regla es idéntica en Lite y Bee Cuore; solo cambia el namespace y el número de Tenants.
