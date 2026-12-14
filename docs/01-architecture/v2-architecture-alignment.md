@@ -200,15 +200,15 @@ La documentación de las ramas anteriores se conserva como evidencia y trabajo e
 
 | Área Lite | Tratamiento de alineación |
 |---|---|
-| `feat/module-engine` | Mantener como detalle local solo lo que complemente V2. Comparar manifiesto/runtime campo por campo y retirar duplicaciones o divergencias. |
-| `feat/template-engine` | Mantener como adaptación del motor nuevo. Sustituir referencias de autoridad V1 por V2 y no crear un motor alternativo. |
-| `feat/identity-and-accounts` | Revisar el supuesto de cuentas exclusivamente locales frente al modelo de cuentas globales V2. Conservar el bootstrap `OWNER_USERNAME` / `OWNER_PASSWORD` como requisito de instalación Lite, definiendo cómo se materializa en el modelo compartido. |
-| `feat/tenant-organization-model` | Conservar Tenant único en Lite; reconciliar organización, company y location con el modelo V2 sin introducir control plane. |
-| `feat/system-modules-catalog` | Reorganizar según los Grupos A–E: servicios internos del core, motores, módulos compartidos con distribución diferenciada, capacidades exclusivas de Cuore y restricciones Lite. |
-| `feat/api-and-sdk-contracts` | Reutilizar contratos comunes V2; conservar únicamente decisiones específicas no cubiertas y todavía válidas. |
-| `feat/communications-realtime` | Reutilizar los contratos comunes V2; mantener decisiones de transporte Lite solo si no contradicen el runtime compartido. |
-| `feat/installation-operations` | Conservar requisitos operativos propios de Lite (instalación autogestionada, backup/restore, despliegue y configuración); sustituir contratos de core duplicados por los comunes V2. |
-| `feat/implementation-roadmap` | Reordenar después de cerrar la matriz de contratos compartidos y las discrepancias de producto. |
+| `module-engine` | Alineado en Lite `main`: runtime compartido, Query Runtime y Bee MCP Runtime obligatorios. Pendiente conformidad de implementación. |
+| `template-engine` | Alineado en Lite `main` con el motor nuevo V2; pendiente inventario completo de superficies y conformidad. |
+| `identity-and-accounts` | Alineado en Lite `main` con Global Account, Credential Authority email/username, Session Authority, TenantMembership y bootstrap Owner cliente. |
+| `tenant-organization-model` | Alineado en Lite `main`: Tenant único, organización vinculada y varias localizaciones; bootstrap idempotente pendiente de implementación. |
+| `system-modules-catalog` | Consolidado según Grupos A–E; ratificación del catálogo, IDs, permisos y criticidad pendiente. |
+| `api-and-sdk-contracts` | Alineado en Lite `main` con authorities, Query Runtime, Bee MCP Runtime y OpaqueReferenceCodec; inventario exhaustivo pendiente. |
+| `communications-realtime` | Alineado en Lite `main` con TenantContext, Session Authority, Revocation Coordinator y eventos del runtime compartido. |
+| `installation-operations` | Alineado en Lite `main` con tenancy, localizaciones, authorities compartidas y operación autogestionada. |
+| `implementation-roadmap` | Debe actualizar su orden y dependencias con la matriz de paridad actualizada antes de implementar. |
 
 ## 7. Lectura coordinada de V2-ADR-001, V2-ADR-002 y V2-ADR-003
 
@@ -286,7 +286,7 @@ Ambos flujos comparten infraestructura segura, idempotente y auditable, pero no 
 
 ### Discrepancia pendiente de resolver en V2
 
-El contrato V2 de autenticación inspeccionado describe login normalizado por email. Lite conserva `OWNER_USERNAME` como identificador de bootstrap. No se permitirá resolverlo mediante un autenticador paralelo: V2 debe ratificar el catálogo de login identifiers aceptados por Credential Authority (email, username u otros), con normalización, unicidad, recuperación, anti-enumeración y federación coherentes. Hasta esa decisión, la compatibilidad de `OWNER_USERNAME` está pendiente.
+V2 ha ratificado `email` y `username` como login identifiers iniciales bajo Credential Authority. Lite utiliza `OWNER_USERNAME` dentro del namespace de Account Authority de la instalación; Bee Cuore utiliza el directorio global. Ambos perfiles comparten normalización por tipo, unicidad, recuperación y controles anti-enumeración. La definición concreta de caracteres y normalización de username sigue pendiente en Lite.
 
 ### Estado
 
