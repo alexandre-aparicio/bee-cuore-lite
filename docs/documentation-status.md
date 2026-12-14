@@ -51,7 +51,7 @@ No se utilizará «implementado» basándose únicamente en una hoja de ruta, un
 - Repositorio comercial: https://github.com/alexandre-aparicio/bee-cuore
 - Rama de referencia auditada de Bee Cuore: `agente-dos`.
 
-La auditoría inicial de esa rama se realizó sobre el árbol con SHA `e98125e70de639fab2b447b01b28d4eabe0f1921`. Los archivos principales revisados para el modelo de organización fueron:
+La auditoría inicial de la rama `agente-dos` se realizó sobre el árbol con SHA `e98125e70de639fab2b447b01b28d4eabe0f1921`. Para la arquitectura unificada y los contratos compartidos, la referencia posterior es la rama `v2` de Bee Cuore. Los archivos principales revisados para el modelo de organización fueron:
 - `src/core/tenant-context.ts`
 - `src/core/role-policy.ts`
 - `src/core/permission-catalog.ts`
@@ -60,7 +60,7 @@ La auditoría inicial de esa rama se realizó sobre el árbol con SHA `e98125e70
 - `docs/platform-superadmin.md`
 - `docs/plugin-marketplace.md`
 
-La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones de esta etapa salvo indicación expresa.
+La rama `v2` de Bee Cuore es la referencia arquitectónica para la alineación Lite actual. La rama `agente-dos` permanece como referencia de auditorías históricas de código V1. La rama `main` de Bee Cuore no se utilizará como autoridad para estas decisiones salvo indicación expresa.
 
 ## Estándar tecnológico global
 
@@ -69,6 +69,27 @@ La rama `main` de Bee Cuore no se utilizará como referencia para las decisiones
 ## Arquitectura transversal de módulos
 
 - `docs/01-architecture/module-ecosystem.md`: **documento canónico del sistema universal de módulos**. Consolida la auditoría de las ramas recientes de Bee Cuore, separa diseño/código/pruebas/aceptación, unifica conceptualmente módulos nativos y paquetes, define manifiesto, capacidades, dependencias, extensiones, confianza/firma/certificación, entitlements, frontend/backend, ciclo de vida durable, migraciones, recuperación, seguridad y criterios de aceptación. Incluye hashes de los archivos de código contrastados. **Estado:** especificación consolidada para Lite; decisiones de v1 e implementación pendientes. No implica que el motor esté implementado ni que las pruebas de Bee Cuore se hayan ejecutado en esta revisión.
+
+## Alineación de producto y arquitectura con Bee Cuore V2
+
+La rama de referencia arquitectónica actual es `alexandre-aparicio/Bee-cuore:v2`. La alineación se documenta en `feat/v2-architecture-alignment`, sin fusionar ramas ni modificar el repositorio Bee Cuore.
+
+La clasificación de funcionalidades sigue cinco grupos:
+
+- **A — Core obligatorio compartido:** identidad, sesiones, seguridad, contexto de ejecución, permisos, Query Runtime, eventos, auditoría y almacenamiento.
+- **B — Motores compartidos:** Module Runtime, Bee MCP Runtime, AI Providers Runtime, Template Runtime nuevo, repositorios, APIs y SDK.
+- **C — Módulos compartidos con distribución diferente:** Bee Documents, Bee Contacts, Bee Devices, Bee MCP, Bee AI Providers y otros módulos V2. Implementación y contratos comunes; distribución, perfil de capacidades, entitlement, activación y administración según edición.
+- **D — Capacidades exclusivas de Bee Cuore:** Control Plane, administración global de empresas/Tenants, Super Organization y Super Admin.
+- **E — Restricciones propias de Lite:** un Tenant por instalación, sin alta de Tenants adicionales y administración local de módulos/capacidades disponibles o contratados.
+
+La disponibilidad de un módulo no se deduce de su pertenencia al Grupo C. MCP y Devices requieren licencias/entitlements específicos e independientes en Lite. Documents y Contacts pueden utilizar un perfil funcional Lite reducido sin duplicar implementación ni contratos. AI Providers es Premium y su distribución opcional en Lite, indicada por V2-ADR-003, requiere entitlement propio; no queda habilitada por licencias MCP o Devices.
+
+Documentos actualizados en ramas feature:
+- `feat/v2-architecture-alignment`: `docs/01-architecture/v2-architecture-alignment.md`. Última actualización: commit `00f121594a5fe3f0cf226f63a90809fd01550157`.
+- `feat/system-modules-catalog`: `docs/features/system-modules-catalog/system-modules-catalog.md`. Última actualización: commit `a238806ef51a9b002e0919bd32e46d6cdbb7663e`.
+- `feat/implementation-roadmap`: `docs/implementation-roadmap.md`. Última actualización: commit `7041a556c123c678432cb7630f812be5acbe2acb`.
+
+Estas son actualizaciones documentales. No implican implementación, verificación de código ni integración de las ramas.
 
 ## Estado actual de Lite
 
