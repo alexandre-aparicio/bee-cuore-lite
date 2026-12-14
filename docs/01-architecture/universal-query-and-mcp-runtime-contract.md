@@ -263,3 +263,10 @@ La auditoría estática V1 `agente-dos` (commit `ec66e76eab3edb2ad9830150134f524
 Estas superficies son deuda de V1 a migrar. No son excepciones permitidas para Lite. El detalle de archivos, blob SHAs, límites y destino por owner se mantiene en la auditoría V2 enlazada arriba.
 
 La regla de producto/arquitectura no cambia: un solo Query Runtime y un solo Bee MCP Runtime en ambas ediciones. La Super Organization y Super Admin son ámbito de plataforma; el Tenant `default` no es una solución válida para V2. Esta evidencia no certifica el estado de implementación Lite.
+
+
+### Evidencia adicional — repositories y módulos transversales V1
+
+La auditoría V1 también ha inspeccionado Documents, Connected Devices, Time Tracking, Marketplace, Messages y Files. Se confirman lecturas cross-owner en Documents (Access/Teams/Membership/Users), Time Tracking (Users/Membership) y Messages (Membership/Teams/Users). Marketplace mezcla catálogo/paquetes platform con subscriptions, compras, instalaciones tenant y jobs. Files usa TenantCollection solo en parte y mantiene operaciones raw de aggregate/distinct/checksum/lookup. Connected Devices mantiene ownership propio de devices/challenges, pero exige preservar índices de unicidad, TTL, replay y recovery al migrar.
+
+Estas observaciones se detallan con blob SHAs en la auditoría V2 enlazada. La arquitectura Lite no admite wrappers ni repositorios alternativos: todos estos módulos convergen en Query Runtime común, con contratos de los owners y contextos Platform/Tenant separados.
