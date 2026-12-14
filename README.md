@@ -59,3 +59,5 @@ La rama `v2` de Bee Cuore es la autoridad arquitectónica para los contratos com
 - Autoridad normativa: [auditoría V2 de contratos API/DTO, MCP y Event Delivery](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/api-dto-errors-mcp-event-delivery-audit.md)
 
 La adopción es documental; no acredita implementación ni paridad runtime.
+
+- [Estado de adopción documental y progreso de paridad (80% documental)](docs/01-architecture/parity-documentation-progress.md)
