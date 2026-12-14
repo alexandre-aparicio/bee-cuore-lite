@@ -129,7 +129,7 @@ En `main`, dentro de `docs/features/installation-operations/installation-operati
 - Backup coordinado: unidad de recuperación de base de datos, archivos, paquetes, configuración y secretos; barrera de escritura, manifiesto, checksums y verificación. La copia fría coordinada es un candidato provisional, no una decisión cerrada. Faltan herramienta concreta, destino, política, RPO/RTO y restore drill real.
 - Diagnóstico y cierre: healthchecks, observabilidad y procedimientos están especificados parcialmente; faltan implementación y pruebas operativas.
 
-La auditoría de referencia se realizó sobre Bee Cuore, rama `agente-dos`. Los archivos y SHA inspeccionados están registrados en los documentos de cada feature. No se ejecutaron scripts, builds, backups, restores, pruebas ni CI durante estas auditorías.
+La auditoría de referencia se realizó sobre Bee Cuore, rama `agente-dos` (V1, solo lectura). La autoridad normativa actual para contratos compartidos es Bee Cuore `v2`. Los archivos y SHA inspeccionados están registrados en los documentos de cada feature. No se ejecutaron scripts, builds, backups, restores, pruebas ni CI durante estas auditorías.
 
 ## Revisión global de coherencia arquitectónica
 
@@ -176,14 +176,14 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 
 1. Ratificar conjuntamente el contrato de bootstrap coordinado y sus garantías transaccionales/idempotentes.
 2. Ratificar el catálogo mínimo de capacidades y sus schemas ejecutables.
-3. Completar en Lite el inventario real de endpoints, clientes y flujos de credenciales que entren en el primer alcance.
+3. Ratificar en V2 el catálogo de login identifiers (email/username) y después completar en Lite el inventario real de endpoints, clientes y flujos de credenciales.
 4. Definir los contratos concretos de almacenamiento, eventos, jobs y migraciones sobre la tecnología finalmente elegida.
 5. Demostrar con pruebas de integración el aislamiento Tenant, revocación de sesiones, concurrencia de jobs, recuperación y despliegue multi-instancia.
 6. Cerrar los perfiles de backup/restore, RPO/RTO y restore drill real.
 7. Ratificar las decisiones abiertas enumeradas en cada feature antes de convertir propuestas en contratos públicos.
 8. Ratificar el catálogo de módulos de sistema de Lite y distinguir los módulos incluidos de los servicios internos no desinstalables.
 
-**Resultado:** no se ha detectado una contradicción arquitectónica bloqueante entre los documentos revisados. Sí había límites implícitos y una referencia relativa incorrecta; quedan explicitados/corregidos arriba. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
+**Resultado:** la alineación documental de los contratos prioritarios está aplicada. Se mantiene una discrepancia normativa concreta en identificadores de login: el contrato V2 inspeccionado describe login por email, mientras Lite conserva `OWNER_USERNAME`; debe ratificarse una extensión común de Credential Authority antes de implementar. También quedan pendientes decisiones operativas de bootstrap, schemas y aceptación. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
 
 ## Siguientes bloques de trabajo
 
