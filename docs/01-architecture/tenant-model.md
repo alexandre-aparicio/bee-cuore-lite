@@ -2,8 +2,9 @@
 
 ## 1. Estado
 
-- **Estado:** definición arquitectónica propuesta para Lite.
-- **Referencia auditada:** repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Estado:** definición documental Lite alineada con la topología V2; no implementada ni verificada en Lite.
+- **Autoridad arquitectónica compartida:** repositorio `alexandre-aparicio/bee-cuore`, rama `v2`.
+- **Referencia de implementación histórica:** rama `agente-dos` (V1, solo lectura).
 - **Archivos de referencia principales:** `src/core/tenant-context.ts`, `src/plugins/organizations/organizations.plugin.ts` y `src/plugins/auth/auth.plugin.ts`.
 - **No implica:** que este modelo esté implementado o verificado en el repositorio Lite.
 
