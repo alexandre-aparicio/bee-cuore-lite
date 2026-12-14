@@ -2,9 +2,10 @@
 
 ## Estado y alcance
 
-- **Rama:** `feat/communications-realtime`.
-- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
-- **Estado en Lite:** especificación v1 documental cerrada; no implementado ni verificado.
+- **Rama:** `main` (especificación consolidada).
+- **Referencia histórica auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos` (V1, solo lectura).
+- **Autoridad compartida:** contratos de `alexandre-aparicio/bee-cuore:v2`.
+- **Estado en Lite:** especificación documental; no implementado ni verificado.
 - **Objetivo:** definir cómo se comunican frontend, backend, módulos y procesos de fondo, y cómo se distribuyen eventos y actualizaciones en tiempo real en una instalación pequeña y en despliegues con varias instancias.
 
 Esta especificación es complementaria, no sustitutiva:
@@ -19,7 +20,7 @@ Este documento concreta el plano de comunicaciones y entrega de eventos. No vuel
 1. **La API HTTP es el contrato funcional principal.** El tiempo real comunica que algo ha cambiado; no sustituye las operaciones de consulta ni las reglas de negocio.
 2. **La persistencia es la fuente de verdad.** Un mensaje, notificación, cambio de estado o trabajo importante debe poder recuperarse mediante una consulta autorizada aunque se pierda una conexión push.
 3. **Separar evento de transporte.** Los módulos publican eventos declarados mediante el host; no administran directamente sockets, conexiones de usuario ni infraestructura de mensajería.
-4. **Autorización en servidor.** Ocultar un evento en la interfaz no concede ni revoca permisos. El backend valida identidad, sesión, organización y permisos tanto al aceptar una suscripción como al entregar información protegida.
+4. **Autorización en servidor.** Ocultar un evento en la interfaz no concede ni revoca permisos. El backend valida Global Account, Session Authority, TenantMembership/contexto Tenant y permisos tanto al aceptar una suscripción como al entregar información protegida; location scope se comprueba dentro del Tenant cuando aplique.
 5. **Local-first, multi-instance-ready.** Una instalación de una instancia puede usar un adaptador local, pero el contrato no debe depender de memoria local ni requerir cambios de dominio al distribuirse entre réplicas.
 6. **Entrega recuperable, no promesa de exactly-once.** Las conexiones pueden interrumpirse y los eventos pueden repetirse o perderse en tránsito. Se requieren identificadores, deduplicación y recuperación desde datos persistidos.
 7. **No elegir ahora un broker.** Redis, un broker dedicado, un servicio cloud o un mecanismo basado en la base de datos son decisiones de infraestructura posteriores a medir carga y requisitos. El dominio depende de interfaces, no del proveedor.
@@ -90,7 +91,7 @@ Las notificaciones se guardan en MongoDB antes de enviarse al socket. Los mensaj
 
 El cliente Angular obtiene un ticket por HTTP usando Bearer token y luego abre WebSocket con el ticket en la URL. Ante cierre intenta reconectar con un retardo fijo de cinco segundos. No se observó backoff exponencial con jitter ni un protocolo de replay en ese cliente.
 
-La sesión, usuario, membership y estado de organización se validan durante el handshake. En el handler WebSocket inspeccionado no se observa una revalidación periódica de sesión ni una notificación explícita de revocación para cerrar conexiones ya abiertas. La prueba SSE de templates no cubre este WebSocket; la revocación de sockets sigue siendo una brecha que Lite debe resolver.
+La sesión, Global Account, TenantMembership y estado del Tenant se validan durante el handshake. En el handler WebSocket inspeccionado no se observa una revalidación periódica de sesión ni una notificación explícita de revocación para cerrar conexiones ya abiertas. La prueba SSE de templates no cubre este WebSocket; la revocación de sockets sigue siendo una brecha que Lite debe resolver.
 
 Límites de escalabilidad:
 - tickets, conexiones y suscriptores viven en memoria de una instancia;
@@ -209,7 +210,7 @@ Reglas:
 - propagar correlación y contexto de seguridad sin convertir el payload en una credencial;\n- derivar `tenantId` del contexto validado del host; un módulo no puede asignar el ámbito de otro Tenant ni usar un valor enviado por el cliente como prueba de pertenencia;
 - deduplicar por `eventId` en consumidores que produzcan efectos.
 
-Los contratos `events.publish.v1` y `events.subscribe.v1` del runtime siguen siendo la puerta de entrada para módulos. Este documento no crea una API paralela para ellos.
+Los contratos `events.publish.v1` y `events.subscribe.v1` del runtime compartido siguen siendo la puerta de entrada para módulos. Este documento no crea una API paralela para ellos ni un segundo bus de eventos.
 
 ### 4.3 Eventos efímeros y eventos durables
 
@@ -223,9 +224,9 @@ Para evitar la ventana de fallo entre guardar un cambio y publicar su evento, lo
 
 ### 4.4 Gateway realtime
 
-El gateway debe ser una capacidad del host y no propiedad de cada módulo. Los módulos declaran topics/eventos permitidos y sus permisos; el host:
+El gateway debe ser una capacidad del core compartido y no propiedad de cada módulo. Los módulos declaran topics/eventos permitidos y sus permisos; el host:
 - autentica la solicitud de conexión;
-- valida sesión, usuario activo, organización y permisos;
+- valida Global Account, sesión, TenantMembership/contexto Tenant, estado del Tenant y permisos;
 - autoriza cada topic y filtra por ámbito;
 - emite un ticket corto, de un solo uso y limitado a una audiencia/stream;
 - limita conexiones por usuario, IP y sistema;
@@ -235,7 +236,7 @@ El gateway debe ser una capacidad del host y no propiedad de cada módulo. Los m
 
 El ticket debe permitir que EventSource y clientes WebSocket completen el handshake sin incluir el access token en la URL. Debe quedar ligado a la sesión y al ámbito de autorización, con expiración breve y consumo atómico. La vinculación estricta a IP se evaluará frente a proxies, redes móviles y balanceadores; no se copiará sin validar su efecto.
 
-La conexión no congela los permisos en el momento del handshake. Lite debe definir cómo propagar revocación, cierre de sesión, cambio de membership y suspensión de organización a conexiones ya abiertas, y establecer un límite máximo de revalidación si el transporte no recibe invalidaciones inmediatas.
+La conexión no congela los permisos en el momento del handshake. Lite debe utilizar Revocation Coordinator y el registro de conexiones compartido para propagar revocación de sesión/cuenta/membership/tenant a conexiones abiertas, y establecer un límite máximo de revalidación si el transporte no recibe invalidaciones inmediatas.
 
 ### 4.5 Transporte
 
@@ -289,7 +290,7 @@ No se selecciona tecnología de broker ni servicio cloud en esta fase. Se defini
 
 - Dos módulos autorizados pueden publicar y consumir un evento versionado mediante el host, sin acceder al mapa interno del bus.
 - Un módulo no puede suscribirse a topics no declarados o no autorizados.
-- Los eventos respetan aislamiento de organización y permisos al publicar y al entregar.
+- Los eventos respetan aislamiento por Tenant y permisos al publicar y al entregar; location scope adicional se aplica solo cuando el dominio lo declara.
 - El contenido de eventos no incluye tokens, secretos ni datos no necesarios.
 - La pérdida de una conexión no pierde el estado persistido ni impide recuperarlo por HTTP.
 - Un evento durable puede recuperarse después de reiniciar un proceso o cambiar de instancia.
@@ -311,7 +312,7 @@ No se selecciona tecnología de broker ni servicio cloud en esta fase. Se defini
 4. Transporte inicial: SSE, WebSocket o ambos, según los casos reales.
 5. Mecanismo de outbox/entrega compartida y tecnología del adaptador multi-instancia.
 6. Política de revocación y frecuencia máxima de revalidación de conexiones.
-7. Cuotas por usuario, organización, IP, instancia y sistema.
+7. Cuotas por cuenta, Tenant, IP, instancia y sistema.
 8. Compatibilidad con proxy/balanceador, timeouts y estrategia de drenaje.
 9. API/SDK para consumidores externos y módulos frontend.
 10. Métricas, trazas, logs y política de datos sensibles.
@@ -320,7 +321,7 @@ No se elige Redis, Kafka, RabbitMQ, NATS, MongoDB Change Streams ni un servicio 
 
 ## 8. Evidencia y límites de auditoría
 
-Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
+Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos` (evidencia histórica V1; solo lectura):
 
 | Archivo | Blob SHA |
 |---|---|
@@ -455,3 +456,24 @@ La lectura completa de la prueba `test/auth.integration.test.ts` (SHA `ea4797d1f
 - En `notifications.plugin.ts`, el handshake valida la sesión, pero el código revisado no instala un listener de revocación ni un ciclo de revalidación para los sockets ya aceptados.
 
 Por tanto, el requisito Lite debe distinguir **SSE** y **WebSocket**: conservar el cierre probado en SSE y especificar/pruebar el mismo límite de revocación para cualquier WebSocket que se incorpore. La propuesta v1 SSE-first reduce el alcance inicial, pero no elimina este requisito de seguridad.
+
+## Alineación normativa V2
+
+Esta especificación define transporte, entrega y recuperación de eventos; no crea un bus, broker, sistema de tickets, autoridad de sesión ni política de autorización alternativos.
+
+- [V2 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md).
+- [V2 — ciclo de vida de credenciales y revocación](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/v1-auth-lifecycle-and-revocation-audit.md).
+- [V2 — contrato universal Query + MCP](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md).
+- [Runtime de módulos Lite](../module-engine/module-runtime-contract.md).
+- [Identidad y cuentas Lite](../../01-architecture/identity-and-accounts.md).
+
+Reglas:
+1. Lite opera un Tenant por instalación y varias localizaciones dentro del Tenant.
+2. El contexto se deriva del servidor; la suscripción no acepta Tenant ni location scope arbitrarios.
+3. Los módulos publican/suscriben mediante las capacidades events.* del runtime compartido.
+4. El host/gateway administra tickets, streams, autorización, límites, revalidación y cierre por revocación.
+5. Los eventos durables con efectos downstream usan outbox durable; el bus local solo puede ser un adaptador de entrega.
+6. HTTP sigue siendo la fuente funcional de consultas y comandos; SSE es la recomendación inicial para push unidireccional. WebSocket y replay genérico siguen sujetos a decisión.
+7. La entrega push nunca sustituye Query Runtime ni concede autorización para leer el recurso.
+
+**Estado:** alineación documental con los contratos compartidos; no acredita implementación ni pruebas de revocación/realtime en Lite.
