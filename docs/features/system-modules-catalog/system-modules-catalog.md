@@ -37,13 +37,13 @@ Son autoridades y mecanismos de la plataforma. Pueden tener APIs/capacidades, pe
 | Authorization authorities | Membership Authority, Bee Access/Tenant Authorization, Resource Authorization y evaluación de permisos/ACL efectiva. | `users-roles-and-permissions.md` + Bee Access V2 |
 | Security Audit / Durable Outbox | Escritura protegida, durable y redactada de eventos críticos; transporte desacoplado de la fuente de auditoría. | Contratos de auditoría/operación V2 + installation-operations-architecture.md |
 | Universal Module Runtime | Registro, resolución de dependencias, carga, capacidades, permisos y lifecycle compartidos. | `module-ecosystem.md` + `module-runtime-contract.md` |
-| Settings/configuration service | Persistencia tipada de configuración; secretos mediante almacén seguro separado. | `feat/installation-operations` + `feat/module-engine` |
+| Settings/configuration service | Persistencia tipada de configuración; secretos mediante almacén seguro separado. | `installation-operations-architecture.md` + `module-runtime-contract.md` |
 | Files service y binary adapter | Infraestructura común para metadatos/bytes; Bee Documents es owner de documentos/carpetas/ACL documental y consume Files por contrato. | `installation-operations-architecture.md` + V2 ownership contracts |
 | Event/realtime service | Publicación/suscripción autorizada, durable outbox cuando corresponde y transporte push compartido. | `communications-realtime-architecture.md` + `module-runtime-contract.md` |
 | Jobs y scheduler | Ejecución durable, leases, workers, reautorización al ejecutar y coordinación multi-instancia. | `installation-operations-architecture.md` + `module-runtime-contract.md` |
 | Core migration/release coordinator | Migraciones globales, compatibilidad, actualización y recuperación del core. | `installation-operations-architecture.md` |
 | Template engine | Resolución de templates, composición, configuración declarativa y apariencia mediante el motor nuevo compartido. | `template-engine-architecture.md` |
-| Localization runtime | Resolución de locale, traducciones, formatos y fallback. | `feat/installation-operations` (contrato por cerrar) |
+| Localization runtime | Resolución de locale, traducciones, formatos y fallback. | `installation-operations-architecture.md` (contrato detallado por cerrar) |
 
 Un servicio puede ser utilizado por varios módulos a través de una capability versionada. Eso no convierte la capability en un módulo ni permite al consumidor acceder a la implementación interna.
 
@@ -115,7 +115,7 @@ En `src/index.ts` se registran explícitamente 20 plugins:
 | `auth` | Cuentas, autenticación, sesiones, MFA e identidades externas. | Reutilizar responsabilidades; núcleo no desinstalable. |
 | `organizations` | Tenant/organización, memberships, invitaciones, roles y contexto. | Reutilizar simplificando a un Tenant/organización. |
 | `teams` | Equipos, miembros, asignación de aplicaciones y políticas por recurso. | Opcional; no requerido por los cuatro roles Lite. |
-| `files` | Archivos privados aislados por Tenant, metadatos y almacenamiento binario. | Incluir como servicio/módulo de sistema Files. |
+| `files` | Archivos privados aislados por Tenant, metadatos y almacenamiento binario. | Servicio interno del host; Bee Documents es el módulo oficial opcional que ofrece la experiencia documental y consume Files por contrato. |
 | `marketplace` | Catálogo comercial, planes, compras, entitlements y provisioning. | Excluir del núcleo v1. La gestión local de módulos es distinta. |
 | `platform-admin` | Administración global, Super Organization y rol Super Admin. | Excluir: Lite no tiene Super Admin ni plano multi-tenant comercial. |
 | `notifications` | Notificaciones persistentes y entrega WebSocket. | Incluir en Lite con el transporte definido por Communications v1. |
@@ -130,7 +130,7 @@ En `src/index.ts` se registran explícitamente 20 plugins:
 | `bee-access` | Políticas de acceso por recurso/ámbito y roles personalizados. | Reutilizar principios de evaluación; Lite v1 conserva roles fijos y permisos del núcleo/módulos. |
 | `bee-personal-area` | Portal personal de una persona y sus relaciones empresariales. | Excluir del sistema base; es una superficie de producto separada. |
 | `bulk-operations` | Importaciones, operaciones masivas, revisiones y jobs durables. | Capacidad opcional; el servicio durable de jobs sí pertenece al host. |
-| `mcp-core` | IA, proveedores, herramientas MCP, consumo, costes y presupuestos. | Integración/módulo opcional; no es requisito de Lite. |
+| `mcp-core` | Plugin V1 que agrupaba protocolo/tools MCP, proveedores IA, consumo y presupuestos. | No copiar como unidad V2: Bee MCP Runtime es motor compartido obligatorio; Bee MCP y Bee AI Providers son módulos oficiales opcionales instalables en Lite con entitlements independientes; Usage Governance/Billing conserva su owner común. |
 | `hello` | Plugin de ejemplo del lifecycle y event bus. | Excluir de producción; mantener solo como fixture/demo de desarrollo. |
 
 **Importante:** 20 es el número de llamadas `plugins.register(...)` observadas en ese archivo; no significa que todos sean módulos funcionales visibles ni que todos deban estar activos en Lite.
@@ -138,7 +138,7 @@ En `src/index.ts` se registran explícitamente 20 plugins:
 ### 3.2 Hallazgos de arquitectura de la referencia
 
 - El host importa y registra plugins mediante una lista explícita en `src/index.ts`; el `BeePluginManager` valida manifiestos, servicios y dependencias y monta en orden topológico.
-- El runtime de paquetes ZIP y el registro nativo coexisten en la referencia. Lite debe conservar un único modelo lógico y un único runtime universal, como ya establece `feat/module-engine`.
+- El runtime de paquetes ZIP y el registro nativo coexisten en la referencia. Lite debe conservar un único modelo lógico y un único runtime universal, como establece `module-runtime-contract.md`.
 - `auth` y `organizations` forman la base de autenticación y contexto. Varios plugins declaran dependencias sobre ellos.
 - `files` es consumido por otros plugins; su almacenamiento físico no debe convertirse en API pública para módulos.
 - `notifications` mantiene datos persistentes, mientras que su transporte realtime observado es local al proceso. Lite debe aplicar el contrato SSE/adaptador compartido definido en Communications, no copiar WebSocket por defecto.
