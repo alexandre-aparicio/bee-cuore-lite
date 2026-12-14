@@ -292,3 +292,14 @@ V2 ha ratificado `email` y `username` como login identifiers iniciales bajo Cred
 ### Estado
 
 La documentación Lite de identidad, instalación, runtime de módulos, API/SDK, comunicaciones y templates ha sido actualizada para adoptar las authorities y motores compartidos. La implementación, schemas y conformidad runtime siguen sin acreditarse.
+
+
+## 7. Reconciliación de contratos compartidos — 14 de diciembre de 2026
+
+Lite `main` adopta expresamente el contrato único `shared-installation-and-bootstrap-contract.md` de Bee Cuore V2. El Bootstrap Coordinator es común; Lite y Bee Cuore solo difieren mediante Edition Profile y authorities disponibles. Lite crea un Tenant cliente real único, organización, localizaciones iniciales opcionales, Global Account Owner y TenantMembership Owner. Bee Cuore crea Platform Identity/PlatformMembership y Super Organization sin Tenant ni `default`; el alta de CustomerCompany/Tenant cliente es un lifecycle posterior.
+
+La coordinación cross-owner es una saga durable cuando no exista transacción común demostrable: operation/idempotency keys, receipts/checkpoints, lease/fencing, consulta tras timeout, reconciliación y readiness. El coordinador no escribe almacenes de otros owners.
+
+Lite adopta también el lifecycle común de Account Identity Link: suspender membership conserva cuenta/link/party; retirar membership archiva el vínculo del Tenant sin borrar party ni historial; reactivar requiere verificación de Bee Accounts, Membership Authority y Bee Identity; nunca se enlaza automáticamente por coincidencia de email. La purga física requiere política explícita y autorización del owner.
+
+**Brechas restantes:** diseño físico/API, schemas, índices, receipts/leases/outbox/compensaciones ejecutables, política concreta de retención/purga, normalización exacta de username y conformidad de implementación. No se declara paridad runtime.
