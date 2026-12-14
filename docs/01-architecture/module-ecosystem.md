@@ -5,7 +5,7 @@
 - **Ámbito:** contrato arquitectónico y especificación objetivo del sistema de módulos de Bee Cuore Lite.
 - **Rama:** `main` (documentación global).
 - **Estado:** especificación consolidada; no implica que el motor esté implementado en Lite.
-- **Principio rector:** reutilizar el ecosistema y los contratos comunes de Bee Cuore, simplificando únicamente lo que corresponde al modelo de una sola organización de Lite.
+- **Principio rector:** reutilizar el ecosistema y los contratos comunes de Bee Cuore, simplificando únicamente lo que corresponde al perfil single-tenant de Lite: exactamente un Tenant por instalación y varias localizaciones dentro de él.
 - **Fuentes auditadas:** ramas recientes de `alexandre-aparicio/bee-cuore` indicadas al final.
 - **Evidencia:** se separa lo documentado, lo presente en código, lo cubierto por pruebas existentes y lo que sigue pendiente de ejecución o aceptación en producción.
 
@@ -14,13 +14,14 @@ Este documento es la autoridad transversal del ecosistema de módulos, pero no s
 | Materia | Documento de autoridad |
 |---|---|
 | Principios globales, tipos de módulo y visión del ecosistema | Este documento, en `main` |
-| Campos, validación y compatibilidad del paquete/manifiesto | [Contrato de manifiesto v1](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/module-engine/docs/features/module-engine/module-manifest-v1.md) |
-| Registro, estados, capacidades, permisos y carga del runtime | [Contrato del runtime](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/module-engine/docs/features/module-engine/module-runtime-contract.md) |
-| Instalación/actualización del producto, migraciones del core, backup y operación multi-instancia | [Instalación y operación](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/installation-operations/docs/features/installation-operations/installation-operations-architecture.md) |
-| Contrato de eventos y entrega realtime | [Comunicaciones y tiempo real](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/communications-realtime/docs/features/communications-realtime/communications-realtime-architecture.md) |
-| Contratos HTTP públicos y cliente/SDK de consumo | [Contratos de API y SDK](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/api-and-sdk-contracts/docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md) |
-| Identidad, sesiones y recuperación | [Identidad y cuentas](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/identity-and-accounts/docs/01-architecture/identity-and-accounts.md) |
-| Tenant, organización, membership y roles Lite | [Modelo Tenant](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/tenant-organization-model/docs/01-architecture/tenant-model.md) y [Roles y permisos](https://github.com/alexandre-aparicio/bee-cuore-lite/blob/feat/tenant-organization-model/docs/01-architecture/users-roles-and-permissions.md) |
+| Campos, validación y compatibilidad del paquete/manifiesto | [Contrato de manifiesto v1](../features/module-engine/module-manifest-v1.md) |
+| Registro, estados, capacidades, permisos y carga del runtime | [Contrato del runtime](../features/module-engine/module-runtime-contract.md) |
+| Instalación/actualización del producto, migraciones del core, backup y operación multi-instancia | [Instalación y operación](../features/installation-operations/installation-operations-architecture.md) |
+| Contrato de eventos y entrega realtime | [Comunicaciones y tiempo real](../features/communications-realtime/communications-realtime-architecture.md) |
+| Contratos HTTP públicos y cliente/SDK de consumo | [Contratos de API y SDK](../features/api-and-sdk-contracts/api-and-sdk-architecture.md) |
+| Identidad, sesiones y recuperación | [Identidad y cuentas](identity-and-accounts.md) |
+| Tenant, localizaciones, membership y roles Lite | [Modelo Tenant](tenant-model.md) y [Roles y permisos](users-roles-and-permissions.md) |
+| Consultas y MCP | [Contrato universal Query + MCP](universal-query-and-mcp-runtime-contract.md); el contrato normativo compartido permanece en Bee Cuore V2 |
 
 Las tablas y descripciones de este documento resumen las materias especializadas; no crean una segunda definición normativa. Si dos documentos parecen discrepar, prevalece la autoridad indicada para esa materia y se corrige el resumen dependiente antes de implementar.
 
@@ -31,6 +32,8 @@ Las tablas y descripciones de este documento resumen las materias especializadas
 ## 1. Decisión arquitectónica principal
 
 Bee Cuore Lite tendrá **un único sistema universal de módulos**, compatible con el ecosistema de Bee Cuore.
+
+El contrato universal de consultas y Bee MCP adoptado por Lite se especifica en [universal-query-and-mcp-runtime-contract.md](universal-query-and-mcp-runtime-contract.md). Su autoridad normativa compartida permanece en el contrato de Bee Cuore V2. Todos los módulos deben utilizar esos mismos contratos.
 
 No se crearán sistemas paralelos para módulos nativos, plugins ZIP, módulos oficiales, módulos de terceros o módulos privados. Todos deberán converger en:
 
@@ -48,22 +51,22 @@ Los mecanismos internos de ejecución pueden ser diferentes —backend, remoto A
 
 | Aspecto | Bee Cuore Lite | Bee Cuore |
 |---|---|---|
-| Modelo de producto | Una instalación y una organización | Plataforma SaaS multitenant |
-| Contexto de datos | Organización activa de la instalación | Tenant resuelto dentro del operador |
+| Modelo de producto | Un Tenant por instalación, una organización y varias localizaciones | Plataforma multi-tenant; una empresa puede agrupar varios Tenants aislados |
+| Contexto de datos | Tenant único resuelto por el servidor; location scope adicional | Tenant efectivo resuelto por el servidor; location scope adicional |
 | Paquete, manifiesto y firma | Contrato compartido | Contrato compartido |
 | Runtime y ciclo de vida | Motor universal | Motor universal |
 | Permisos | Roles de Lite y permisos del módulo | Roles, permisos y contexto multitenant |
 | Entitlements | Locales o comerciales, si aplican | Planes, operador y grants por tenant |
 | Gestión | Owner/Admin de la instalación | Operador y administradores autorizados |
 
-Lite no tendrá un modelo de operador/tenant oculto ni colecciones o flujos comerciales multitenant copiados sin necesidad. Los módulos que requieran capacidades exclusivas de Bee Cuore no podrán declararse compatibles con Lite.
+Lite no tendrá un Control Plane ni un modelo de operador multi-tenant. Sí conserva un Tenant explícito como frontera de datos y seguridad. Las localizaciones se modelan dentro de ese Tenant y no crean Tenants adicionales. Los módulos que requieran capacidades exclusivas de plataforma Bee Cuore no podrán declararse compatibles con Lite.
 
 ### 1.2 Unificar los dos patrones que aparecen en Bee Cuore
 
 La auditoría encuentra dos patrones que hoy conviven:
 
 - **Native modules:** descriptores registrados en código, con permisos y entitlements declarados en un registro nativo.
-- **Business plugins / ZIP:** manifiesto de paquete, catálogo, instalación por organización, migraciones y carga de backend/frontend.
+- **Business plugins / ZIP:** manifiesto de paquete, catálogo, instalación dentro del Tenant, migraciones y carga de backend/frontend.
 
 Son implementaciones reales de necesidades relacionadas, pero no constituyen todavía un único contrato completo de extremo a extremo. Lite no debe reproducir esa separación como dos productos distintos.
 
@@ -182,7 +185,7 @@ El tipo de origen no altera el contrato de permisos, datos ni ciclo de vida.
 - Cada módulo es dueño de sus colecciones, índices, esquema, repositorios, servicios, configuración y migraciones.
 - Un módulo no consulta ni modifica directamente colecciones privadas de otro módulo.
 - La integración se realiza mediante servicios, APIs, eventos o capacidades públicas versionadas.
-- El contexto de organización se obtiene del contexto autenticado del servidor. Nunca se confía en un ID enviado por el navegador.
+- El contexto de Tenant se obtiene del contexto autenticado y validado del servidor. Nunca se confía en un `tenantId` enviado por el navegador; `locationId` es un scope adicional validado dentro del Tenant.
 - La retirada del módulo no elimina sus datos por defecto.
 - Los módulos de sistema pueden ofrecer servicios compartidos, pero su propiedad y contrato deben estar documentados.
 
@@ -266,7 +269,7 @@ El descriptor normalizado incluye identidad, versión, origen, capacidades, depe
 
 El host publica una lista explícita y versionada de capacidades. Un módulo solo recibe los servicios declarados y autorizados. No recibe acceso indiscriminado al contexto completo ni secretos del host.
 
-La lista inicial se definirá en la rama de implementación. Debe cubrir como mínimo identidad/contexto de organización, autorización, persistencia scoped, logging, auditoría, eventos, jobs, archivos y navegación, solo cuando Lite implemente realmente cada servicio.
+La lista inicial se definirá en la rama de implementación. Debe cubrir como mínimo identidad/contexto de Tenant, autorización, Query Runtime, Bee MCP Runtime, persistencia scoped, logging, auditoría, eventos, jobs, archivos y navegación, solo cuando Lite implemente realmente cada servicio.
 
 ---
 
@@ -360,7 +363,7 @@ La política de confianza debe ser explícita y auditable. No habrá confianza a
 
 El motor debe funcionar con módulos locales gratuitos sin depender de un App Store. Cuando haya módulos comerciales, el entitlement autoriza el uso dentro de un alcance definido. No se confunde con paquete instalado, confianza o activación.
 
-En Lite el alcance comercial inicial puede ser por instalación. No se importarán sin necesidad los ámbitos de operador, tenant y capacidad comercial de Bee Cuore.
+En Lite el alcance comercial puede incluir instalación y Tenant (que es único por instalación). No se importarán los ámbitos de operador/control plane ni la administración multi-tenant de Bee Cuore.
 
 ---
 
@@ -454,7 +457,7 @@ Reglas:
 - Los fallos terminales liberan la clave de deduplicación.
 - El estado puede consultarse desde el panel por un administrador autorizado.
 
-Bee Cuore tiene una implementación de referencia con leases, recuperación, deduplicación y reintentos. Lite debe conservar ese patrón y adaptar el ámbito a una instalación, no a un tenant.
+Bee Cuore tiene una implementación de referencia con leases, recuperación, deduplicación y reintentos. Lite debe conservar ese patrón y adaptarlo al Tenant único de la instalación, sin crear una cola ni un scope de datos alternativo.
 
 ---
 
@@ -467,7 +470,7 @@ Los módulos backend ejecutados dentro del proceso del host son código confiabl
 - Entry point explícito y verificado.
 - Servicios del host allowlisted.
 - Secretos mínimos y nunca acceso al JWT signing secret.
-- Contexto de organización derivado del servidor.
+- Contexto de Tenant derivado del servidor; localización como scope adicional cuando corresponda.
 - Autorización en cada handler.
 - Repositorios scoped.
 - Dependencias compatibles con el runtime.
@@ -502,7 +505,7 @@ No se mezclarán las declaraciones de iframe y Native Federation en un mismo ent
 - La UI solo oculta o muestra opciones; nunca sustituye autorización.
 - Las dependencias no heredan permisos.
 - El módulo recibe solo servicios/capacidades declarados.
-- Toda consulta de datos se limita al contexto de la instalación/organización.
+- Toda consulta de datos se limita al Tenant resuelto por el servidor y, cuando proceda, a una localización validada.
 - Se auditan cambios de confianza, grants, instalación, activación, actualización y retirada.
 
 ---
@@ -560,7 +563,7 @@ Un módulo y el motor no se consideran listos por compilar. El conjunto mínimo 
 - Ningún estado parcial ni falso éxito.
 
 ### Datos y permisos
-- Aislamiento de organización.
+- Aislamiento por Tenant y segmentación adicional por localización cuando corresponda.
 - Acceso cruzado entre módulos denegado.
 - Permiso comprobado en backend.
 - Entitlement revocado sin borrar datos.
