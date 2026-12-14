@@ -288,3 +288,16 @@ La quinta pasada de la auditoría estática V1 amplía la inspección más allá
 Esta evidencia procede exclusivamente de la referencia V1 y se registra como deuda/migración. No demuestra presencia ni ausencia de estas implementaciones en Lite. El árbol de bee-cuore-lite main del corte 519319e98859596d56fa318f7b4b5af66602562f contiene documentación y no aporta fuentes de runtime verificables. La paridad de implementación continúa sin acreditarse.
 
 La auditoría completa y sus blob SHAs se mantienen en [Bee Cuore V2 — Query/MCP module audit](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/query-mcp-module-audit.md).
+
+### Sexta ampliación — jobs durables y entrega de eventos
+
+La revisión de primitivas Core de V1 confirma que existen dos subsistemas de jobs especializados, no un motor durable universal:
+
+- Plugin Install Jobs: lifecycle de instalación, enqueue idempotente, claim/lease, renovación, retry y límite de intentos.
+- Bulk Operation Jobs: jobs/rows/checkpoints/events, claves de idempotencia, leases, heartbeat, recovery de claims expirados, uncertain writes, retries y agregaciones.
+
+La arquitectura común debe formalizar un Durable Job Runtime con Job Handler Contract, Execution Context firmado, enqueue idempotente, claim/lease, fencing token monotónico, heartbeat, cancellation, retry/dead-letter, checkpoints, recovery/reconciliation, audit/telemetry y capacity limits. Los módulos mantienen sus payloads, estados y reglas de negocio. La lease por sí sola no equivale a fencing.
+
+También se ha comprobado que el Audit Outbox V1 es un patrón durable parcial, pero su dispatcher consulta directamente colecciones de Connected Devices y Marketplace. Debe sustituirse ese acoplamiento por contratos de confirmación/commit marker de los owners. El BeeEventBus V1 es un bus local en memoria basado en listeners Promise.all; no ofrece persistencia, replay, ack/nack ni retry durable. Los eventos críticos requieren Event Delivery Runtime con outbox/inbox, idempotencia, retry/replay y observabilidad; los eventos best-effort deben declararse como tales.
+
+**Regla de paridad:** Lite y Bee Cuore comparten los contratos de Durable Job Runtime y Event Delivery Runtime. No se permite que cada edición ni cada módulo mantenga una cola, scheduler o bus durable alternativo. Estas conclusiones son evidencia de deuda V1 y requisitos normativos; no acreditan implementación en Lite.
