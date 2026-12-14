@@ -2,8 +2,9 @@
 
 ## Estado y alcance
 
-- **Rama:** `feat/template-engine`.
-- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
+- **Rama:** `main` (especificación consolidada).
+- **Referencia histórica auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos` (V1, solo lectura).
+- **Autoridad compartida:** motor nuevo de templates definido en Bee Cuore V2.
 - **Estado en Lite:** especificación documental; no implica implementación.
 - **Alcance:** composición de las superficies, selección de templates, configuración declarativa de páginas, componentes compartidos, apariencia y persistencia.
 
@@ -51,11 +52,11 @@ El motor nuevo de Bee Cuore trabaja con dos targets:
 | Target | Función | Ámbito de preferencia |
 |---|---|---|
 | `public` | Sitio/renderizador público | Hostname |
-| `dashboard` | Workspace privado | Organización/empresa activa |
+| `dashboard` | Workspace privado | Tenant activo y contexto organizativo; localización activa solo si la página/dominio lo requiere |
 
 Cada superficie mantiene su template y modo de apariencia. Cambiar una no debe alterar la otra.
 
-Defaults observados en la rama auditada:
+Defaults observados en la referencia histórica V1:
 - selección general: public `public-basic`, dashboard `obsidian`;
 - sesión de tenant: public `public-minimal`, dashboard `aura-unstyled`.
 
@@ -197,7 +198,7 @@ Si falla la persistencia, el sistema no debe presentar el cambio como confirmado
 
 En Bee Cuore, las preferencias se recuperan mediante endpoints específicos para preferencias autenticadas y superficie pública. El estado local funciona como fallback; los cambios de sesión/organización invalidan respuestas y streams anteriores. La referencia también contempla actualizaciones remotas mediante EventSource.
 
-Lite debe decidir su propia persistencia. Para una sola organización, no debe añadir sincronización en tiempo real si una preferencia persistida y una actualización normal del estado son suficientes.
+Lite debe utilizar el mismo contrato de preferencias/configuración del host que V2. La selección de localización, cuando exista, no cambia TenantContext ni autoriza datos; para preferencias sin necesidad de push basta persistencia y actualización normal de estado.
 
 ## 11. Permisos
 
@@ -235,7 +236,7 @@ El motor de templates no debe acoplarse al instalador ZIP ni al lifecycle de mó
 8. Registro allowlist de layouts y componentes.
 
 ### Simplificar
-- Una sola organización: no replicar complejidad multi-tenant si no existe en Lite.
+- Un Tenant por instalación y varias localizaciones: no incorporar Control Plane ni selector multi-tenant a Lite; la localización es un scope adicional, no una frontera de seguridad.
 - Roles Lite: Owner, Admin, Member y Guest.
 - Catálogo inicial pequeño.
 - Sin instalación de templates externas en v1.
@@ -316,3 +317,21 @@ Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
 | `docs/template-business-model.md` | `80109981d4e4c97ec02846dde6b654860b32b9e3` |
 
 Los SHA identifican los blobs leídos en la auditoría. No se ejecutaron tests ni CI en Bee Cuore ni Lite durante esta documentación.
+
+## Alineación normativa con el motor nuevo de Bee Cuore V2
+
+Lite utiliza el mismo Template Runtime, manifiestos, registro, validación, resolución de superficies, composición, tokens, persistencia de preferencias y lifecycle que Bee Cuore V2. Esta especificación solo concreta el perfil de distribución y las superficies habilitadas en Lite; no autoriza un renderer, registry o sistema de templates alternativo.
+
+- [Alineación arquitectónica V2](../../01-architecture/v2-architecture-alignment.md).
+- [Ecosistema universal de módulos](../../01-architecture/module-ecosystem.md).
+- [V2 — contratos de módulos y contexto de ejecución](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md).
+
+Reglas de aislamiento:
+1. Template y componentes de presentación nunca eligen ni alteran TenantUserContext.
+2. Una localización activa es estado de navegación/contexto de negocio, no una credencial ni una frontera de seguridad.
+3. El host valida que la localización pertenece al Tenant único antes de presentar datos/acciones scoped.
+4. Ocultar una ruta, campo, acción o módulo en una template no sustituye permisos, ACL ni autorización backend.
+5. El motor de templates consume APIs/SDK y capacidades del host; no accede a Query Runtime ni MCP directamente desde la capa visual.
+6. Lite no incluye Platform Admin, Super Organization ni layouts de Control Plane.
+
+**Estado:** alineación documental del motor de templates con V2; implementación y conformidad runtime no acreditadas.
