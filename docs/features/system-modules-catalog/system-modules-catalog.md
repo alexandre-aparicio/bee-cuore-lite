@@ -96,7 +96,7 @@ La pertenencia al Grupo C no implica inclusión gratuita ni instalación por def
 | Bee Contacts | Perfil de capacidades Lite reducido sobre implementación y contratos comunes; entitlement/distribución según decisión comercial. |
 | Bee Devices | Disponibilidad de Devices Lite sujeta a licencia/entitlement específico. |
 | Bee MCP | Instalación/uso sujeto a licencia/entitlement específico. |
-| Bee AI Providers | Capacidad Premium; no queda habilitada por una licencia MCP o Devices. Cualquier modalidad Lite requiere decisión y entitlement propios. |
+| Bee AI Providers | Módulo Premium y opcional instalable en Lite conforme a V2-ADR-003, sujeto a entitlement/licencia propia; no queda habilitado por licencias MCP o Devices. |
 
 Las ediciones/perfiles Lite no deben convertirse en módulos con lógica de dominio duplicada. El manifiesto y el resolver de capacidades/entitlements deben expresar qué distribución y perfil están autorizados en cada edición.
 
