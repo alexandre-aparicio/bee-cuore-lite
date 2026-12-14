@@ -51,22 +51,57 @@ Reglas:
 
 La instalación, la activación, la autorización y el entitlement son estados independientes. La UI no es una frontera de seguridad: el backend debe aplicar las comprobaciones en APIs, jobs y ejecución interna.
 
-## 3. Modelo de edición
+## 3. Modelo de edición: Lite es el hermano pequeño; Cuore, el mayor
+
+Bee Cuore es la edición comercial completa y con mayor alcance operativo y funcional. Bee Cuore Lite es la edición autogestionada, más sencilla y limitada deliberadamente. No son dos productos con arquitecturas distintas: Lite utiliza el mismo núcleo que Bee Cuore, pero expone un perfil de producto más reducido.
+
+La relación debe entenderse como **un hermano mayor y musculoso (Bee Cuore) y un hermano pequeño (Bee Cuore Lite)**: comparten identidad técnica, contratos y motores; el mayor incorpora capacidades de plataforma, operación multi-tenant y catálogo comercial más amplio. Lite no debe arrastrar toda esa complejidad ni recibir automáticamente todas sus funcionalidades.
 
 | Dimensión | Bee Cuore Lite | Bee Cuore |
 |---|---|---|
-| Despliegue | Instalación autogestionada | Plataforma comercial |
-| Tenant operativo | Uno por instalación | Múltiples tenants aislados |
-| Localizaciones | Varias dentro del Tenant único | Varias, distribuidas entre tenants de una empresa |
-| Control plane del proveedor | No incluido | Incluido |
-| Super Admin de plataforma | No existe en Lite | Pertenece al control plane |
-| Core y contratos comunes | Compartidos | Compartidos |
-| Runtime de módulos | Compartido | Compartido |
-| Motor nuevo de templates | Compartido | Compartido |
-| Catálogo funcional | Perfil Lite; incluye módulos base y ediciones Lite expresamente definidas; MCP y Devices Lite requieren licencia | Catálogo gobernado por plataforma y oferta Premium |
-| Licenciamiento | Licencias/entitlements para paquetes de pago autorizados en Lite, incluidos MCP y Devices Lite | Derechos de operador, planes, add-ons, compras y grants según contratos comerciales |
+| Producto | Edición autogestionada y de alcance reducido | Edición comercial completa |
+| Operación | Una instalación y un Tenant operativo | Plataforma multi-tenant; una empresa puede tener varios Tenants aislados |
+| Localizaciones | Varias dentro del Tenant único | Varias por empresa, distribuidas entre uno o varios Tenants |
+| Identidad | Mismo modelo de cuentas globales y memberships; bootstrap inicial del Owner local | Mismo modelo de cuentas globales y memberships entre Tenants |
+| Administración | Owner administra su instalación; no existe Super Admin de plataforma | Control plane del proveedor y Super Admin para operaciones globales |
+| Control plane SaaS | No incluido | Incluido |
+| Contexto y aislamiento | tenantId obligatorio; un único Tenant no elimina los controles | tenantId obligatorio y aislamiento entre todos los Tenants |
+| Core, APIs y SDK | Compartidos | Compartidos |
+| Runtime universal de módulos | Compartido | Compartido |
+| Motor nuevo de templates | Compartido; catálogo más reducido | Compartido; catálogo más amplio |
+| Servicios comunes | Identidad, autorización, auditoría, Files, jobs, eventos y demás contratos comunes que correspondan | Los mismos servicios, más servicios de plataforma cuando proceda |
+| Módulos | Módulos base Lite y ediciones/paquetes autorizados expresamente; MCP y Devices Lite bajo licencia | Catálogo comercial completo, módulos de sistema y capacidades por Tenant |
+| Distribución | Paquetes oficiales instalables por el Owner/Admin, sujetos a compatibilidad y entitlement | Módulos de sistema provisionados y mantenidos por la plataforma; no desinstalables por administradores de Tenant |
+| Licencias | No requiere licencia de operador SaaS; sí licencia específica para módulos de pago habilitados en Lite | Licencia/entitlement del operador y derechos comerciales por Tenant, módulo o capacidad |
+| Evolución | Puede evolucionar a Bee Cuore sin sustituir el núcleo ni los motores | Incorpora capacidades de plataforma y mayor escala sobre el mismo núcleo |
 
-Lite conserva el modelo técnico de Tenant y sus controles de aislamiento. Que solo opere uno no autoriza a eliminar `tenantId`, relajar autorización ni crear un runtime alternativo.
+### 3.1 Lo que Lite comparte y lo que no incorpora
+
+Lite comparte los contratos y mecanismos técnicos necesarios para que el comportamiento de seguridad y los módulos sea coherente entre ediciones. No implica que todos los servicios de plataforma estén desplegados o que todas las superficies estén visibles.
+
+Lite **no incorpora por defecto**:
+- control plane del proveedor;
+- Super Admin ni administración global de empresas cliente;
+- gestión SaaS de contratos, planes y Tenants de terceros;
+- operación multi-tenant en una misma instalación;
+- catálogo completo de módulos Premium;
+- funciones avanzadas de plataforma que no hayan sido aprobadas expresamente para Lite.
+
+Lite **sí conserva**:
+- el modelo de Tenant y el aislamiento server-side;
+- varias localizaciones dentro de su Tenant;
+- cuentas globales, memberships y autorización del modelo compartido, adaptadas al bootstrap local;
+- Owner, Admin, Member y Guest como roles iniciales de producto Lite;
+- runtime universal, manifiestos, lifecycle, firma, confianza y contratos de módulos compartidos;
+- motor nuevo de templates y servicios comunes requeridos por los módulos incluidos.
+
+No se debe crear un Tenant ficticio de plataforma, un Super Admin local ni un segundo sistema de identidad para simplificar Lite. La ausencia del control plane se expresa mediante el perfil de despliegue y las capacidades disponibles.
+
+### 3.2 Consecuencia para la evolución Lite → Bee Cuore
+
+La evolución no debe consistir en sustituir el core ni migrar a otro runtime. Debe consistir en habilitar el modelo operativo multi-tenant, incorporar el control plane y conceder las capacidades/módulos correspondientes, después de ejecutar los procesos de aprovisionamiento y migración que se definan.
+
+No se presupone que una instalación Lite pueda convertirse automáticamente en una plataforma SaaS multi-tenant con un simple cambio de licencia. La ruta de evolución, migración de datos, identidad, organización y operación requiere un procedimiento específico.
 
 ## 4. Contratos comunes que deben reutilizarse
 
