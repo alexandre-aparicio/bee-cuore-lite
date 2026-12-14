@@ -254,3 +254,12 @@ La matriz V1 inicial identifica como prioridades P0 las authorities/ownership ba
 Un módulo Lite o Cuore solo cumple cuando declara ownership único, utiliza Query Specifications + Repository Contract, deriva scope del Execution Context, preserva índices/TTL/transacciones/idempotencia/outbox, aplica policy enforcement central, utiliza OpaqueReferenceCodec y consume/publica MCP exclusivamente mediante Bee MCP Client / Tool Provider Contract. El owner del dominio mantiene la autorización final. AI Providers conserva adapters, conexiones y secretos; Bee MCP no accede directamente a credenciales.
 
 Este apartado registra una auditoría documental, no una certificación runtime. No se modificó código ni se ejecutaron tests, builds, migraciones, GitHub Actions o workflows.
+
+ 
+### Segunda ampliación de evidencia V1 — authorities y módulos consumidores
+
+La auditoría estática V1 `agente-dos` (commit `ec66e76eab3edb2ad9830150134f5247894a618b`) confirma riesgos de ownership que afectan al contrato común: Auth conserva un fallback legacy de Tenant `default`; Bee Accounts consulta y modifica parties/memberships; Bee Organizations consulta parties/relationships; Teams lee users/identity links/parties/policies; Notifications consulta sesiones/users/memberships/tenants durante realtime; Bulk Operations consulta business organizations; Files combina TenantCollection y Mongo raw; MCP Core mantiene conexiones y secretos de IA junto al runtime MCP; Google Maps MCP Connected consulta authorities directamente desde el callback.
+
+Estas superficies son deuda de V1 a migrar. No son excepciones permitidas para Lite. El detalle de archivos, blob SHAs, límites y destino por owner se mantiene en la auditoría V2 enlazada arriba.
+
+La regla de producto/arquitectura no cambia: un solo Query Runtime y un solo Bee MCP Runtime en ambas ediciones. La Super Organization y Super Admin son ámbito de plataforma; el Tenant `default` no es una solución válida para V2. Esta evidencia no certifica el estado de implementación Lite.
