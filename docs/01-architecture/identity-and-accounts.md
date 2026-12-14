@@ -12,6 +12,12 @@ Esta funcionalidad define cómo una persona obtiene una cuenta, demuestra su ide
 
 ## 2. Decisiones de producto
 
+### Alineación obligatoria con Bee Cuore V2
+
+La expresión «cuentas locales a la instalación» describe el límite de despliegue autogestionado de Lite; no autoriza a crear un motor de autenticación, sesión, MFA, revocación o federación distinto del core compartido.
+
+Lite debe adoptar los contratos comunes de Identity/Global Account, Session Authority, Credential Lifecycle y revocación de V2, con un perfil operativo que no requiera un servicio SaaS global ni permita seleccionar otros Tenants. La forma exacta de materializar la cuenta común dentro de una instalación Lite —incluido el alcance de unicidad y la ausencia de vínculos entre instalaciones— queda pendiente de ratificación en la alineación V2. Hasta cerrar esa decisión, esta sección no debe interpretarse como aprobación de una arquitectura de identidad paralela.
+
 ### 2.1 Cuentas locales a la instalación
 
 Una instalación Lite administra sus propias cuentas de usuario. No existe una identidad global de plataforma ni un servicio central obligatorio para iniciar sesión.
