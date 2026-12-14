@@ -8,15 +8,16 @@ Lite no es una demostración, una versión temporal ni un producto técnicamente
 
 ## 2. Modelo de instalación
 
-Cada instalación Lite representa una única organización.
+Cada instalación Lite tiene exactamente un Tenant operativo, vinculado a una organización, y puede gestionar varias localizaciones dentro de ese Tenant.
 
-- La instalación tiene un único ámbito organizativo.
-- La organización puede disponer de varios usuarios.
-- Los usuarios pertenecen a esa organización.
-- No existe en Lite una consola para administrar múltiples organizaciones independientes dentro de la misma instalación.
-- La organización administra su propia instalación y sus datos.
+- El Tenant es la frontera técnica de datos y seguridad.
+- La organización pertenece al Tenant y puede disponer de varios usuarios.
+- Cada localización pertenece a la organización y se asigna al Tenant único.
+- Una localización no crea un Tenant ni sustituye el aislamiento por `tenantId`.
+- No existe en Lite una consola para crear o administrar Tenants adicionales.
+- La organización administra su instalación, usuarios, localizaciones y datos.
 
-Por tanto, *single-tenant* describe el número de organizaciones atendidas por una instalación; no limita el número de usuarios a una sola persona.
+Por tanto, *single-tenant* describe la cardinalidad del Tenant por instalación; no limita el número de usuarios ni de localizaciones.
 
 ## 3. Extensibilidad
 
@@ -54,8 +55,10 @@ Tampoco debe limitarse artificialmente en aspectos como la calidad del motor, la
 
 ## 6. Principios de diseño
 
-1. Una instalación, una organización.
-2. Varios usuarios dentro de esa organización.
+1. Una instalación, exactamente un Tenant.
+2. Una organización vinculada al Tenant.
+3. Varias localizaciones dentro del Tenant.
+4. Varios usuarios y memberships dentro del Tenant.
 3. El mismo motor y contrato técnico de módulos que Bee Cuore.
 4. Las capacidades comerciales se delimitan mediante licencias y capacidades explícitas.
 5. La seguridad y el aislamiento de datos son obligatorios también en Lite.
