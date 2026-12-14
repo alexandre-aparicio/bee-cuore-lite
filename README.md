@@ -2,16 +2,16 @@
 
 Bee Cuore Lite es la edición autogestionada y gratuita de Bee Cuore. Está orientada a una organización que instala y opera su propio entorno en infraestructura bajo su control.
 
-Lite comparte con Bee Cuore el enfoque de plataforma extensible y el contrato técnico de módulos. Su diferencia principal es el modelo de despliegue y explotación: Lite funciona como una instalación independiente para una única organización (*single-tenant*), mientras Bee Cuore ofrece capacidades de plataforma multi-tenant y servicios comerciales asociados.
+Lite comparte con Bee Cuore un único core técnico, los mismos motores y los mismos contratos. Lite opera exactamente un Tenant por instalación y admite varias localizaciones dentro de ese Tenant. Bee Cuore es la edición multi-tenant: una empresa cliente puede tener varios Tenants aislados y distribuir sus localizaciones entre ellos.
 
 > **Estado:** este repositorio documenta el producto, sus principios y la construcción progresiva de sus funcionalidades. La documentación no implica que una capacidad esté implementada.
 
 ## Principios globales
 
-- **Una organización por instalación.** Una instalación Lite corresponde a una organización y puede tener varios usuarios.
+- **Un Tenant por instalación.** Lite conserva un único Tenant operativo, una organización vinculada y varias localizaciones dentro del Tenant; no puede crear Tenants adicionales.
 - **Autogestionado.** La organización instala y administra Lite en su propio servidor.
 - **Extensible.** Lite permite instalar y utilizar módulos compatibles.
-- **Compatibilidad del ecosistema.** El motor, el contrato de módulos, las APIs y el SDK deben mantener compatibilidad con Bee Cuore.
+- **Core y motores compartidos.** Module Runtime, Query Runtime, Bee MCP Runtime, Template Runtime, APIs y SDK mantienen los mismos contratos que Bee Cuore.
 - **Sin recortes artificiales.** Las diferencias comerciales no deben romper el motor ni impedir que un módulo compatible funcione en Lite.
 - **Evolución transparente.** Las diferencias deben expresarse como capacidades de plataforma y licencia, no como incompatibilidades técnicas ocultas.
 - **Seguridad común.** La simplificación single-tenant no elimina los controles de identidad, autorización ni aislamiento.
@@ -25,6 +25,10 @@ Lite comparte con Bee Cuore el enfoque de plataforma extensible y el contrato t�
 
 ### Gobierno y arquitectura
 - [Estándar tecnológico y versiones](docs/00-product/technology-stack.md)
+- [Modelo de Tenant y localizaciones](docs/01-architecture/tenant-model.md)
+- [Alineación arquitectónica con Bee Cuore V2](docs/01-architecture/v2-architecture-alignment.md)
+- [Contrato universal Query Runtime y Bee MCP Runtime](docs/01-architecture/universal-query-and-mcp-runtime-contract.md)
+- [Ecosistema universal de módulos](docs/01-architecture/module-ecosystem.md)
 - [Estado de documentación](docs/documentation-status.md)
 
 ## Desarrollo por funcionalidades
@@ -34,7 +38,7 @@ Cada funcionalidad se trabaja en su propia rama `feat/*`. La rama contiene la es
 Las ramas de funcionalidad se integran en `main` mediante revisión cuando están terminadas. No se considera implementada una funcionalidad solo porque exista su especificación.
 
 ### Funcionalidades en curso
-- [Modelo de Tenant y organización — rama feat/tenant-organization-model](https://github.com/alexandre-aparicio/bee-cuore-lite/tree/feat/tenant-organization-model)
+- [Modelo de Tenant y organización](docs/01-architecture/tenant-model.md)
 
 ## Repositorios de referencia
 
