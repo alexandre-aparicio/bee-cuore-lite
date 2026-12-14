@@ -2,15 +2,15 @@
 
 ## Estado
 
-- **Rama:** `feat/module-engine`.
-- **Tipo:** especificación técnica para el runtime local de Lite.
-- **Depende de:** [Contrato de manifiesto v1](./module-manifest-v1.md) y arquitectura global en `main`.
-- **Estado:** propuesta de contrato; el catálogo de capacidades se debe ratificar antes de programar adaptadores.
+- **Rama:** `main` (especificación consolidada).
+- **Tipo:** perfil Lite del runtime universal compartido con Bee Cuore V2; no es un runtime alternativo.
+- **Depende de:** [Contrato de manifiesto v1](./module-manifest-v1.md), [ecosistema universal](../../01-architecture/module-ecosystem.md) y contratos normativos de Bee Cuore V2.
+- **Estado:** especificación documental; decisiones pendientes y conformidad de implementación no acreditadas.
 - **No implica:** que estos servicios, interfaces o endpoints estén implementados en Lite.
 
 ## 1. Objetivo
 
-El runtime es la única autoridad local que convierte un artefacto validado en un módulo disponible y ejecutable. Debe normalizar los módulos incluidos con el host y los paquetes instalados, sin mantener un registro de permisos, rutas, dependencias o estados distinto para cada origen.
+El runtime compartido es la única autoridad que convierte un artefacto validado en un módulo disponible y ejecutable. Lite aplica el mismo contrato, con su perfil de distribución y un único Tenant por instalación; no mantiene una implementación alternativa del motor. Debe normalizar los módulos incluidos con el host y los paquetes instalados, sin mantener un registro de permisos, rutas, dependencias o estados distinto para cada origen.
 
 El runtime no es un marketplace, no decide por sí solo derechos comerciales y no confunde paquete almacenado con módulo activo.
 
@@ -98,7 +98,7 @@ El host publica capacidades versionadas, no objetos internos completos ni claves
 | Capacidad propuesta | Contrato funcional | Riesgo/condición |
 |---|---|---|
 | `identity.current-user.v1` | Identidad autenticada mínima y claims no secretos | No expone credenciales ni tokens de firma. |
-| `organization.current-context.v1` | Contexto de la organización Lite derivado del servidor | No acepta un organizationId arbitrario del cliente. |
+| `organization.current-context.v1` | Fachada de contexto organizativo Lite derivada del contexto Tenant validado | No acepta organizationId ni tenantId arbitrarios del cliente; no sustituye al TenantUserContext. |
 | `authorization.check.v1` | Consulta/guard de permisos efectivos | El handler debe ejecutar la comprobación en backend. |
 | `database.module-scope.v1` | Repositorios/colecciones propiedad del módulo | No expone acceso a colecciones privadas de otros módulos. |
 | `logging.module.v1` | Logger con módulo y correlación automáticos | No registra secretos ni datos sensibles. |
@@ -115,7 +115,7 @@ Esta tabla es un catálogo candidato, no una lista de servicios ya disponibles. 
 
 #### 5.1.1 Semántica del contexto Tenant/organización
 
-La capacidad `organization.current-context.v1` es una fachada de contexto de producto, no un selector de Tenant. El host resuelve el único Tenant de la instalación Lite, la organización vinculada y la membership activa a partir de la sesión autenticada.
+La capacidad `organization.current-context.v1` es una fachada de contexto de producto, no un selector de Tenant. El host resuelve el Tenant único, la organización vinculada, las localizaciones disponibles y la TenantMembership activa a partir de Session Authority y del contexto de ejecución común. La fachada no constituye una segunda autoridad de identidad ni de seguridad.
 
 - El contexto de seguridad y aislamiento de datos sigue siendo `tenantId`, conforme a `tenant-model.md`.
 - `organizationId` identifica la organización asociada; no sustituye al Tenant ni demuestra pertenencia.
@@ -123,7 +123,7 @@ La capacidad `organization.current-context.v1` es una fachada de contexto de pro
 - El módulo y el cliente no pueden elegir, sobrescribir ni elevar el contexto enviando un `tenantId` u `organizationId`.
 - Las consultas y escrituras que requieren aislamiento deben aplicar el `tenantId` del contexto validado; no basta con filtrar por un identificador de organización recibido en una petición.
 
-Esta semántica mantiene la experiencia single-tenant de Lite sin retirar el contrato técnico de Tenant compartido con Bee Cuore.
+Esta semántica mantiene el perfil Lite de un Tenant por instalación y varias localizaciones, sin retirar ni modificar el contrato técnico de Tenant compartido con Bee Cuore.
 
 ### 5.2 Reglas del catálogo
 
@@ -141,6 +141,19 @@ Esta semántica mantiene la experiencia single-tenant de Lite sin retirar el con
 Bee Cuore mantiene una allowlist de `requiredServices`/ `optionalServices` con claves como `mongoDbName`, `sessionIdSecret`, `pluginPackagePath` y credenciales de proveedores. Es útil como control de compatibilidad heredado, pero no debe ser la API pública del ecosistema.
 
 Lite debe traducir servicios heredados a capacidades versionadas y no entregar secretos base. En particular, los módulos no reciben JWT signing secret, credenciales de base de datos, claves privadas de publicador ni rutas internas del host.
+
+## 5.2 Query Runtime y Bee MCP Runtime obligatorios
+
+El runtime de módulos no implementa motores de consulta ni un transporte MCP propio. Todo módulo utiliza el contrato único adoptado en [universal-query-and-mcp-runtime-contract.md](../../01-architecture/universal-query-and-mcp-runtime-contract.md), cuya autoridad normativa está en Bee Cuore V2.
+
+- Las lecturas y escrituras de dominio pasan por Query Runtime y Domain Repository con contexto tipado, tenant scope y location scope cuando corresponda.
+- Los módulos no reciben conexiones Mongo, colecciones, cursores ni pipelines raw.
+- Los módulos que publican tools declaran Tool Provider Contract; Bee MCP Runtime registra y ejecuta.
+- Los módulos que consumen tools usan Bee MCP Client; no conectan directamente con servidores MCP ni proveedores IA.
+- Bee AI Providers conserva la propiedad de catálogo, adapters, conexiones y secretos.
+- Los permisos declarados en el manifiesto no sustituyen la autorización del owner del dominio en el momento de ejecutar.
+
+La instalación/activación de un módulo, su entitlement y la autorización de cada operación son controles distintos. La distribución Lite no crea una ruta de ejecución diferente.
 
 ## 6. Registro de permisos
 
@@ -256,14 +269,14 @@ La UI nunca debe presentar «sandboxed» por el mero hecho de usar Fastify encap
 ### Seguridad
 - Pruebas intentan leer colecciones de otros módulos y deben fallar.
 - Pruebas intentan acceder a `process.env`, filesystem y servicios no declarados y deben fallar según la interfaz disponible.
-- El frontend no puede elevar permisos ni elegir contexto organizativo.
+- El frontend no puede elevar permisos ni elegir Tenant o location scope; el host deriva y valida ambos.
 - Auditoría registra operaciones y cambios de estado.
 
 ---
 
 ## 11. Evidencia Bee Cuore contrastada
 
-Repositorio `alexandre-aparicio/bee-cuore`, rama `feat/module-trust-certification`:
+Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos` (evidencia histórica V1; solo lectura):
 
 | Archivo | Blob SHA | Qué evidencia aporta |
 |---|---|---|
@@ -289,3 +302,14 @@ Se han leído los archivos indicados. No se ejecutaron tests ni workflows CI en 
 7. Solo después, Package Intake, Trust Manager y Lifecycle Manager.
 
 No se deben implementar todos los servicios candidatos de una vez. Cada capacidad entra en el catálogo soportado solo cuando tiene contrato, autorización, límites, pruebas y documentación.
+
+## Alineación normativa V2
+
+- [Contrato universal Query + MCP](../../01-architecture/universal-query-and-mcp-runtime-contract.md).
+- [V2 — contrato universal de consultas e integración MCP](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md).
+- [V2 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md).
+- [V2 — Module Runtime acceptance](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-module-runtime-acceptance.md).
+
+**Perfil Lite:** un Tenant por instalación, varias localizaciones dentro del Tenant, sin Control Plane ni PlatformMembership. El runtime, Query Runtime, Bee MCP Runtime, contratos de repositorio, autorización y lifecycle son compartidos. Solo varían distribución, capacidades habilitadas y derechos.
+
+**Estado:** adopción documental de los contratos compartidos; no acredita runtime implementado ni pruebas de conformidad en Lite.
