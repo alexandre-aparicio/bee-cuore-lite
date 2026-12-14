@@ -70,7 +70,7 @@ Reglas de producto vigentes para esta alineación:
 | Bee Contacts | Módulo Premium completo | Distribución Lite con perfil funcional reducido; derechos y límites propios |
 | Bee Devices | Módulo Premium completo | Distribución/uso de Devices Lite sujeto a licencia/entitlement específico |
 | Bee MCP | Módulo Premium | Instalación/uso sujeto a licencia/entitlement específico |
-| Bee AI Providers | Módulo/capacidad Premium | No se habilita mediante licencias MCP o Devices; cualquier disponibilidad Lite requiere entitlement y decisión comercial explícitos |
+| Bee AI Providers | Módulo/capacidad Premium | Módulo oficial opcional de Lite conforme a V2-ADR-003, sujeto a su propio entitlement/licencia; nunca queda habilitado por licencias MCP o Devices |
 
 Las variantes de distribución Lite no deben convertirse en implementaciones independientes. Cuando el perfil Lite tenga menos funciones, el mismo módulo debe resolver el perfil/capacidades autorizados desde el contrato común. Solo se separarán paquetes o releases cuando el manifiesto y el lifecycle lo requieran, sin duplicar la lógica de dominio.
 
@@ -179,7 +179,7 @@ En Lite:
 - Bee MCP requiere licencia/entitlement específico para instalación y uso.
 - Bee Devices requiere licencia/entitlement específico para la distribución/uso de Devices Lite.
 - Bee Documents y Bee Contacts pueden ofrecer un perfil funcional Lite reducido, sobre la implementación y contratos comunes; el perfil y sus límites se resuelven como capacidades de edición, no como un motor paralelo.
-- Bee AI Providers sigue siendo una capacidad Premium. Una licencia MCP o Devices no concede acceso a AI Providers. Cualquier oferta específica de AI Providers en Lite requerirá una decisión y entitlement propios.
+- Bee AI Providers sigue siendo Premium y figura en V2-ADR-003 como módulo oficial opcional instalable en Lite. Su instalación/uso requiere su propio entitlement/licencia y las capacidades correspondientes; una licencia MCP o Devices no concede acceso a AI Providers.
 - Las licencias de MCP y Devices son independientes. Ninguna concede derechos sobre el otro módulo ni sobre AI Providers.
 
 Flujo conceptual de instalación y uso de un módulo sujeto a licencia:
@@ -243,7 +243,7 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 - Contrato común de licencias de módulos en Lite: emisión, vinculación a instalación, validación, renovación, revocación, funcionamiento offline/grace y recuperación.
 - Claves de entitlement, scopes, límites y política de expiración para MCP y Devices Lite.
 - Matriz detallada de capacidades/perfiles por edición para Documents y Contacts, sin duplicar implementación ni contratos.
-- Decisión comercial específica sobre si Bee AI Providers tendrá alguna modalidad licenciada para Lite.
+- Claves, scopes, límites y política comercial de entitlement para Bee AI Providers en Lite, conforme a su distribución opcional prevista en V2-ADR-003.
 - Si otros módulos Premium tendrán en el futuro una modalidad licenciada para Lite. No se presume.
 - Estrategia de repositorios/paquetes para compartir implementación real, más allá de compartir contratos documentales.
 - Qué documentos V2 están ratificados y cuáles siguen siendo propuestas pendientes.
@@ -255,7 +255,7 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 - [ ] Las funcionalidades están clasificadas en los Grupos A–E.
 - [ ] Los módulos del Grupo C mantienen implementación y contratos comunes; la diferencia se expresa por distribución, capacidades, entitlement, activación y administración.
 - [ ] Bee MCP y Bee Devices requieren licencias/entitlements específicos e independientes en Lite.
-- [ ] AI Providers no queda habilitado por licencias MCP o Devices.
+- [ ] AI Providers, cuando se distribuya en Lite, exige su propio entitlement y no queda habilitado por licencias MCP o Devices.
 - [ ] Documents y Contacts aplican un perfil Lite de alcance reducido sin crear runtimes ni contratos paralelos.
 - [ ] Licencia, instalación, activación, readiness y permisos permanecen separados.
 - [ ] Los contratos comunes tienen una única autoridad y los documentos Lite enlazan a ella o describen solo adaptaciones.
