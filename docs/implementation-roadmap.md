@@ -7,7 +7,7 @@
 
 ## 1. Objetivo y reglas
 
-Este documento convierte la arquitectura documentada en una secuencia de trabajo que permita construir Lite por incrementos verificables. Cada fase debe dejar una base utilizable por la siguiente, con contratos claros y sin introducir infraestructura que todavía no tenga un consumidor.
+Este documento convierte la arquitectura documentada en una secuencia de trabajo que permita construir Lite por incrementos verificables. Cada fase debe dejar una base utilizable por la siguiente, con contratos claros y sin introducir infraestructura que todavía no tenga un consumidor. La clasificación de producto y arquitectura sigue los cinco grupos A–E de `docs/01-architecture/v2-architecture-alignment.md`: core compartido, motores compartidos, módulos compartidos con distribución diferenciada, capacidades exclusivas de Bee Cuore y restricciones propias de Lite.
 
 Reglas de planificación:
 
@@ -66,7 +66,9 @@ El grafo expresa precedencias funcionales, no obliga a desarrollar cada bloque c
 | Autorización/auditoría | Identidad y contexto Tenant | Evaluación central de permisos y registro de acciones | Confiar en roles, Tenant o permisos enviados por el cliente |
 | API/servicios host | Identidad, Tenant y autorización | Contratos HTTP y fachadas internas estables | Convertirse en un segundo motor de permisos |
 | Files | Autorización, persistencia y configuración de almacenamiento | Metadatos, ACL, cuotas, referencias y acceso binario | Exponer rutas físicas o credenciales del proveedor |
-| Runtime de módulos | Servicios host, autorización y contratos API | Registro, manifiestos, capacidades, lifecycle y ejecución | Reimplementar identidad, Tenant, Files o jobs |
+| Runtime de módulos | Servicios host, autorización y contratos API | Registro, manifiestos, capacidades, lifecycle y ejecución común a Lite/Cuore | Reimplementar identidad, Tenant, Files o jobs; confundir disponibilidad técnica con derecho comercial |
+| Módulos del Grupo C | Runtime común, servicios de dominio y resolver de capacidades/entitlements | Funcionalidad compartida con distribución/perfil/licencia por edición | Crear implementaciones o contratos paralelos para Lite |
+| Capacidades de plataforma Bee Cuore | Control Plane y servicios globales | Administración multi-Tenant y comercial de plataforma | Introducir Super Organization o alta de Tenants en Lite |
 | Módulos nativos | Runtime y capacidades requeridas | Superficies funcionales de administración del sistema | Ser instalables/desinstalables como paquetes de terceros |
 | Shell | Identidad/contexto y navegación autorizada | Marco común de aplicación | Duplicar pantallas o reglas de negocio de módulos |
 | Motor nuevo de templates | Shell, runtime de presentación y permisos | Composición y configuración visual declarativa | Modificar permisos, identidad o reglas de dominio |
@@ -96,7 +98,8 @@ Las fases indican el orden recomendado de implementación. Las tareas documental
 
 **Objetivo:** evitar comenzar código sobre contratos incompatibles o decisiones implícitas.
 
-- Ratificar el catálogo de módulos nativos v1 y separar módulos, servicios internos y superficies del shell.
+- Ratificar el catálogo de módulos nativos v1 y separar módulos, servicios internos y superficies del shell conforme a los Grupos A–E de V2.
+- Identificar los módulos del Grupo C y cerrar para cada edición su distribución, perfil de capacidades, entitlement, activación y administración, sin duplicar implementación ni contratos.
 - Ratificar bootstrap coordinado, garantías de idempotencia y recuperación.
 - Cerrar baseline tecnológica de Lite a partir de `docs/00-product/technology-stack.md`, contrastándola con el entorno real de desarrollo/despliegue antes de fijar versiones.
 - Decidir la persistencia inicial y sus capacidades transaccionales/índices, sin asumir automáticamente MongoDB por ser la referencia auditada.
@@ -174,7 +177,7 @@ Orden:
 6. Instalación/actualización de paquetes solo cuando el flujo base sea seguro.
 7. Jobs y migraciones de módulos mediante los contratos ya definidos.
 
-Construir primero los módulos nativos imprescindibles para administrar Lite, no todo el catálogo propuesto de una sola vez. Candidatos iniciales, sujetos a ratificación: organización, usuarios, acceso, módulos, configuración y seguridad. Perfil, localización, apariencia, notificaciones y actividad pueden incorporarse en incrementos posteriores según dependencias y alcance real.
+Construir primero las superficies/módulos nativos imprescindibles para administrar Lite, no todo el catálogo propuesto de una sola vez. Candidatos iniciales, sujetos a ratificación: organización, usuarios, acceso, módulos, configuración y seguridad. Perfil, localización, apariencia, notificaciones y actividad pueden incorporarse en incrementos posteriores según dependencias y alcance real. Los módulos de negocio del Grupo C (Documents, Contacts, Devices, MCP, AI Providers y otros) no se convierten en módulos nativos de administración ni se implementan de nuevo: se distribuyen según el perfil Lite y los entitlements aprobados. MCP y Devices requieren licencias específicas en Lite; AI Providers no queda habilitado por esas licencias.
 
 **Salida:** un módulo nativo puede registrarse, recibir solo las capacidades autorizadas y presentar su interfaz sin duplicar servicios del host.
 
@@ -283,6 +286,7 @@ No se marcará «implementado y verificado» sin evidencia de ejecución identif
 | Decisión | Motivo | Cuándo debe cerrarse |
 |---|---|---|
 | Catálogo y alcance de módulos nativos v1 | Determina pantallas, permisos y dependencias | Antes de Fase 4–5 |
+| Matriz A–E y distribución de módulos Grupo C | Evita duplicar módulos y confundir disponibilidad con entitlement | Antes de integrar cada módulo del Grupo C |
 | Baseline tecnológica y persistencia inicial | Afecta repositorios, transacciones, migraciones y despliegue | Antes de Fase 1 |
 | Contrato de bootstrap e idempotencia | Evita duplicar Owner/Tenant o dejar instalaciones parciales | Antes de Fase 2 |
 | Catálogo inicial de permisos | Afecta API, módulos y UI | Antes de Fase 3 |
@@ -303,7 +307,7 @@ No bloquean el mínimo funcional mientras se mantengan interfaces adecuadas:
 - proveedor de object storage;
 - estrategia de alta disponibilidad y multi-región;
 - escalado automático y dimensionamiento final;
-- Marketplace público y distribución comercial;
+- Marketplace público; la distribución/licenciamiento de módulos del Grupo C puede existir sin incorporar un Marketplace completo a Lite;
 - mensajería, presencia y WebSocket;
 - módulos opcionales no necesarios para administrar la instalación.
 
@@ -323,6 +327,7 @@ Este roadmap no sustituye ni copia las especificaciones. Sus fuentes normativas 
 - Comunicaciones: `docs/features/communications-realtime/communications-realtime-architecture.md`.
 - API/SDK: `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md`.
 - Catálogo de módulos: `docs/features/system-modules-catalog/system-modules-catalog.md`.
+- Alineación de ediciones y clasificación A–E: `docs/01-architecture/v2-architecture-alignment.md`.
 
 Los documentos de feature conservan el detalle y el estado de sus decisiones. Si se modifica un contrato, debe actualizarse su documento propietario y revisarse el impacto sobre este mapa; no se debe mantener una segunda copia normativa aquí.
 
