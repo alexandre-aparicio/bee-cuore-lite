@@ -2,18 +2,19 @@
 
 ## 1. Estado y alcance
 
-- **Rama:** `feat/installation-operations`.
-- **Referencia auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos`.
-- **Estado Lite:** especificación; no implica implementación.
+- **Rama:** `main` (especificación consolidada).
+- **Referencia histórica auditada:** `alexandre-aparicio/bee-cuore`, rama `agente-dos` (V1, solo lectura).
+- **Autoridad compartida:** contratos de `alexandre-aparicio/bee-cuore:v2`.
+- **Estado Lite:** especificación documental; no implica implementación ni conformidad runtime.
 - **Objetivo:** definir cómo instalar, configurar, actualizar, respaldar, restaurar y diagnosticar una instalación completa de Bee Cuore Lite.
 
 Este documento trata el ciclo de vida del **producto completo**. No vuelve a definir:
-- la creación de la cuenta inicial Owner, credenciales ni autenticación: corresponde a `feat/identity-and-accounts`;
-- Tenant, organización y membership: corresponde a `feat/tenant-organization-model`;
-- instalación, actualización, migración y recuperación de módulos: corresponde a `feat/module-engine`;
+- la creación de la Global Account inicial Owner, credenciales, sesiones y autenticación: corresponde a [identidad y cuentas](../../01-architecture/identity-and-accounts.md), bajo los owners Bee Accounts y Bee Authentication de V2;
+- Tenant, organización, localizaciones y membership: corresponden al [modelo Tenant](../../01-architecture/tenant-model.md) y [roles/permisos](../../01-architecture/users-roles-and-permissions.md);
+- instalación, actualización, migración y recuperación de módulos: corresponden al [runtime de módulos](../module-engine/module-runtime-contract.md) y al manifiesto;
 - firma, confianza, certificación y entitlements de módulos: ya tienen contrato en el ecosistema de módulos.
 
-Las referencias de Bee Cuore se consideran evidencia del repositorio auditado, no decisiones automáticas de Lite.
+Las referencias de `agente-dos` se consideran evidencia histórica V1, no decisiones automáticas de Lite. Para contratos compartidos prevalece Bee Cuore V2. Esta feature concreta el perfil de instalación/operación, pero no redefine identidad, seguridad, Query Runtime, Bee MCP Runtime ni lifecycle de módulos.
 
 ## 2. Principios operativos
 
@@ -55,7 +56,7 @@ No es todavía una decisión cerrada ni implica que Lite ya tenga Compose o cont
 
 #### Alcance del perfil
 
-- Un host y una instalación Lite por organización.
+- Un Tenant por instalación Lite, una organización vinculada y varias localizaciones dentro del Tenant.
 - Docker Engine y Docker Compose como runtime de despliegue.
 - Un proyecto Compose con servicios de aplicación y base de datos.
 - Red interna para backend y MongoDB; la base de datos no se publica directamente a Internet.
@@ -108,7 +109,7 @@ La compatibilidad con el VPS no se inferirá a partir de la etiqueta de una imag
 
 Una instalación nativa sin contenedores podría reducir dependencias de Docker, pero aumentaría el trabajo de instalación, aislamiento de servicios y soporte de entornos heterogéneos. No se justifica mantener dos perfiles en v1 sin una necesidad concreta.
 
-Un despliegue multi-host u orquestado resolvería problemas de escala/alta disponibilidad que no son requisitos actuales de Lite single-tenant. Añadirlo desde el principio elevaría los requisitos de operación y recuperación.
+Un despliegue multi-host u orquestado resolvería problemas de escala/alta disponibilidad que no son requisitos actuales del perfil inicial. Lite sigue siendo single-tenant aunque opere varias réplicas; single-tenant no significa single-instance ni limita el número de localizaciones.
 
 **Estado:** propuesta de arquitectura portable; el dimensionamiento y la elección de servicios gestionados quedan deliberadamente abiertos.
 
@@ -207,7 +208,7 @@ Los valores de credenciales del Owner pertenecen a la especificación de identid
 3. Preparar volúmenes/directorios persistentes.
 4. Iniciar la base de datos y esperar su readiness real.
 5. Iniciar la API y esperar healthcheck.
-6. Ejecutar el bootstrap coordinado definido por identidad + Tenant.
+6. Ejecutar el bootstrap coordinado definido por [identidad](../../01-architecture/identity-and-accounts.md) y [modelo Tenant](../../01-architecture/tenant-model.md): un Tenant real, organización vinculada, localizaciones iniciales si se configuran, Global Account Owner y TenantMembership Owner.
 7. Iniciar frontend y comprobar disponibilidad.
 8. Verificar conectividad web/API, versión instalada y estado de migraciones.
 9. Mostrar resumen sin credenciales ni tokens.
@@ -220,7 +221,7 @@ El inventario debe declarar explícitamente qué se persiste y cómo se recupera
 
 | Categoría | Ejemplos | Tratamiento |
 |---|---|---|
-| Base de datos | cuentas, organización, preferencias, configuración, auditoría y datos de módulos | Backup lógico o físico consistente, según tecnología |
+| Base de datos | Global Accounts, credenciales/sesiones, Tenant único, organización, localizaciones, memberships, preferencias, configuración, auditoría y datos de módulos | Backup lógico o físico consistente, según tecnología |
 | Archivos | documentos, adjuntos, imágenes y contenido privado | Backup de volumen/almacenamiento |
 | Paquetes | paquetes de módulos instalados y versiones almacenadas | Backup de artefactos y metadatos asociados |
 | Secretos | claves de cifrado, JWT y credenciales de servicios | Backup cifrado separado y controlado |
@@ -425,7 +426,7 @@ La documentación de despliegue de Bee Cuore contiene referencias a diferentes m
 La inspección de los servicios confirma que el volumen de archivos no es una copia derivable de MongoDB:
 
 - src/plugins/files/files.plugin.ts almacena el contenido binario en filesystem bajo BEE_FILES_DIR (por defecto /data/bee-files).
-- La ruta se particiona por tenant mediante un identificador derivado con SHA-256; los nombres de archivo se almacenan en metadatos MongoDB (tenant_files).
+- La ruta se particiona por Tenant mediante un identificador derivado con SHA-256; los nombres de archivo se almacenan en metadatos MongoDB (tenant_files).
 - El fichero se escribe con creación exclusiva y permisos 0600; el registro MongoDB conserva tamaño, checksum, storage key, tenant y otros metadatos.
 - Recuperar la colección tenant_files sin recuperar el volumen produce referencias a contenido ausente. Recuperar el volumen sin sus metadatos produce contenido huérfano.
 - Los paquetes ZIP instalados se almacenan bajo BEE_PLUGIN_PACKAGES_DIR (por defecto /data/bee-plugins) y su registro/versiones se mantienen en MongoDB. Deben recuperarse en conjunto.
@@ -921,15 +922,15 @@ En el árbol de `agente-dos` inspeccionado, Files aparece como plugin backend co
 
 **Metadatos y contenido están separados:**
 
-- MongoDB conserva `tenant_files`: identificador, organización, nombre original saneado, MIME, tamaño, SHA-256, `storageKey`, usuario que subió el archivo y fecha.
+- MongoDB conserva `tenant_files`: identificador, tenant scope, nombre original saneado, MIME, tamaño, SHA-256, `storageKey`, cuenta que subió el archivo y fecha.
 - El contenido binario se guarda en filesystem, bajo `fileStoragePath` (por defecto `/data/bee-files`).
-- La carpeta de cada organización se deriva de SHA-256 de su identificador; el nombre físico del objeto es un UUID.
+- La carpeta de cada Tenant se deriva de SHA-256 de su identificador; el nombre físico del objeto es un UUID. No se crea una partición de seguridad por localización salvo que una política de dominio lo requiera explícitamente.
 - Los ficheros se crean con permisos `0600`.
 - `tenant_storage_usage` mantiene el consumo y la reserva de cuota se realiza con una actualización atómica en MongoDB.
 
 **La capa funcional aplica seguridad y política:**
 
-- Verifica sesión dashboard, organización activa, permisos, instalación/activación y entitlement del módulo.
+- Verifica sesión mediante Session Authority, TenantMembership/contexto Tenant activo, permisos, instalación/activación y entitlement del módulo.
 - Aplica ACL por recurso además de los permisos generales.
 - Valida MIME declarado frente a firmas/contenido reconocido; no confía únicamente en la extensión.
 - Sanea el nombre recibido y limita el tamaño de entrada.
@@ -1002,7 +1003,7 @@ La selección de proveedor y el uso de servicios gestionados quedan abiertos. No
 
 - La clave física la genera el servidor y no deriva del nombre aportado por el usuario.
 - La clave de objeto no se devuelve al cliente ni se acepta desde módulos como ruta arbitraria.
-- La organización/ámbito se valida antes de cualquier operación y se incorpora a la clave lógica del objeto.
+- El Tenant del contexto validado se comprueba antes de cualquier operación y se incorpora a la clave lógica del objeto; cualquier `locationId` se valida adicionalmente dentro de ese Tenant.
 - Los streams se someten a límites de tamaño, timeout y cancelación; validar el contenido no debe implicar confiar en MIME o extensión.
 - El checksum de contenido se calcula durante la transferencia siempre que sea posible y se conserva como metadato de integridad. El ETag de un proveedor no se tratará como SHA-256.
 - La creación del objeto debe evitar sobrescrituras accidentales. Los reintentos deben distinguir entre objeto ya creado, carga incompleta y conflicto concurrente.
@@ -1021,7 +1022,7 @@ La selección de proveedor y el uso de servicios gestionados quedan abiertos. No
 4. Si las transferencias grandes usarán streaming proxy, multipart o URLs firmadas temporales.
 5. Política de versionado, retención, papelera y borrado definitivo.
 6. Cifrado en reposo gestionado por el proveedor frente a cifrado de aplicación, según sensibilidad y requisitos de recuperación.
-7. Política de deduplicación: por organización, global o desactivada.
+7. Política de deduplicación: por Tenant, global o desactivada. No se deduplica cross-tenant por defecto.
 8. Requisitos de consistencia y reconciliación entre metadatos y objetos.
 9. Paginación, búsqueda y filtros del catálogo de archivos.
 
@@ -1040,8 +1041,8 @@ Estas referencias describen capacidades de los proveedores; no implican que Lite
 ### 10.12.1. Alcance y límites con otras features
 
 Esta sección define los requisitos operativos para ejecutar Lite con más de una instancia. No redefine:
-- identidad, autenticación, MFA, recuperación, expiración ni política de sesiones: corresponden a `feat/identity-and-accounts`;
-- el contrato de jobs que los módulos consumen: corresponde al runtime y a la capacidad versionada `jobs.schedule.v1` de `feat/module-engine`;
+- identidad, autenticación, MFA, recuperación, expiración ni política de sesiones: corresponden a Bee Accounts/Bee Authentication y al perfil Lite de [identidad y cuentas](../../01-architecture/identity-and-accounts.md);
+- el contrato de jobs que los módulos consumen: corresponde al runtime de módulos y a la capacidad versionada `jobs.schedule.v1`;
 - migraciones globales del core, backup, actualización y recuperación: corresponden a esta feature en sus apartados específicos;
 - archivos y almacenamiento binario: corresponden al apartado 10.11.
 
@@ -1051,8 +1052,10 @@ La propiedad de cada contrato queda separada así:
 
 | Responsabilidad | Autoridad |
 |---|---|
-| Identidad, sesiones, MFA, tokens y revocación | Identidad y cuentas |
-| Tenant, organización, membership y contexto de autorización | Modelo Tenant y roles/permisos |
+| Global Account y perfil global | Bee Accounts |
+| Credenciales, MFA, sesiones y revocación | Bee Authentication / Session Authority / Revocation Coordinator |
+| Tenant, organización, localizaciones y membership | Tenant Lifecycle / Membership Authority / Bee Access |
+| Contexto de ejecución y autorización | Execution Context Resolver y authorities V2 |
 | API `jobs.schedule.v1`, permisos y contexto de los jobs solicitados por módulos | Runtime de módulos |
 | Persistencia/leases/ejecución multi-worker, scheduler del core, drenaje y coordinación entre réplicas | Esta feature de instalación y operación |
 | Migraciones de datos del core | Esta feature, coordinador global de migraciones |
@@ -1079,8 +1082,8 @@ Se inspeccionó la rama `agente-dos`. Los hallazgos son de código fuente; no se
 
 ### 10.12.3. Sesiones: persistencia compartida como fuente de verdad
 
-En Bee Cuore, las sesiones de autenticación no dependen de la memoria del proceso:
-- cada sesión tiene un registro persistido con usuario, cliente, organización, expiración, revocación y hash del refresh token;
+En Bee Cuore V1, las sesiones de autenticación no dependen de la memoria del proceso:
+- cada sesión tiene un registro persistido con usuario, cliente, Tenant, expiración, revocación y hash del refresh token;
 - los refresh tokens se rotan mediante una actualización atómica del registro;
 - los hashes de tokens ya utilizados permiten detectar reutilización y revocar la sesión;
 - el guard vuelve a resolver la sesión persistida y el contexto de pertenencia antes de autorizar una petición privada.
@@ -1105,7 +1108,7 @@ Lite debe aplicar estas reglas:
 
 - Ninguna decisión de autorización, revocación, permisos, grants, estado de módulo o integridad de datos dependerá exclusivamente de una entrada de caché.
 - Los datos de caché deberán tener propietario, namespace, TTL y estrategia de invalidación explícitos.
-- La clave de caché incorporará el ámbito funcional y, cuando corresponda, el identificador de usuario/organización para evitar colisiones entre contextos.
+- La clave de caché incorporará el ámbito funcional y, cuando corresponda, Tenant, principal/ACL y location scope para evitar colisiones entre contextos.
 - Los datos sensibles y secretos no se almacenarán en caché compartida salvo necesidad justificada, cifrado y política de expiración específica.
 - La caché podrá perderse o vaciarse sin pérdida de datos de negocio ni necesidad de restauración.
 - Si la caché compartida falla, el sistema deberá degradarse de forma controlada: consultar la fuente de verdad, limitar temporalmente operaciones o rechazar una operación que no pueda autorizarse con seguridad.
@@ -1244,8 +1247,8 @@ MongoDB se utiliza en los ejemplos auditados de Bee Cuore, pero la elección del
 - separación entre rollback de aplicación y recuperación de datos.
 
 ### Simplificar
-- una instalación y una organización;
-- sin DNS wildcard ni resolución multi-tenant por hostname salvo requisito expreso;
+- un Tenant por instalación, una organización vinculada y varias localizaciones;
+- sin Control Plane, Super Organization ni resolución multi-tenant por hostname en Lite;
 - sin procedimientos específicos del VPS comercial de Bee Cuore;
 - sin instalar ni actualizar módulos desde el instalador del core;
 - sin consola compleja de operaciones en v1 si un CLI/runbook seguro cubre el uso inicial.
@@ -1306,3 +1309,26 @@ Repositorio `alexandre-aparicio/bee-cuore`, rama `agente-dos`:
 | `src/plugins/mail/mail.plugin.ts` | `b1568c5b0baaddf92dd2b5cb271c1bd861a5d49a` | Credenciales de correo cifradas con clave externa BEE_MAIL_ENCRYPTION_KEY. |
 
 No se ejecutaron scripts, builds, backups, restauraciones ni CI durante esta auditoría. Los hallazgos describen archivos inspeccionados, no una verificación operativa del sistema.
+
+## 14. Alineación normativa con Bee Cuore V2
+
+Esta especificación es la autoridad Lite para el perfil de instalación y operación. No redefine los contratos transversales compartidos:
+
+- [V2-ADR-007 — Platform Identity y Super Organization](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/platform-identity-and-super-organization-boundary.md): Lite no instala Control Plane ni crea Super Organization; su bootstrap sí crea un Tenant cliente real.
+- [V2-ADR-006 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md): todo proceso HTTP, worker, job y módulo opera con contexto tipado y validado.
+- [Contrato universal Query + MCP](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md): las consultas y tools de instalación/módulos usan los runtimes únicos; no se crean caminos raw.
+- [Contrato de identidad Lite](../../01-architecture/identity-and-accounts.md): Global Account, Credential Authority, Session Authority, TenantMembership y bootstrap Owner.
+- [Contrato universal de módulos](../module-engine/module-runtime-contract.md): lifecycle, jobs y migraciones de módulos.
+
+### Reglas de tenancy y localizaciones en operaciones
+
+1. Una instalación Lite tiene exactamente un Tenant operativo y una organización vinculada.
+2. Puede gestionar varias localizaciones dentro del Tenant; una localización no crea un Tenant.
+3. `tenantId` es la frontera de aislamiento de datos, archivos, sesiones y ejecución. `locationId` es un scope adicional cuando el dominio lo requiere.
+4. Los backups y restores preservan conjuntamente el Tenant, sus memberships, localizaciones, datos, archivos, paquetes y referencias; no se reasignan datos entre Tenants.
+5. Los jobs y workers reconstruyen el contexto autorizado al ejecutar. Un job persistido no conserva permiso indefinido por el mero hecho de haber sido creado.
+6. La sesión compartida se valida mediante Session Authority y Revocation Coordinator; no se crean sesiones locales por réplica ni políticas paralelas.
+7. Secretos de JWT, MFA, MCP, Files y otros dominios tienen owners y ciclos de rotación propios; el instalador los custodia como configuración protegida, no los interpreta ni los reutiliza como una clave universal.
+8. La instalación no ejecuta GitHub Actions ni workflows de desarrollo como parte del runtime del producto.
+
+**Estado:** alineación documental de instalación/operación aplicada. La arquitectura descrita sigue sin acreditar implementación ni pruebas de recuperación, despliegue o escalado en Lite.
