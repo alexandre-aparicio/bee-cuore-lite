@@ -8,14 +8,14 @@ Este repositorio documenta Bee Cuore Lite y coordina su construcción. Debe dist
 
 ### Rama `main`
 
-Contiene la documentación global y transversal:
-- visión y posicionamiento del producto;
-- diferencias generales entre Lite y Bee Cuore;
-- principios arquitectónicos comunes;
-- gobierno de documentación;
-- índice y estado de las funcionalidades.
+Contiene el baseline documental consolidado del producto y los contratos transversales adoptados para Lite:
+- visión, posicionamiento y perfiles de edición;
+- modelo Tenant/localizaciones y roles Lite;
+- contratos compartidos V2 y adaptaciones de edición;
+- ecosistema y runtime universal de módulos;
+- índices, autoridad documental y estado de cada dominio.
 
-No debe acumular especificaciones detalladas de funcionalidades en desarrollo.
+Las ramas `feat/*` siguen siendo espacios de revisión y evolución especializada. Cuando una especificación se consolida en `main`, sus documentos canónicos deben residir en `main` y los enlaces de los índices deben apuntar a esa versión; no se mantendrán copias normativas divergentes.
 
 ### Ramas `feat/*`
 
@@ -61,6 +61,17 @@ La auditoría inicial de la rama `agente-dos` se realizó sobre el árbol con SH
 - `docs/plugin-marketplace.md`
 
 La rama `v2` de Bee Cuore es la referencia arquitectónica para la alineación Lite actual. La rama `agente-dos` permanece como referencia de auditorías históricas de código V1. La rama `main` de Bee Cuore no se utilizará como autoridad para estas decisiones salvo indicación expresa.
+
+## Alineación normativa con Bee Cuore V2
+
+La rama `v2` de `alexandre-aparicio/bee-cuore` es la autoridad de los contratos compartidos. Lite `main` documenta el perfil de edición y las adaptaciones permitidas; no redefine los motores.
+
+- [Alineación arquitectónica V2](01-architecture/v2-architecture-alignment.md): núcleo único, perfiles A–E, topología single-tenant/multi-tenant, distribución de módulos y fronteras de plataforma.
+- [Modelo Tenant y localizaciones](01-architecture/tenant-model.md): exactamente un Tenant por instalación Lite, una organización vinculada y varias localizaciones dentro del Tenant.
+- [Contrato universal Query + MCP](01-architecture/universal-query-and-mcp-runtime-contract.md): adopta Query Specifications, Repository Contract, Tool Provider Contract y Bee MCP Client; no crea runtimes locales.
+- [Ecosistema universal de módulos](01-architecture/module-ecosystem.md): autoridad transversal Lite del ecosistema modular, subordinada a los contratos especializados V2 para responsabilidades compartidas.
+
+**Regla de precedencia:** el contrato compartido de V2 prevalece en los dominios comunes. Lite solo concreta su contexto de edición, distribución, capacidades y derechos. Si aparece una discrepancia, se registra y se corrige el documento dependiente; no se resuelve creando una segunda implementación.
 
 ## Estándar tecnológico global
 
@@ -132,6 +143,7 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 | Roles y permisos | `docs/01-architecture/users-roles-and-permissions.md` | Define Owner, Admin, Member y Guest; el motor común evalúa permisos. |
 | Identidad y cuentas | `docs/01-architecture/identity-and-accounts.md` | Define cuenta, bootstrap Owner, credenciales, sesiones, MFA y recuperación. |
 | Ecosistema de módulos | `docs/01-architecture/module-ecosystem.md` | Autoridad transversal; remite a contratos especializados de manifiesto/runtime. |
+| Consultas y MCP | `docs/01-architecture/universal-query-and-mcp-runtime-contract.md` | Adopta el contrato normativo V2; no acredita runtime implementado en Lite. |
 | Manifiesto de módulos | `docs/features/module-engine/module-manifest-v1.md` | Identidad, paquete, compatibilidad, permisos declarados y firma. |
 | Runtime de módulos | `docs/features/module-engine/module-runtime-contract.md` | Registro, capacidades, permisos, carga y jobs consumidos por módulos. |
 | Templates | `docs/features/template-engine/template-engine-architecture.md` | Motor nuevo de Bee Cuore; no redefine permisos ni runtime de módulos. |
