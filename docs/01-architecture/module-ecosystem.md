@@ -22,6 +22,7 @@ Este documento es la autoridad transversal del ecosistema de módulos, pero no s
 | Identidad, sesiones y recuperación | [Identidad y cuentas](identity-and-accounts.md) |
 | Tenant, localizaciones, membership y roles Lite | [Modelo Tenant](tenant-model.md) y [Roles y permisos](users-roles-and-permissions.md) |
 | Consultas y MCP | [Contrato universal Query + MCP](universal-query-and-mcp-runtime-contract.md); el contrato normativo compartido permanece en Bee Cuore V2 |
+| Referencias públicas e IDs | OpaqueReferenceCodec compartido V2; resolver/desenmascarar no autoriza. Los DTOs y tools aplican la política del owner. |
 
 Las tablas y descripciones de este documento resumen las materias especializadas; no crean una segunda definición normativa. Si dos documentos parecen discrepar, prevalece la autoridad indicada para esa materia y se corrige el resumen dependiente antes de implementar.
 
