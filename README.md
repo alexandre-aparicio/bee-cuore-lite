@@ -52,3 +52,10 @@ Las ramas de funcionalidad se integran en `main` mediante revisión cuando está
 - [Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore)
 
 La rama `v2` de Bee Cuore es la autoridad arquitectónica para los contratos compartidos. `agente-dos` se conserva únicamente como referencia histórica de auditorías de implementación V1. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
+
+
+### Paridad de contratos API, DTO, errores y eventos
+- [Adopción Lite de contratos API/DTO, errores, MCP y Event Delivery](docs/01-architecture/api-dto-errors-mcp-event-delivery-parity.md)
+- Autoridad normativa: [auditoría V2 de contratos API/DTO, MCP y Event Delivery](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/api-dto-errors-mcp-event-delivery-audit.md)
+
+La adopción es documental; no acredita implementación ni paridad runtime.
