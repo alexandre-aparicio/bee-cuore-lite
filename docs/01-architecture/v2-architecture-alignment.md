@@ -1,6 +1,6 @@
 # Alineación arquitectónica con Bee Cuore V2
 
-- **Rama:** `feat/v2-architecture-alignment`.
+- **Rama:** `main` (documentación consolidada).
 - **Repositorio de referencia:** `alexandre-aparicio/Bee-cuore`, rama `v2`.
 - **Repositorio destino:** `alexandre-aparicio/bee-cuore-lite`.
 - **Estado:** primera consolidación de criterios y registro de discrepancias.
