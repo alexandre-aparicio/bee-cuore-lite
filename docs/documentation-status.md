@@ -237,3 +237,11 @@ El último corte de Lite `main` (`0a060ee8e11a95835601a9351029c745f2ccde4a`) ado
 Lite adopta además el lifecycle de Account Identity Link: la suspensión conserva cuenta/link/party; la retirada archiva el vínculo sin borrar la party ni su historial; la reactivación exige verificación de los owners y no usa coincidencia de email; la purga física queda sujeta a política explícita.
 
 **Estado:** ambas brechas están cerradas documentalmente. Permanecen pendientes el diseño ejecutable, schemas/índices, API, receipts/leases/outbox/compensaciones, política concreta de retención/purga y verificación de implementación. La siguiente auditoría debe recorrer los módulos que consumen o publican Query Runtime/Bee MCP Runtime y registrar evidencia por módulo. Esta actualización es documental; no se ejecutaron tests, builds, migraciones, Actions ni workflows.
+
+### Auditoría inicial de Query Runtime y Bee MCP Runtime — 14-12-2026
+
+La auditoría estática inicial se registra en [Query/MCP module audit de Bee Cuore V2](https://github.com/alexandre-aparicio/Bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/query-mcp-module-audit.md). La referencia V1 `agente-dos` contiene un MCP Core legacy con registry/orchestrator propio y repositorios de módulos con acceso Mongo directo (algunos usan `TenantCollection`); deben migrarse a los contratos universales V2, no convertirse en variantes por edición.
+
+El árbol inspeccionado de Lite `main` no contiene fuentes de runtime identificables en ese corte documental. Por tanto, la adopción documental de Query/MCP está confirmada, pero la implementación Lite queda pendiente de evidencia. No se afirma ausencia definitiva de código ni paridad runtime. Próximo paso: inventario exhaustivo de módulos V1 como providers/consumers MCP y repositorios/callsites Query, y contraste con un árbol fuente Lite verificable.
+
+Esta revisión es estática y documental. No se modificó código ni se ejecutaron tests, builds, migraciones, Actions o workflows.
