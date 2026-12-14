@@ -301,3 +301,28 @@ La arquitectura común debe formalizar un Durable Job Runtime con Job Handler Co
 También se ha comprobado que el Audit Outbox V1 es un patrón durable parcial, pero su dispatcher consulta directamente colecciones de Connected Devices y Marketplace. Debe sustituirse ese acoplamiento por contratos de confirmación/commit marker de los owners. El BeeEventBus V1 es un bus local en memoria basado en listeners Promise.all; no ofrece persistencia, replay, ack/nack ni retry durable. Los eventos críticos requieren Event Delivery Runtime con outbox/inbox, idempotencia, retry/replay y observabilidad; los eventos best-effort deben declararse como tales.
 
 **Regla de paridad:** Lite y Bee Cuore comparten los contratos de Durable Job Runtime y Event Delivery Runtime. No se permite que cada edición ni cada módulo mantenga una cola, scheduler o bus durable alternativo. Estas conclusiones son evidencia de deuda V1 y requisitos normativos; no acreditan implementación en Lite.
+
+
+## Auditoría documental cruzada — séptima pasada: invariantes de persistencia y concurrencia
+
+La referencia V1 inspeccionada demuestra que la conformidad del Query Runtime y de los runtimes asíncronos debe preservar más que el acceso centralizado a Mongo. Bee Cuore Lite adopta las mismas reglas normativas:
+
+- **Index Manifest único:** cada módulo declara índices, claves únicas globales/Tenant-scoped, índices parciales, TTL, finalidad y owner. El manifiesto no autoriza a módulos ordinarios a crear queries Mongo privadas.
+- **Idempotencia común:** claves tipadas, con owner, scope, retención y semántica de replay. Jobs, comandos, tools MCP, importaciones y eventos no inventan mecanismos incompatibles.
+- **Durable Job Runtime:** claim y lease condicionales más fencing token monotónico; las escrituras de resultado/checkpoint validan la concesión vigente. Worker ID y fecha de lease no bastan como fencing.
+- **Uncertain writes:** reconciliación mediante receipt/idempotency key o consulta al owner antes de reintentar; no se repite a ciegas un efecto externo.
+- **Event Delivery:** outbox/inbox con commit marker recuperable, deduplicación de consumidores, retry y dead-letter persistidos. El bus local en memoria solo sirve para eventos declarados best-effort.
+- **TTL y retención:** el owner declara propósito, duración y datos afectados. TTL no sustituye autorización, revocación ni política de retención de auditoría.
+- **Atomicidad:** cada comando declara si requiere atomicidad de documento, transacción multi-documento, saga o compensación. No se promete exactly-once; la garantía se construye con persistencia recuperable e idempotencia.
+- **Ownership:** constraints y referencias almacenadas localmente no transfieren la propiedad de Users, Memberships, Identity, Files ni otros dominios. Los consumidores usan contratos del owner y scope derivado del Execution Context.
+
+### Invariantes de dominio detectados que deben conservarse
+
+- Connected Devices: unicidad de credenciales, pairing challenge efímero, replay detection, rotación/revocación y recuperación idempotente.
+- Time Tracking: una sesión activa por usuario/Tenant y una corrección pendiente por evento.
+- Bulk Operations: unicidad de filas y checkpoints, idempotencia por fila/job, recuperación de claims y escrituras inciertas.
+- Marketplace/Plugin lifecycle: una operación activa por Tenant/plugin y recuperación segura de workers.
+
+Estas son reglas de aceptación compartidas, no implementaciones Lite separadas. Los módulos mantienen el ownership y las reglas de dominio; Query Runtime y Durable Job/Event Delivery Runtimes proporcionan ejecución uniforme.
+
+**Estado:** adopción documental del contrato de invariantes; implementación Lite no acreditada en el repositorio documental inspeccionado. No se modificó código ni se ejecutaron tests, builds, migraciones, Actions o workflows.
