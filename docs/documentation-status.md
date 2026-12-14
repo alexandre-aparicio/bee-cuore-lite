@@ -183,7 +183,7 @@ Se ha realizado una revisión documental cruzada de las áreas de producto, tecn
 7. Ratificar las decisiones abiertas enumeradas en cada feature antes de convertir propuestas en contratos públicos.
 8. Ratificar el catálogo de módulos de sistema de Lite y distinguir los módulos incluidos de los servicios internos no desinstalables.
 
-**Resultado:** la alineación documental de los contratos prioritarios está aplicada. Se mantiene una discrepancia normativa concreta en identificadores de login: el contrato V2 inspeccionado describe login por email, mientras Lite conserva `OWNER_USERNAME`; debe ratificarse una extensión común de Credential Authority antes de implementar. También quedan pendientes decisiones operativas de bootstrap, schemas y aceptación. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
+**Resultado:** la alineación documental de los contratos prioritarios está aplicada. V2 admite `email` y `username` como login identifiers y Lite utiliza `OWNER_USERNAME` dentro del namespace de su instalación. Quedan pendientes decisiones operativas de bootstrap, schemas/índices ejecutables, inventario exhaustivo de API y aceptación. Esta conclusión se limita a la documentación inspeccionada y no certifica el código ni la implementación de Lite.
 
 ## Siguientes bloques de trabajo
 
@@ -214,7 +214,7 @@ Toda afirmación técnica relevante debe vincularse a código, pruebas o documen
 
 En esta continuación se actualizaron en Lite `main`:
 
-- `docs/01-architecture/identity-and-accounts.md`: adopta Global Account y separa Bee Accounts, Bee Authentication, Bee Identity, TenantMembership y Session Authority. Distingue bootstrap Owner cliente de bootstrap Super Admin. Deja registrada la discrepancia pendiente de `OWNER_USERNAME` frente al login por email documentado en V2.
+- `docs/01-architecture/identity-and-accounts.md`: adopta Global Account y separa Bee Accounts, Bee Authentication, Bee Identity, TenantMembership y Session Authority. Distingue bootstrap Owner cliente de bootstrap Super Admin. Adopta `OWNER_USERNAME` conforme al contrato V2 de login identifiers email/username.
 - `docs/features/installation-operations/installation-operations-architecture.md`: establece Tenant como frontera de datos, localizaciones como scope adicional, sesiones bajo Session Authority y coordinación de bootstrap. Corrige referencias de almacenamiento y backup que utilizaban organización como si fuera frontera de aislamiento.
 - `docs/features/module-engine/module-runtime-contract.md`: establece runtime compartido y obligatoriedad de Query Runtime/Bee MCP Runtime; elimina la idea de un runtime Lite alternativo.
 - `docs/features/api-and-sdk-contracts/api-and-sdk-architecture.md`: subordina API/SDK a las authorities y runtimes comunes; prohíbe accesos alternativos a datos y MCP.
