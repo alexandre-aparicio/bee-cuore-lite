@@ -47,6 +47,18 @@ Son autoridades y mecanismos de la plataforma. Pueden tener APIs/capacidades, pe
 
 Un servicio puede ser utilizado por varios módulos a través de una capability versionada. Eso no convierte la capability en un módulo ni permite al consumidor acceder a la implementación interna.
 
+### 2.1.1 Módulos de dominio core compartidos (obligatorios)
+
+Además de los servicios internos del host, V2 define módulos de dominio que forman parte del core compartido y no son módulos comerciales opcionales del Grupo C. Lite debe disponer de ellos con el mismo contrato que Bee Cuore; su presencia no implica que todas sus pantallas o capacidades de administración deban exponerse en la instalación limpia.
+
+| Módulo core compartido | Ownership | Perfil Lite |
+|---|---|---|
+| Bee Accounts | Global Account profile, login identifier associations y Account Identity Link | Obligatorio para el modelo Global Account y su vínculo con identidad de persona; no posee credenciales ni memberships. |
+| Bee Identity | Parties tenant-scoped de persona/empresa y sus atributos de identidad | Obligatorio como owner de parties; no crea una identidad de Super Admin ni Party ficticia. |
+| Bee Relationships | Relaciones tipadas y temporales entre parties | Mismo módulo/contrato disponible; no sustituye membership, roles, permisos ni ACL. |
+
+Estos módulos no deben clasificarse como los cinco módulos opcionales del Grupo C de V2-ADR-003 ni como pantallas de administración independientes. Su lifecycle y disponibilidad pertenecen al core compartido. Bee Contacts y otros módulos opcionales pueden depender de ellos mediante contratos de owner, sin acceder a sus colecciones.
+
 ### 2.2 Módulos/superficies de administración nativos de Lite
 
 Son unidades funcionales de administración incluidas con Lite, con descriptor, permisos, navegación/API y estado de disponibilidad. Se registran desde una allowlist explícita del host. No son los módulos de negocio del Grupo C ni sustituyen su distribución. Su gobierno/lifecycle se define en el host y no pueden ser sustituidos por un ZIP de tercero ni desinstalados por un administrador de la instalación.
@@ -84,7 +96,7 @@ Los IDs son propuestas de identidad lógica, no IDs ya implementados ni manifies
 
 Este catálogo debe leerse conforme a la clasificación de cinco grupos definida en [alineación V2](../../01-architecture/v2-architecture-alignment.md) y V2-ADR-003 de Bee Cuore:
 
-- **Grupo A — Core obligatorio compartido:** servicios internos del host descritos en 2.1. Son autoridades comunes, no módulos desinstalables.
+- **Grupo A — Core obligatorio compartido:** servicios internos del host descritos en 2.1 y módulos de dominio core compartidos descritos en 2.1.1 (Bee Accounts, Bee Identity y Bee Relationships). Son owners comunes y no son módulos comerciales opcionales.
 - **Grupo B — Motores compartidos:** Module Runtime, Bee MCP Runtime, AI Providers Runtime, Template Runtime nuevo, repositorios, APIs y SDK. No se crean motores alternativos para Lite.
 - **Grupo C — Módulos compartidos con distribución diferente:** Bee Documents, Bee Contacts, Bee Devices, Bee MCP, Bee AI Providers y otros módulos definidos por V2. Implementación y contratos comunes; distribución, perfil de capacidades, entitlement, activación y administración pueden variar por edición.
 - **Grupo D — Capacidades exclusivas de Bee Cuore:** Control Plane, administración global de empresas/Tenants, Super Organization y Super Admin. No se incluyen en el catálogo Lite.
@@ -122,11 +134,11 @@ En `src/index.ts` se registran explícitamente 20 plugins:
 | `messages` | Conversaciones directas y de equipo, historial y realtime. | Módulo funcional opcional; no es requisito de sistema. |
 | `mail` | Cuentas IMAP/POP3, SMTP, sincronización y envío. | Integración opcional, no parte del arranque limpio. |
 | `localization` | Preferencia de idioma y valor predeterminado de organización/equipo. | Incluir la funcionalidad básica; puede ser módulo nativo o servicio UI del host. |
-| `bee-identity` | Identidades de persona/empresa (Party), separadas de cuenta y Tenant. | No copiar como dependencia obligatoria de Lite; evaluar si un módulo de negocio futuro lo necesita. |
-| `bee-relationships` | Relaciones temporales entre personas y empresas. | Dominio de negocio opcional; fuera del sistema base. |
+| `bee-identity` | Identidades de persona/empresa (Party), separadas de cuenta y Tenant. | Módulo core compartido obligatorio según V2; Bee Contacts y Bee Accounts consumen su contrato. No requiere exponer una consola de administración de parties en la instalación limpia. |
+| `bee-relationships` | Relaciones temporales entre personas y empresas. | Módulo core compartido obligatorio según V2; no equivale a membership ni autorización y no requiere una superficie de administración inicial. |
 | `native-modules` | Registro y activación de módulos nativos de Bee Cuore. | No replicar como motor separado: Lite utiliza el runtime universal ya especificado. |
 | `bee-organizations` | Organizaciones empresariales reales, unidades, departamentos y asignaciones. | No confundir con el Tenant de Lite; opcional para un módulo de gestión empresarial. |
-| `bee-accounts` | Enlace cuenta-persona y perfil/avatar. | Reutilizar solo la necesidad de perfil; evitar exigir el modelo Party completo. |
+| `bee-accounts` | Enlace cuenta-persona y perfil/avatar. | Módulo core compartido obligatorio según V2; utiliza Global Account y Account Identity Link, sin poseer credenciales ni parties. |
 | `bee-access` | Políticas de acceso por recurso/ámbito y roles personalizados. | Reutilizar principios de evaluación; Lite v1 conserva roles fijos y permisos del núcleo/módulos. |
 | `bee-personal-area` | Portal personal de una persona y sus relaciones empresariales. | Excluir del sistema base; es una superficie de producto separada. |
 | `bulk-operations` | Importaciones, operaciones masivas, revisiones y jobs durables. | Capacidad opcional; el servicio durable de jobs sí pertenece al host. |
@@ -144,7 +156,7 @@ En `src/index.ts` se registran explícitamente 20 plugins:
 - `notifications` mantiene datos persistentes, mientras que su transporte realtime observado es local al proceso. Lite debe aplicar el contrato SSE/adaptador compartido definido en Communications, no copiar WebSocket por defecto.
 - `localization` es pequeño y está separado, pero su funcionalidad puede exponerse como capacidad común y una superficie nativa; no se debe duplicar el resolver de locale.
 - `platform-admin` contiene conceptos incompatibles con la edición Lite (Super Organization/Super Admin).
-- La referencia tiene dominios empresariales ricos (Party, relaciones, unidades, portal personal) que no son equivalentes al Tenant único de Lite.
+- La referencia tiene dominios empresariales ricos (Party, relaciones, unidades, portal personal) que no son equivalentes al Tenant único de Lite. Bee Identity y Bee Relationships siguen siendo módulos core compartidos; las estructuras empresariales avanzadas de Bee Organizations pueden distribuirse como módulo opcional.
 - La referencia incluye navegación y ajustes en el host Angular; no todo elemento del menú corresponde a un plugin backend independiente.
 
 ### 3.3 Ambigüedad detectada en los identificadores runtime
@@ -204,7 +216,10 @@ Estas funcionalidades pueden distribuirse como módulos opcionales si se aprueba
 
 | Dominio funcional | Autoridad de datos/operación | Módulo/superficie |
 |---|---|---|
-| Cuenta, login, sesión, MFA y recuperación | Identity/Auth del host | Security y Profile consumen sus APIs. |
+| Cuenta y perfil global | Bee Accounts (core compartido) | Security y Profile consumen sus APIs. |
+| Credenciales, login, sesión, MFA y recuperación | Bee Authentication / Session Authority | Security y Profile consumen sus APIs. |
+| Party de persona/empresa | Bee Identity (core compartido) | Owner de identidad de negocio; no se fusiona con Global Account. |
+| Relaciones entre parties | Bee Relationships (core compartido) | Relaciones de negocio; nunca grants de acceso. |
 | Tenant, organización y membership | Tenant service del host | Organization y Users. |
 | Roles y permisos efectivos | Authorization engine del host | Access. |
 | Auditoría | Audit service del host | Activity es lector autorizado. |
