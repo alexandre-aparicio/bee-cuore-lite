@@ -27,13 +27,24 @@ Que un módulo utilice el runtime común no significa que sea gratuito, que veng
 
 ### 2.1 Clasificación de módulos para Lite
 
-La decisión de producto comunicada para esta alineación es:
+La clasificación acordada para esta alineación es:
 
-- Los módulos funcionales que V2 reserva para Bee Cuore Premium siguen siendo **Premium**. No se incorporan al catálogo gratuito ni a la instalación limpia de Lite.
-- No se deben copiar automáticamente a Lite los cinco módulos descritos en el catálogo Premium de V2.
-- **Bee MCP (`bee.mcp`) constituye la excepción expresamente indicada:** en Lite podrá instalarse mediante el licenciamiento correspondiente. La licencia autoriza la instalación conforme a su scope; el uso efectivo seguirá sujeto a entitlement vigente, compatibilidad, activación/readiness y permisos.
-- Esta excepción no convierte MCP en una capacidad gratuita ni habilita automáticamente Bee AI Providers, cuotas, proveedores externos u otros módulos Premium.
-- Cualquier otra excepción de disponibilidad para Lite requiere una decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo de V2.
+| Módulo/capacidad | Bee Cuore Premium | Bee Cuore Lite |
+|---|---|---|
+| Bee MCP | Premium | Instalación mediante licencia/entitlement específico |
+| Bee AI / AI Providers | Premium | Premium; no habilitado por una licencia MCP |
+| Bee Documents | Premium | Puede existir un módulo Bee Documents Lite, de alcance funcional reducido |
+| Bee Contacts | Premium | Puede existir un módulo Bee Contacts Lite, de alcance funcional reducido |
+| Bee Devices | Premium según catálogo V2 | No se habilita por defecto; requiere decisión específica de producto/licencia |
+
+Reglas:
+
+- Los módulos Premium de V2 no se trasladan automáticamente al catálogo gratuito ni a la instalación limpia de Lite.
+- **MCP y AI son Premium.** La excepción de MCP es que su paquete podrá instalarse en Lite mediante el licenciamiento correspondiente. Esto no hace gratuito MCP ni habilita AI, AI Providers o proveedores externos.
+- **Documents y Contacts siguen siendo Premium en su edición completa**, pero se permite desarrollar ediciones Lite independientes. Estas ediciones no son una rebaja automática de entitlement de las versiones Premium: tendrán alcance, capacidades, dependencias y límites definidos explícitamente para Lite.
+- Documents Lite y Contacts Lite utilizarán el mismo manifiesto, runtime, seguridad, APIs base, Files Service y motor nuevo de templates. No tendrán motores ni mecanismos de instalación paralelos.
+- La compatibilidad técnica con el runtime no concede derechos comerciales ni determina qué edición del módulo puede instalarse.
+- Cualquier otro módulo o excepción de disponibilidad para Lite requiere decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo V2.
 
 La instalación, la activación, la autorización y el entitlement son estados independientes. La UI no es una frontera de seguridad: el backend debe aplicar las comprobaciones en APIs, jobs y ejecución interna.
 
