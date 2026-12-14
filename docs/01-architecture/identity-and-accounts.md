@@ -3,7 +3,7 @@
 ## 1. Estado y alcance
 
 - **Rama:** `main` (especificación consolidada).
-- **Estado:** contrato documental Lite pendiente de reconciliación final con Global Account V2; no implementado en Lite.
+- **Estado:** perfil Lite alineado documentalmente con los contratos compartidos V2; implementación y conformidad runtime no acreditadas.
 - **Autoridad arquitectónica compartida:** `alexandre-aparicio/bee-cuore`, rama `v2`.
 - **Referencia de implementación histórica:** `agente-dos` (V1, solo lectura).
 - **Dependencias:** bootstrap de instalación, Tenant/organización, memberships, roles y autorización.
@@ -16,17 +16,18 @@ Esta funcionalidad define cómo una persona obtiene una cuenta, demuestra su ide
 
 La expresión «cuentas locales a la instalación» describe el límite de despliegue autogestionado de Lite; no autoriza a crear un motor de autenticación, sesión, MFA, revocación o federación distinto del core compartido.
 
-Lite debe adoptar los contratos comunes de Identity/Global Account, Session Authority, Credential Lifecycle y revocación de V2, con un perfil operativo que no requiera un servicio SaaS global ni permita seleccionar otros Tenants. La forma exacta de materializar la cuenta común dentro de una instalación Lite —incluido el alcance de unicidad y la ausencia de vínculos entre instalaciones— queda pendiente de ratificación en la alineación V2. Hasta cerrar esa decisión, esta sección no debe interpretarse como aprobación de una arquitectura de identidad paralela.
+Lite debe adoptar los contratos comunes de Identity/Global Account, Session Authority, Credential Lifecycle y revocación de V2, con un perfil operativo que no requiera un servicio SaaS global ni permita seleccionar otros Tenants. La cuenta Lite utiliza el mismo contrato Global Account de Bee Cuore V2. El despliegue Lite no requiere un directorio SaaS global ni implica que una cuenta de una instalación pueda iniciar sesión en otra. Lite no habilita memberships en otros Tenants. No se crea un segundo modelo de cuenta ni un motor de autenticación local alternativo.
 
-### 2.1 Cuentas locales a la instalación
+### 2.1 Global Account en el perfil Lite
 
-Una instalación Lite administra sus propias cuentas de usuario. No existe una identidad global de plataforma ni un servicio central obligatorio para iniciar sesión.
+Lite utiliza el mismo concepto y contrato de Global Account que Bee Cuore V2. «Global» distingue la cuenta de sus memberships y de las identidades de persona que cada Tenant mantiene; no significa que Lite dependa de un servicio central SaaS ni que varias instalaciones Lite compartan automáticamente un directorio.
 
-- Las cuentas se crean y almacenan en la instalación Lite.
-- La autenticación se realiza contra esa instalación.
-- Una cuenta debe estar vinculada a una membership activa del Tenant único para acceder a las áreas privadas.
-- El usuario y su membership son entidades distintas: la cuenta identifica a la persona; la membership determina su pertenencia y rol.
-- La futura vinculación con proveedores externos (por ejemplo, Google) será una identidad de autenticación asociada a una cuenta existente o creada mediante un flujo permitido. No convierte por sí sola a la cuenta en una identidad global de Bee Cuore.
+- Bee Accounts es owner del perfil global y del vínculo Account-to-Tenant-Person.
+- Bee Authentication es owner de credenciales, autenticación, MFA y sesiones.
+- Bee Identity es owner de las parties; Membership Authority es owner de la pertenencia al Tenant.
+- Una cuenta debe tener una TenantMembership activa para acceder al Tenant único.
+- Lite no habilita cambio a otros Tenants ni memberships cross-installation.
+- Una identidad federada se vincula mediante el Federated Identity Broker a una cuenta existente con verificación explícita. No crea una cuenta por coincidencia de email ni concede membership automáticamente.
 
 ### 2.2 Cuenta inicial Owner
 
@@ -38,9 +39,9 @@ Configuración propuesta:
 - `OWNER_PASSWORD`: contraseña inicial.
 - El nombre visible del Owner será un dato de perfil separado y no debe confundirse con el identificador de autenticación. El correo, si se solicita, será un dato de contacto y no sustituirá al username como identificador de acceso.
 
-Bee Cuore utiliza correo electrónico como identificador en la rama auditada, pero Lite adopta el identificador explícito `OWNER_USERNAME` solicitado para el bootstrap. El modelo Lite debe normalizar y garantizar la unicidad del username. El correo será un atributo de contacto opcional o requerido por flujos que lo necesiten, pero no el identificador principal de login.
+El contrato V2 inspeccionado describe login normalizado por email y Account Authority admite login identifiers. Lite conserva la decisión de producto de `OWNER_USERNAME` como identificador inicial, pero esto requiere que el contrato compartido de Credential Authority admita explícitamente username como login identifier, con normalización, unicidad y protección anti-enumeración comunes. No se implementará un verificador de credenciales distinto para Lite. Hasta ratificar esa extensión del contrato V2, username es una decisión documental Lite pendiente de compatibilidad normativa; el email sigue siendo un atributo de contacto y no se debe asumir que es intercambiable.
 
-La cuenta inicial se crea con una membership activa `owner` en el Tenant único. No se crea un rol `super_admin` ni una identidad de Super Admin de plataforma.
+La cuenta inicial se crea mediante el contrato común de Global Account + Credential Authority y recibe una TenantMembership activa con rol `owner` en el Tenant real de la instalación. Este Owner de cliente no es Super Admin. Lite no crea PlatformMembership, Super Organization ni un tenant técnico `default` para alojar al Owner.
 
 ### 2.3 Bootstrap de una sola ejecución lógica
 
@@ -65,41 +66,41 @@ No se habilitará el registro público libre por defecto. Cualquier alta públic
 
 ## 3. Modelo conceptual
 
-### User account
+### Global Account
 
-Cuenta local de autenticación:
+Cuenta autenticable, separada de credenciales y memberships:
 
-- identificador interno estable;
-- username normalizado y único dentro de la instalación;
-- correo electrónico de contacto, si está configurado, con política de unicidad definida;
-- nombre visible y datos de perfil;
-- hash de contraseña, cuando use autenticación local;
-- estado habilitado/deshabilitado;
-- fechas de creación y actualización;
-- metadatos de seguridad necesarios.
+- Account ID interno estable, con referencia externa opaca cuando se exponga;
+- estado global enabled/disabled;
+- identificadores de login admitidos por Credential Authority (email y, si V2 ratifica la extensión Lite, username);
+- metadatos de perfil global propiedad de Bee Accounts;
+- fechas de creación y actualización y provenance.
 
-No se expondrá el hash ni material secreto a APIs, logs o interfaces.
+La cuenta no contiene el rol del Tenant, la party de negocio ni secretos de autenticación. El password hash, MFA secrets y refresh credentials pertenecen a Bee Authentication y nunca se exponen a Bee Accounts, APIs o módulos.
 
-### Auth identity
+### Credential / Federated Identity
 
-Representa un método de autenticación vinculado a una cuenta, por ejemplo contraseña local o un proveedor externo.
+Credential Authority verifica los métodos de autenticación y mantiene sus credenciales protegidas. Federated Identity Broker valida OAuth/OIDC y vincula una identidad externa a una Global Account mediante flujo explícito.
 
-La separación entre cuenta e identidad permite añadir proveedores sin duplicar usuarios ni cambiar memberships. La unicidad del identificador externo debe imponerse mediante índices y validaciones del servidor.
+La unicidad del identificador externo debe imponerse mediante índices y validaciones del owner. No se enlaza automáticamente por coincidencia de email.
 
-### Membership
+### TenantMembership
 
-Relaciona la cuenta con el Tenant y contiene el rol y el estado de pertenencia. Su especificación detallada está en la rama `feat/tenant-organization-model`.
+Relaciona la Global Account con el Tenant único y contiene el rol y estado de pertenencia. Membership Authority es su owner. En Lite existe una sola frontera Tenant por instalación; la membership no se fusiona con el registro de cuenta ni se usa para representar identidad de plataforma. Véase [modelo Tenant y localizaciones](tenant-model.md) y [roles y permisos](users-roles-and-permissions.md).
 
 ### Session
 
-Representa una autenticación activa y debe vincularse, como mínimo, a:
+Session Authority es el único owner del ciclo de sesión. Cada sesión se vincula, como mínimo, a:
 
-- usuario;
-- Tenant;
-- cliente o tipo de aplicación;
-- fechas de creación y expiración;
-- estado de revocación;
-- información necesaria para rotación y detección de reutilización del refresh token.
+- Account ID;
+- Tenant único cuando sea una sesión TenantUserContext (nunca un tenant ficticio);
+- client/audience;
+- expiración deslizante y absoluta;
+- estado y motivo de revocación;
+- hash del refresh token y estado de rotación/replay;
+- evidencia MFA/step-up ligada a sesión y propósito cuando corresponda.
+
+Los módulos no leen ni escriben directamente el almacén de sesiones.
 
 ## 4. Autenticación y ciclo de sesión
 
@@ -122,9 +123,7 @@ Representa una autenticación activa y debe vincularse, como mínimo, a:
 
 ### Sesiones y tokens
 
-La referencia `agente-dos` utiliza sesiones persistidas, access tokens de corta duración y refresh tokens rotatorios. El refresh token se almacena como hash, se controla su reutilización y se revoca la sesión ante detección de reutilización.
-
-Lite debe conservar el principio de sesión persistida y revocable. Los tiempos concretos, cookies, protección CSRF, almacenamiento del cliente y política de cierre de sesión se cerrarán en la auditoría de implementación y en las pruebas de seguridad.
+La referencia V1 auditada utiliza sesiones persistidas, access tokens de corta duración y refresh tokens rotatorios. V2 convierte esos mecanismos en el contrato único de Session Authority: almacenamiento hash, rotación atómica, detección de replay, expiración deslizante y absoluta, logout y revocación coordinada. Lite debe consumir ese mismo contrato y no definir una variante propia. Los valores operativos de TTL, cookie y CSRF se fijarán en el perfil de despliegue, sin alterar la semántica de seguridad compartida.
 
 Cada solicitud privada debe validar la sesión y volver a resolver la cuenta y su membership activa. Un JWT válido por sí solo no debe bastar para mantener acceso después de deshabilitar una cuenta, suspender una membership o revocar una sesión.
 
@@ -204,7 +203,7 @@ La transferencia de propiedad y la regla de al menos un Owner activo se especifi
 
 ## 6. MFA y proveedores externos
 
-Bee Cuore `agente-dos` contiene infraestructura TOTP y MFA de Super Admin, además de autenticación Google opcional asociada al Tenant. No debe asumirse que esos flujos son directamente aplicables a Lite.
+V2 define una MFA Authority común para principales de Tenant y de plataforma. Lite utiliza el mismo servicio/contrato para sus cuentas Tenant; no incorpora MFA de Super Admin ni Platform Identity, porque Lite no contiene Control Plane. La autenticación federada también utiliza el Federated Identity Broker común.
 
 Decisión de producto para Lite:
 - La autenticación local por contraseña es el método inicial obligatorio.
@@ -246,7 +245,7 @@ Auditoría inicial realizada sobre la rama `agente-dos`:
 
 En la rama auditada, Auth crea el administrador configurado con `AUTH_ADMIN_EMAIL` y `AUTH_ADMIN_PASSWORD`, asignando inicialmente `roles: ["admin"]`. El plugin de organizaciones migra usuarios heredados a memberships y puede convertir el primer admin en Owner si aún no hay un Owner activo.
 
-Lite no debe copiar esa secuencia como mecanismo de creación inicial. El bootstrap Lite debe crear de manera coordinada:
+Lite no debe copiar esa secuencia de Auth + Platform Admin ni el tenant técnico `default`. Su bootstrap de cliente sí debe crear un Tenant real y la organización de la instalación. Debe coordinar:
 1. Tenant único.
 2. Organización asociada.
 3. Cuenta inicial.
@@ -261,13 +260,13 @@ Esta revisión es documental y de código fuente. No se han ejecutado pruebas de
 
 ## 9. Dependencias y límites con otras funcionalidades
 
-- **Tenant/organización:** la cuenta inicial necesita el Tenant y la organización; la membership Owner vincula ambos modelos. La creación coordinada del bootstrap es una dependencia compartida.
-- **Roles y permisos:** el login no asigna privilegios por sí mismo. La autorización se resuelve desde la membership.
+- **Tenant/organización:** la instalación crea exactamente un Tenant real y una organización vinculada; TenantMembership Owner vincula la cuenta a ese Tenant. Este bootstrap de cliente no es el bootstrap de Super Admin/Control Plane.
+- **Roles y permisos:** el login no asigna privilegios por sí mismo. Membership Authority y Bee Access resuelven autorización desde el contexto y la membership.
 - **Instalación:** debe suministrar los valores iniciales y proteger los secretos del entorno.
-- **Auditoría:** los eventos de seguridad deben compartir el mecanismo de auditoría del Tenant.
+- **Auditoría:** los eventos de seguridad usan el contrato común de Security Audit; los eventos de cuenta/sesión se registran con scope y redacción adecuados. No se crea un subsistema de auditoría de identidad en paralelo.
 - **Módulos:** los módulos consumen el contexto autenticado común; no implementan sistemas de identidad paralelos.
 
-La rama de Tenant existente se creó desde `main` y esta rama de identidad también parte de `main`. Por tanto, ambas especificaciones son paralelas por ahora. No se deben fusionar ni desarrollar como si una ya incluyera los cambios de la otra. Antes de implementar, se deberá acordar el contrato compartido de bootstrap y ordenar las fases dependientes.
+Esta especificación y el modelo Tenant están consolidados en Lite `main`. El contrato de Global Account, Bee Authentication, Session Authority, TenantMembership y contexto está gobernado por Bee Cuore V2. Las diferencias de Lite se limitan a un único Tenant por instalación, ausencia de Platform Identity/Control Plane y perfil de bootstrap local. No se permite desarrollar una segunda arquitectura de identidad.
 
 ## 10. Decisiones pendientes
 
@@ -293,3 +292,28 @@ La rama de Tenant existente se creó desde `main` y esta rama de identidad tambi
 - La transferencia de propiedad se coordina con la protección del último Owner.
 - Los contratos de sesión, Tenant y permisos son compatibles con la arquitectura común de Bee Cuore.
 
+## 12. Alineación normativa V2 y límites del perfil Lite
+
+La autoridad normativa de esta especificación es la rama `v2` de Bee Cuore:
+
+- [Bee Accounts](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-accounts-acceptance.md): Global Account profile y Account Identity Link.
+- [Bee Authentication & Session Authority](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-authentication-session-authority-acceptance.md): credenciales, sesiones, MFA, federación y revocación.
+- [Bee Identity](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-identity-acceptance.md): parties dentro del Tenant.
+- [V2-ADR-007 — Platform Identity y Super Organization](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/platform-identity-and-super-organization-boundary.md): excluido del perfil Lite.
+- [V2-ADR-006 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md): contextos tipados y enforcement compartido.
+
+| Responsabilidad | Owner contractual | Perfil Lite |
+|---|---|---|
+| Global Account y perfil global | Bee Accounts | Mismo contrato, ámbito operativo de la instalación |
+| Credenciales, login, MFA y federación | Bee Authentication | Mismo contrato; no requiere SaaS global |
+| Sesiones y revocación | Session Authority / Revocation Coordinator | Mismo contrato, sesiones Tenant del Tenant único |
+| Party de persona/organización | Bee Identity | Party tenant-scoped; no es cuenta de acceso |
+| Membership y roles | Membership Authority / Bee Access | Una TenantMembership activa para acceder al Tenant único |
+| Super Admin / PlatformMembership | Platform Identity | No disponible en Lite |
+| Super Organization / Control Plane | Platform Identity | No existe en Lite |
+
+**Decisión pendiente de ratificación transversal:** V2 Auth describe actualmente login normalizado por email, mientras el bootstrap Lite conserva `OWNER_USERNAME`. La compatibilidad exige ampliar/ratificar el contrato común de Credential Authority para declarar identificadores de login permitidos (email y username), sus reglas de normalización, unicidad, recuperación y anti-enumeración. Hasta que V2 lo ratifique, Lite no debe implementar un autenticador separado ni asumir que username ya forma parte del contrato compartido.
+
+**Bootstrap:** Lite crea exactamente un Tenant cliente real, la organización vinculada, la Global Account inicial, la TenantMembership Owner y el estado durable de instalación. El bootstrap de Super Admin de Bee Cuore crea Platform Identity y no crea Tenant. Son dos casos de uso distintos que comparten infraestructura de bootstrap segura, idempotente y auditable; no deben mezclarse.
+
+**Estado:** alineación documental realizada para este dominio. Implementación, schemas, índices, lifecycle y validación de runtime permanecen pendientes.
