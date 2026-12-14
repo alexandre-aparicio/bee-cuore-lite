@@ -160,6 +160,30 @@ Bee AI Providers es el owner único del catálogo de proveedores/modelos, adapte
 - No se permite que un módulo mantenga adapters, catálogos o almacenes de credenciales paralelos.
 - Un uso de IA que no sea una invocación MCP puede consumir una API tipada del owner; no puede saltarse sus controles ni acceder directamente a secretos.
 
+## 4.5 Medición de uso, cuotas y accounting MCP
+
+Lite adopta la separación de owners de Bee Cuore V2. Ningún módulo consumidor implementa su propio contador, presupuesto, pricing, reserva o facturación MCP.
+
+| Dato/decisión | Owner compartido |
+|---|---|
+| Ejecución técnica de tool, estado y resultado | Bee MCP Runtime Execution Ledger |
+| Consumo técnico de IA/MCP (requests, tokens reportados, provider/model, outcome) | Bee MCP Usage Ledger |
+| Tarifas/precios de origen por provider/model | Bee AI Providers |
+| Budgets, cuotas, reservas, counters, alertas, precio aplicado y reconciliación | Bee Usage Governance & Billing |
+| Permiso de la operación/recurso | Owner de dominio + authorities de autorización |
+
+Reglas para Lite:
+- El pipeline de consumo es el mismo para todos los módulos y tools.
+- Los módulos no escriben directamente en ledgers, counters ni tablas de billing.
+- Las reservas y accounting usan requestId/idempotency key y operaciones atómicas/idempotentes.
+- Un counter es una proyección reconstruible, no la fuente técnica de consumo.
+- Cost estimate, billed amount y reconciled amount son magnitudes distintas.
+- La ausencia de una tarifa o métrica se registra como unknown/unpriced/coverage gap; nunca se interpreta como coste cero.
+- Lite aplica los scopes de uso admitidos por su perfil (instalación/Tenant/servicio); no incorpora operator SaaS ni agregación cross-Tenant de CustomerCompany.
+- La licencia/entitlement, el presupuesto, la autorización y la disponibilidad del módulo son controles independientes.
+
+Autoridad: [V2 — Bee Usage Governance & Billing acceptance](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-usage-governance-billing-acceptance.md), junto con Bee MCP Runtime y Bee AI Providers.
+
 ## 5. Distribución Lite y derechos comerciales
 
 La distribución no cambia la arquitectura:
