@@ -23,7 +23,8 @@ La alineación con V2 se organiza en cinco grupos. Esta clasificación es la reg
 
 Es el núcleo transversal que ambas ediciones necesitan y que debe tener una única implementación y autoridad:
 
-- Identidad, cuentas, sesiones y autenticación.
+- Global Account, Bee Accounts, Bee Authentication, sesiones y federación.
+- Bee Identity (parties) y Bee Relationships (relaciones tipadas) como owners de dominio core compartidos.
 - Seguridad, contexto de ejecución y aislamiento por Tenant.
 - Autorización, permisos, roles, ACL y políticas de acceso.
 - Query Runtime y repositorios seguros.
