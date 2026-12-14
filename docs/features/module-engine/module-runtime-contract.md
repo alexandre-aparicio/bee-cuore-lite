@@ -308,7 +308,7 @@ No se deben implementar todos los servicios candidatos de una vez. Cada capacida
 - [Contrato universal Query + MCP](../../01-architecture/universal-query-and-mcp-runtime-contract.md).
 - [V2 — contrato universal de consultas e integración MCP](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md).
 - [V2 — Execution Context y seguridad universal](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/execution-context-and-universal-security-enforcement.md).
-- [V2 — Module Runtime acceptance](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/02-modules/bee-module-runtime-acceptance.md).
+- [V2 — ecosistema y runtime de módulos](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/module-ecosystem.md).
 
 **Perfil Lite:** un Tenant por instalación, varias localizaciones dentro del Tenant, sin Control Plane ni PlatformMembership. El runtime, Query Runtime, Bee MCP Runtime, contratos de repositorio, autorización y lifecycle son compartidos. Solo varían distribución, capacidades habilitadas y derechos.
 
