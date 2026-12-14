@@ -15,41 +15,94 @@ La diferencia entre ediciones se expresa mediante perfiles de producto, distribu
 
 La rama `v2` de Bee Cuore es la referencia arquitectónica para esta alineación. Se utilizan sus documentos especializados como fuente de los contratos compartidos, respetando el estado de cada decisión (acordada, propuesta o pendiente).
 
-## 2. Regla esencial: arquitectura común no significa catálogo común
+## 2. Clasificación de funcionalidades en cinco grupos
 
-Se distinguen tres planos que no deben mezclarse:
+La alineación con V2 se organiza en cinco grupos. Esta clasificación es la regla de referencia para decidir qué se comparte, qué se distribuye de forma distinta y qué pertenece exclusivamente a cada edición. Evita duplicar responsabilidades y evita confundir arquitectura común con disponibilidad comercial.
 
-1. **Arquitectura compartida:** contratos, APIs, seguridad, runtime, manifiestos, lifecycle, persistencia, motor de templates, firma, confianza, auditoría y mecanismos comunes.
-2. **Distribución por edición:** qué módulos se incluyen, se registran, se ofrecen o se administran en cada edición.
-3. **Derechos de uso:** licencias, entitlements, límites, activación y permisos efectivos.
+### Grupo A — Core obligatorio compartido
 
-Que un módulo utilice el runtime común no significa que sea gratuito, que venga incluido en Lite ni que pueda instalarse sin autorización comercial.
+Es el núcleo transversal que ambas ediciones necesitan y que debe tener una única implementación y autoridad:
 
-### 2.1 Clasificación de módulos para Lite
+- Identidad, cuentas, sesiones y autenticación.
+- Seguridad, contexto de ejecución y aislamiento por Tenant.
+- Autorización, permisos, roles, ACL y políticas de acceso.
+- Query Runtime y repositorios seguros.
+- Eventos y mecanismos comunes de comunicación interna.
+- Auditoría.
+- Almacenamiento y servicios base de Files.
+- Jobs y demás servicios transversales requeridos por el core.
 
-La clasificación acordada para esta alineación es:
+Lite opera un único Tenant, pero no elimina ni sustituye los controles de contexto, aislamiento o autorización del core común.
 
-| Módulo/capacidad | Bee Cuore Premium | Bee Cuore Lite |
+### Grupo B — Motores compartidos
+
+Son motores y contratos técnicos únicos, no versiones reducidas o alternativas por edición:
+
+- Module Runtime.
+- Bee MCP Runtime.
+- Runtime de AI Providers.
+- Template Runtime nuevo.
+- Repositorios y persistencia común.
+- APIs y SDK.
+- Manifiestos, dependencias, lifecycle, firma, integridad, confianza y certificación, según el dominio.
+
+Que un motor exista en Lite no significa que todas sus capacidades o módulos consumidores estén distribuidos, activados o licenciados en Lite. Los motores no deben duplicarse para representar límites comerciales.
+
+### Grupo C — Módulos compartidos con distribución diferente
+
+Los módulos conservan implementación, contratos, APIs y runtime comunes. La diferencia entre ediciones se declara mediante distribución, perfil de capacidades, entitlement/licencia, activación y administración; no mediante bifurcaciones de código o contratos paralelos.
+
+El catálogo de referencia incluye, entre otros:
+
+- Bee Documents.
+- Bee Contacts.
+- Bee Devices.
+- Bee MCP.
+- Bee AI Providers.
+
+La inclusión en este grupo significa que el módulo pertenece a la arquitectura modular compartida; **no significa que todos estén incluidos gratuitamente, preinstalados o habilitados en Lite**.
+
+Reglas de producto vigentes para esta alineación:
+
+| Módulo | Bee Cuore | Bee Cuore Lite |
 |---|---|---|
-| Bee MCP | Premium | Instalación mediante licencia/entitlement específico |
-| Bee AI / AI Providers | Premium | Premium; no habilitado por una licencia MCP |
-| Bee Documents | Premium | Puede existir un módulo Bee Documents Lite, de alcance funcional reducido |
-| Bee Contacts | Premium | Puede existir un módulo Bee Contacts Lite, de alcance funcional reducido |
-| Bee Devices | Premium | Bee Devices Lite será un módulo independiente, instalable y utilizable únicamente con licencia/entitlement específico |
+| Bee Documents | Módulo Premium completo | Distribución Lite con perfil funcional reducido; derechos y límites propios |
+| Bee Contacts | Módulo Premium completo | Distribución Lite con perfil funcional reducido; derechos y límites propios |
+| Bee Devices | Módulo Premium completo | Distribución/uso de Devices Lite sujeto a licencia/entitlement específico |
+| Bee MCP | Módulo Premium | Instalación/uso sujeto a licencia/entitlement específico |
+| Bee AI Providers | Módulo/capacidad Premium | No se habilita mediante licencias MCP o Devices; cualquier disponibilidad Lite requiere entitlement y decisión comercial explícitos |
 
-Reglas:
+Las variantes de distribución Lite no deben convertirse en implementaciones independientes. Cuando el perfil Lite tenga menos funciones, el mismo módulo debe resolver el perfil/capacidades autorizados desde el contrato común. Solo se separarán paquetes o releases cuando el manifiesto y el lifecycle lo requieran, sin duplicar la lógica de dominio.
 
-- Los módulos Premium de V2 no se trasladan automáticamente al catálogo gratuito ni a la instalación limpia de Lite.
-- **MCP y AI son Premium.** La excepción de MCP es que su paquete podrá instalarse en Lite mediante el licenciamiento correspondiente. Esto no hace gratuito MCP ni habilita AI, AI Providers o proveedores externos.
-- **Documents y Contacts siguen siendo Premium en su edición completa**, pero se permite desarrollar ediciones Lite independientes. Estas ediciones no son una rebaja automática de entitlement de las versiones Premium: tendrán alcance, capacidades, dependencias y límites definidos explícitamente para Lite.
-- **Bee Devices sigue siendo Premium en su edición completa.** Bee Devices Lite se desarrollará aparte como módulo de pago para Lite y requerirá licencia/entitlement específico. Tendrá alcance funcional, capacidades, dependencias y límites propios. No será una variante gratuita ni una activación de la edición Premium.
-- Documents Lite, Contacts Lite y Devices Lite utilizarán el mismo manifiesto, runtime, seguridad, APIs base y motor nuevo de templates; Devices Lite reutilizará además los servicios comunes de identidad de dispositivo y seguridad que correspondan. No tendrán motores ni mecanismos de instalación paralelos.
-- Bee MCP y Bee Devices Lite requieren licencias/entitlements específicos para instalarse/usar en Lite. La licencia de uno no concede derechos sobre el otro.
-- Documents Lite y Contacts Lite son ediciones funcionales separadas de sus módulos Premium. Su disponibilidad, distribución y posible precio/entitlement deben definirse en sus especificaciones comerciales; no se presume que sean gratuitas.
-- La compatibilidad técnica con el runtime no concede derechos comerciales ni determina qué edición del módulo puede instalarse.
-- Cualquier otro módulo o excepción de disponibilidad para Lite requiere decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo V2.
+Las licencias de MCP y Devices son independientes. Una no concede derechos sobre la otra ni sobre AI Providers. Documents y Contacts Lite deben respetar su perfil funcional y sus derechos comerciales; no se presume gratuidad ni acceso al catálogo Premium completo.
 
-La instalación, la activación, la autorización y el entitlement son estados independientes. La UI no es una frontera de seguridad: el backend debe aplicar las comprobaciones en APIs, jobs y ejecución interna.
+### Grupo D — Capacidades exclusivas de Bee Cuore
+
+Pertenecen al plano de plataforma comercial y no forman parte del producto Lite:
+
+- Control Plane del proveedor.
+- Administración global de empresas cliente y de sus Tenants.
+- Super Organization y Super Admin.
+- Gestión centralizada de la plataforma, contratos, planes, suscripciones, aprovisionamiento y operaciones globales.
+- Servicios de administración SaaS y operaciones cross-Tenant autorizadas.
+
+Estas capacidades utilizan los contratos y servicios comunes cuando corresponda, pero su superficie, autoridad y operación son exclusivas de Bee Cuore. No se simulan dentro de Lite mediante un Tenant ficticio o un Super Admin local.
+
+### Grupo E — Restricciones propias de Lite
+
+Lite mantiene un perfil operativo deliberadamente acotado:
+
+- Un único Tenant por instalación.
+- No permite dar de alta Tenants adicionales.
+- Admite varias localizaciones dentro del Tenant único, conforme al modelo común.
+- No incluye Control Plane, Super Organization ni administración global de plataforma.
+- Owner/Admin administra localmente los módulos y capacidades instalados o contratados, dentro de sus permisos.
+- La instalación, distribución, activación y uso de módulos están sujetos a compatibilidad, confianza, entitlement/licencia y autorización.
+- No incorpora automáticamente el catálogo completo ni las funciones exclusivas de Bee Cuore.
+
+Estas restricciones se expresan mediante configuración, distribución y políticas del producto. No justifican un core, un motor de módulos, un Query Runtime, un sistema de seguridad o un contrato API alternativos.
+
+La instalación, distribución, activación, readiness, entitlement y autorización son dimensiones independientes. El backend aplica las comprobaciones; la UI solo representa el resultado.
 
 ## 3. Modelo de edición: Lite es el hermano pequeño; Cuore, el mayor
 
