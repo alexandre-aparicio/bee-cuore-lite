@@ -326,3 +326,17 @@ La referencia V1 inspeccionada demuestra que la conformidad del Query Runtime y 
 Estas son reglas de aceptación compartidas, no implementaciones Lite separadas. Los módulos mantienen el ownership y las reglas de dominio; Query Runtime y Durable Job/Event Delivery Runtimes proporcionan ejecución uniforme.
 
 **Estado:** adopción documental del contrato de invariantes; implementación Lite no acreditada en el repositorio documental inspeccionado. No se modificó código ni se ejecutaron tests, builds, migraciones, Actions o workflows.
+
+
+## Aclaración normativa — atomicidad del Audit Outbox
+
+La aceptación del Event Delivery Runtime incluye un protocolo de commit-marker/reconciliación para owners que no usan una transacción multi-documento:
+
+1. Persistir intención idempotente en estado prepared.
+2. Confirmar la mutación del recurso y su commit marker en una única escritura atómica del owner.
+3. Promover el evento solo tras verificar el marker/receipt mediante contrato del owner.
+4. Persistir el evento con deduplicación y completar delivered de forma idempotente.
+5. Limpiar markers y reconciliar fallos mediante operaciones recuperables.
+
+Cada owner declara si usa marker, transacción local, saga/compensación o confirmación de job. El dispatcher común no consulta colecciones privadas ni conoce estados internos de módulos. Esta semántica no se describe como exactly-once: se basa en persistencia recuperable, entrega reintentable y consumidores idempotentes.
+
