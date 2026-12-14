@@ -20,6 +20,9 @@ Este documento es la autoridad transversal del ecosistema de módulos, pero no s
 | Contrato de eventos y entrega realtime | [Comunicaciones y tiempo real](../features/communications-realtime/communications-realtime-architecture.md) |
 | Contratos HTTP públicos y cliente/SDK de consumo | [Contratos de API y SDK](../features/api-and-sdk-contracts/api-and-sdk-architecture.md) |
 | Identidad, sesiones y recuperación | [Identidad y cuentas](identity-and-accounts.md) |
+| Parties e identidad de negocio | Bee Identity — módulo core compartido obligatorio; dueño de parties tenant-scoped |
+| Relaciones entre parties | Bee Relationships — módulo core compartido obligatorio; no sustituye membership ni autorización |
+| Global Account profile y Account Identity Link | Bee Accounts — módulo core compartido obligatorio; no posee credenciales ni parties |
 | Tenant, localizaciones, membership y roles Lite | [Modelo Tenant](tenant-model.md) y [Roles y permisos](users-roles-and-permissions.md) |
 | Consultas y MCP | [Contrato universal Query + MCP](universal-query-and-mcp-runtime-contract.md); el contrato normativo compartido permanece en Bee Cuore V2 |
 | Referencias públicas e IDs | OpaqueReferenceCodec compartido V2; resolver/desenmascarar no autoriza. Los DTOs y tools aplican la política del owner. |
