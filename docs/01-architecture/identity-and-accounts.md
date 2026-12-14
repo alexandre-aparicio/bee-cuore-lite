@@ -317,3 +317,20 @@ La autoridad normativa de esta especificación es la rama `v2` de Bee Cuore:
 **Bootstrap:** Lite crea exactamente un Tenant cliente real, la organización vinculada, la Global Account inicial, la TenantMembership Owner y el estado durable de instalación. El bootstrap de Super Admin de Bee Cuore crea Platform Identity y no crea Tenant. Son dos casos de uso distintos que comparten infraestructura de bootstrap segura, idempotente y auditable; no deben mezclarse.
 
 **Estado:** alineación documental realizada para este dominio. Implementación, schemas, índices, lifecycle y validación de runtime permanecen pendientes.
+
+
+## 13. Contrato compartido de instalación y bootstrap
+
+La coordinación del bootstrap se rige por el contrato único [V2 — Instalación y bootstrap compartidos](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/shared-installation-and-bootstrap-contract.md). Lite no implementa una secuencia de identidad alternativa: el Bootstrap Coordinator invoca Bee Accounts, Bee Authentication, Bee Identity, Membership Authority/Bee Access y Bee Organizations mediante sus contratos.
+
+Perfil Lite obligatorio:
+- un único Tenant cliente real por instalación;
+- organización vinculada y localizaciones iniciales opcionales;
+- Global Account Owner en el namespace de Account Authority de esa instalación;
+- credenciales inicializadas una sola vez por Credential Authority;
+- TenantMembership Owner activa;
+- sin CustomerCompany de Control Plane, Super Organization, PlatformMembership, PlatformUserContext ni tenant técnico default.
+
+La coordinación cross-owner es una saga durable cuando no exista una transacción común demostrable. Cada paso debe tener idempotency key, receipt/checkpoint, reconciliación tras timeout y política explícita de recuperación. La instalación no alcanza readiness hasta verificar los invariantes y el contexto Tenant del Owner.
+
+La antigua decisión pendiente de cómo coordinar transaccionalmente Tenant, organización, User, membership y estado de bootstrap queda resuelta a nivel de contrato arquitectónico por el documento compartido. Permanecen pendientes el diseño físico/API, schemas, índices, receipts, leases, compensaciones y evidencia de implementación/aceptación.
