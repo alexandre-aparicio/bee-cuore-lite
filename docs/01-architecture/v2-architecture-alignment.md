@@ -35,15 +35,17 @@ La clasificación acordada para esta alineación es:
 | Bee AI / AI Providers | Premium | Premium; no habilitado por una licencia MCP |
 | Bee Documents | Premium | Puede existir un módulo Bee Documents Lite, de alcance funcional reducido |
 | Bee Contacts | Premium | Puede existir un módulo Bee Contacts Lite, de alcance funcional reducido |
-| Bee Devices | Premium | Se desarrollará Bee Devices Lite como módulo independiente de pago, con alcance propio y licenciamiento específico |
+| Bee Devices | Premium | Bee Devices Lite será un módulo independiente, instalable y utilizable únicamente con licencia/entitlement específico |
 
 Reglas:
 
 - Los módulos Premium de V2 no se trasladan automáticamente al catálogo gratuito ni a la instalación limpia de Lite.
 - **MCP y AI son Premium.** La excepción de MCP es que su paquete podrá instalarse en Lite mediante el licenciamiento correspondiente. Esto no hace gratuito MCP ni habilita AI, AI Providers o proveedores externos.
 - **Documents y Contacts siguen siendo Premium en su edición completa**, pero se permite desarrollar ediciones Lite independientes. Estas ediciones no son una rebaja automática de entitlement de las versiones Premium: tendrán alcance, capacidades, dependencias y límites definidos explícitamente para Lite.
-- **Bee Devices sigue siendo Premium en su edición completa.** Se desarrollará Bee Devices Lite aparte como módulo de pago para Lite, con alcance funcional, capacidades, dependencias y licenciamiento propios. No será una variante gratuita ni una activación de la edición Premium.
-- Documents Lite y Contacts Lite utilizarán el mismo manifiesto, runtime, seguridad, APIs base, Files Service y motor nuevo de templates. No tendrán motores ni mecanismos de instalación paralelos.
+- **Bee Devices sigue siendo Premium en su edición completa.** Bee Devices Lite se desarrollará aparte como módulo de pago para Lite y requerirá licencia/entitlement específico. Tendrá alcance funcional, capacidades, dependencias y límites propios. No será una variante gratuita ni una activación de la edición Premium.
+- Documents Lite, Contacts Lite y Devices Lite utilizarán el mismo manifiesto, runtime, seguridad, APIs base y motor nuevo de templates; Devices Lite reutilizará además los servicios comunes de identidad de dispositivo y seguridad que correspondan. No tendrán motores ni mecanismos de instalación paralelos.
+- Bee MCP y Bee Devices Lite requieren licencias/entitlements específicos para instalarse/usar en Lite. La licencia de uno no concede derechos sobre el otro.
+- Documents Lite y Contacts Lite son ediciones funcionales separadas de sus módulos Premium. Su disponibilidad, distribución y posible precio/entitlement deben definirse en sus especificaciones comerciales; no se presume que sean gratuitas.
 - La compatibilidad técnica con el runtime no concede derechos comerciales ni determina qué edición del módulo puede instalarse.
 - Cualquier otro módulo o excepción de disponibilidad para Lite requiere decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo V2.
 
@@ -61,8 +63,8 @@ La instalación, la activación, la autorización y el entitlement son estados i
 | Core y contratos comunes | Compartidos | Compartidos |
 | Runtime de módulos | Compartido | Compartido |
 | Motor nuevo de templates | Compartido | Compartido |
-| Catálogo funcional | Perfil Lite; excluye módulos Premium salvo excepción licenciada expresa | Catálogo gobernado por plataforma y oferta Premium |
-| Licenciamiento | Solo capacidades o paquetes expresamente autorizados para Lite, incluida la instalación licenciada de MCP | Derechos de operador, planes, add-ons, compras y grants según contratos comerciales |
+| Catálogo funcional | Perfil Lite; incluye módulos base y ediciones Lite expresamente definidas; MCP y Devices Lite requieren licencia | Catálogo gobernado por plataforma y oferta Premium |
+| Licenciamiento | Licencias/entitlements para paquetes de pago autorizados en Lite, incluidos MCP y Devices Lite | Derechos de operador, planes, add-ons, compras y grants según contratos comerciales |
 
 Lite conserva el modelo técnico de Tenant y sus controles de aislamiento. Que solo opere uno no autoriza a eliminar `tenantId`, relajar autorización ni crear un runtime alternativo.
 
@@ -84,19 +86,21 @@ Lite conserva el modelo técnico de Tenant y sus controles de aislamiento. Que s
 
 Los enlaces de esta tabla identifican documentos de referencia. No convierten una propuesta pendiente de V2 en una decisión aprobada ni certifican que el contrato esté implementado.
 
-## 5. MCP en Lite: regla de licenciamiento
+## 5. Licencias de módulos Premium disponibles en Lite
 
-MCP debe utilizar el único Bee MCP Runtime y los contratos de provider/client de V2. Lite no tendrá un servidor, registry, dispatcher, cliente o política MCP paralelos.
+MCP debe utilizar el único Bee MCP Runtime y los contratos de provider/client de V2. Lite no tendrá un servidor, registry, dispatcher, cliente o política MCP paralelos. La misma regla de runtime compartido se aplica a Devices Lite: su licencia habilita únicamente el paquete/capacidades declarados para esa edición.
 
 Flujo conceptual de instalación y uso:
 
-1. El usuario con permiso de administración solicita instalar `bee.mcp`.
+1. El usuario con permiso de administración solicita instalar `bee.mcp` o `bee.devices-lite`.
 2. El host comprueba que el paquete y su release son auténticos, íntegros y compatibles con Lite.
-3. El resolver verifica una licencia/entitlement válido para instalar ese módulo en esa instalación y dentro del scope declarado.
+3. El resolver verifica una licencia/entitlement válido para el módulo, edición Lite, instalación y scope declarado.
 4. El lifecycle instala el paquete mediante el runtime universal y registra su procedencia y estado.
 5. La activación vuelve a comprobar dependencias, entitlement y readiness.
 6. Discovery e invocation comprueban en backend entitlement vigente, permisos, contexto, grants de conexión, políticas de riesgo, límites y autorización del owner del recurso.
 7. Si la licencia expira o se revoca, se bloquean nuevas operaciones protegidas conforme a la política; no se borran automáticamente datos ni configuración.
+
+La licencia de MCP no habilita Devices Lite, y la licencia de Devices Lite no habilita MCP, AI Providers ni otras capacidades Premium. Cada paquete/capacidad declara sus propias claves de entitlement, scope, vigencia y límites. Los detalles específicos de Devices Lite (emparejamiento, identidad, sesiones, revocación y límites de dispositivos) se definirán en su propia especificación, sin duplicar los servicios comunes de seguridad.
 
 Reglas adicionales:
 
@@ -130,8 +134,9 @@ La versión consultada de `docs/01-architecture/module-distribution-and-system-m
 Esa regla de disponibilidad para Lite **no se adopta automáticamente** en este repositorio. Para la alineación actual prevalece la clasificación de producto indicada en la sección 2:
 
 - Los módulos que V2 reserva para Premium no forman parte del catálogo gratuito de Lite.
-- Bee MCP es la excepción autorizada para instalación en Lite mediante licencia.
-- No se extiende esa excepción a Bee Documents, Bee Contacts, Bee Devices ni Bee AI Providers sin una decisión explícita.
+- Bee MCP y Bee Devices Lite se autorizan en Lite mediante licencias/entitlements específicos.
+- Bee Documents Lite y Bee Contacts Lite serán ediciones funcionales independientes; su entitlement/distribución se definirá en sus especificaciones.
+- Bee AI / AI Providers no queda habilitado por licencias MCP o Devices Lite.
 
 La discrepancia debe resolverse también en la documentación de producto/distribución de V2 para que no existan dos fuentes normativas contradictorias. Este trabajo no modifica el repositorio Bee Cuore ni su rama `v2`.
 
@@ -153,7 +158,9 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 - Modelo de identidad global V2 aplicado al bootstrap autogestionado Lite.
 - Representación de la instalación Lite y del Tenant único en el modelo company/tenant/location.
 - Catálogo definitivo de superficies administrativas que Lite necesita de forma nativa.
-- Detalle del mecanismo de licencia MCP: emisión, validación, renovación, revocación, offline/grace y recuperación.
+- Contrato común de licencias de módulos en Lite: emisión, vinculación a instalación, validación, renovación, revocación, funcionamiento offline/grace y recuperación.
+- Claves de entitlement, scopes, límites y política de expiración para MCP y Devices Lite.
+- Alcance funcional, distribución y modelo comercial de Documents Lite y Contacts Lite.
 - Si otros módulos Premium tendrán en el futuro una modalidad licenciada para Lite. No se presume.
 - Estrategia de repositorios/paquetes para compartir implementación real, más allá de compartir contratos documentales.
 - Qué documentos V2 están ratificados y cuáles siguen siendo propuestas pendientes.
@@ -163,7 +170,9 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 - [ ] Lite y Bee Cuore se describen como ediciones de un núcleo técnico compartido.
 - [ ] Lite conserva un único Tenant operativo y sus controles de aislamiento.
 - [ ] No se copian módulos Premium al catálogo gratuito de Lite.
-- [ ] Bee MCP solo se instala en Lite mediante licencia/entitlement válido.
+- [ ] Bee MCP y Bee Devices Lite requieren licencia/entitlement específico en Lite.
+- [ ] Las licencias MCP y Devices Lite son independientes y no habilitan otros módulos.
+- [ ] Documents Lite y Contacts Lite se distinguen de sus ediciones Premium y tienen distribución/entitlement definidos.
 - [ ] Licencia, instalación, activación, readiness y permisos permanecen separados.
 - [ ] Los contratos comunes tienen una única autoridad y los documentos Lite enlazan a ella o describen solo adaptaciones.
 - [ ] Las diferencias de edición se expresan mediante distribución/política, no mediante motores paralelos.
