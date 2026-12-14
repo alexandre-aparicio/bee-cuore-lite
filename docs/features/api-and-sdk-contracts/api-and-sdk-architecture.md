@@ -16,6 +16,8 @@ Esta feature no vuelve a especificar:
 
 Esos documentos son autoridades de sus respectivos dominios. API/SDK los consume y define cómo se exponen a clientes y módulos.
 
+**Límite de edición:** las rutas de Platform Admin que aparecen en los inventarios siguientes son evidencia de la API V1 de Bee Cuore, no endpoints que Lite deba implementar. Lite no incluye Control Plane, Super Organization ni PlatformMembership. Sus APIs de Tenant operan únicamente dentro del Tenant único resuelto por el servidor.
+
 ## 1. Objetivos del contrato
 
 1. Que las rutas del core y de los módulos sigan convenciones coherentes y documentadas.
@@ -235,7 +237,7 @@ La lectura de los puntos de registro de rutas muestra varias familias HTTP. No e
 | Marketplace | `/marketplace/plugins`, `/install-jobs/:jobId` | Operaciones de lifecycle y consulta de jobs. |
 | Mail | `/mail/accounts`, `/mail/messages`, `/mail/send` | Validación manual de campos y paginación offset. |
 | Bulk Operations | `/bulk-operations/jobs`, `/confirm`, `/retry-failed` | Operaciones largas y comandos explícitos. |
-| Platform Admin | `/platform/companies`, `/platform/plugin-packages` | Superficie administrativa separada del uso normal de Tenant. |
+| Platform Admin (evidencia V1, no disponible en Lite) | `/platform/companies`, `/platform/plugin-packages` | Superficie de Control Plane de Bee Cuore; excluida del perfil Lite. |
 
 Evidencia adicional de rutas:
 - `src/plugins/bee-access/bee-access.plugin.ts`: `815af651ff4525dfa36d6be8a5db893f30d18de6`.
