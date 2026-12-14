@@ -35,13 +35,14 @@ La clasificación acordada para esta alineación es:
 | Bee AI / AI Providers | Premium | Premium; no habilitado por una licencia MCP |
 | Bee Documents | Premium | Puede existir un módulo Bee Documents Lite, de alcance funcional reducido |
 | Bee Contacts | Premium | Puede existir un módulo Bee Contacts Lite, de alcance funcional reducido |
-| Bee Devices | Premium según catálogo V2 | No se habilita por defecto; requiere decisión específica de producto/licencia |
+| Bee Devices | Premium | Se desarrollará Bee Devices Lite como módulo independiente de pago, con alcance propio y licenciamiento específico |
 
 Reglas:
 
 - Los módulos Premium de V2 no se trasladan automáticamente al catálogo gratuito ni a la instalación limpia de Lite.
 - **MCP y AI son Premium.** La excepción de MCP es que su paquete podrá instalarse en Lite mediante el licenciamiento correspondiente. Esto no hace gratuito MCP ni habilita AI, AI Providers o proveedores externos.
 - **Documents y Contacts siguen siendo Premium en su edición completa**, pero se permite desarrollar ediciones Lite independientes. Estas ediciones no son una rebaja automática de entitlement de las versiones Premium: tendrán alcance, capacidades, dependencias y límites definidos explícitamente para Lite.
+- **Bee Devices sigue siendo Premium en su edición completa.** Se desarrollará Bee Devices Lite aparte como módulo de pago para Lite, con alcance funcional, capacidades, dependencias y licenciamiento propios. No será una variante gratuita ni una activación de la edición Premium.
 - Documents Lite y Contacts Lite utilizarán el mismo manifiesto, runtime, seguridad, APIs base, Files Service y motor nuevo de templates. No tendrán motores ni mecanismos de instalación paralelos.
 - La compatibilidad técnica con el runtime no concede derechos comerciales ni determina qué edición del módulo puede instalarse.
 - Cualquier otro módulo o excepción de disponibilidad para Lite requiere decisión explícita de producto. No se infiere por compatibilidad técnica ni por aparecer en un catálogo V2.
