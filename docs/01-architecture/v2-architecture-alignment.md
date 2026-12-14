@@ -3,7 +3,7 @@
 - **Rama:** `main` (documentación consolidada).
 - **Repositorio de referencia:** `alexandre-aparicio/Bee-cuore`, rama `v2`.
 - **Repositorio destino:** `alexandre-aparicio/bee-cuore-lite`.
-- **Estado:** primera consolidación de criterios y registro de discrepancias.
+- **Estado:** baseline de alineación documental consolidado; se mantiene registro explícito de discrepancias y decisiones pendientes.
 - **Alcance:** alinear la documentación de Lite con la arquitectura común V2 sin trasladar a Lite el catálogo ni los derechos comerciales Premium.
 - **No implica:** implementación de código, integración de ramas, aprobación automática de ADR pendientes ni modificación del repositorio Bee Cuore.
 
@@ -262,3 +262,32 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 - [ ] Las diferencias de edición se expresan mediante distribución/política, no mediante motores paralelos.
 - [ ] Los documentos previos se reconcilian sin perder decisiones Lite que sigan siendo válidas.
 - [ ] La documentación distingue diseño, implementación y verificación real.
+
+## 6. Alineación de identidad, bootstrap y ejecución
+
+Lite adopta los contratos de identidad y seguridad de Bee Cuore V2; no define un motor local alternativo.
+
+| Dominio | Contrato compartido V2 | Adaptación Lite |
+|---|---|---|
+| Cuenta | Global Account / Bee Accounts | Mismo modelo de cuenta; el despliegue no requiere directorio SaaS global ni implica compartir cuentas entre instalaciones Lite. |
+| Credenciales y autenticación | Bee Authentication / Credential Authority | Mismo verificador y lifecycle; los identificadores de login admitidos son decisión del contrato común. |
+| Sesiones y MFA | Session Authority / MFA Authority | Mismo contrato, vinculado al Tenant único para sesiones Tenant. |
+| Identidad de negocio | Bee Identity parties | Parties tenant-scoped, separadas de cuentas de acceso. |
+| Membership | Membership Authority / Bee Access | Una TenantMembership activa para acceder al Tenant único. |
+| Contexto y autorización | Execution Context Resolver + authorities | TenantUserContext derivado por servidor; location scope adicional cuando aplique. |
+| Plataforma | Platform Identity / PlatformMembership | No existe en Lite; Super Organization y Control Plane están excluidos. |
+
+### Bootstrap: dos casos distintos
+
+- **Bootstrap de cliente Lite:** crea un Tenant real, la organización vinculada, localizaciones iniciales si se configuran, Global Account Owner, TenantMembership Owner y estado durable de instalación. El Tenant creado es el único Tenant operativo de la instalación.
+- **Bootstrap de Super Admin Bee Cuore:** crea Platform Identity y PlatformMembership. No crea Tenant, TenantMembership ni un tenant técnico `default`. La Super Organization no es Tenant.
+
+Ambos flujos comparten infraestructura segura, idempotente y auditable, pero no comparten el mismo tipo de principal ni el mismo contexto de autorización.
+
+### Discrepancia pendiente de resolver en V2
+
+El contrato V2 de autenticación inspeccionado describe login normalizado por email. Lite conserva `OWNER_USERNAME` como identificador de bootstrap. No se permitirá resolverlo mediante un autenticador paralelo: V2 debe ratificar el catálogo de login identifiers aceptados por Credential Authority (email, username u otros), con normalización, unicidad, recuperación, anti-enumeración y federación coherentes. Hasta esa decisión, la compatibilidad de `OWNER_USERNAME` está pendiente.
+
+### Estado
+
+La documentación Lite de identidad, instalación, runtime de módulos, API/SDK, comunicaciones y templates ha sido actualizada para adoptar las authorities y motores compartidos. La implementación, schemas y conformidad runtime siguen sin acreditarse.
