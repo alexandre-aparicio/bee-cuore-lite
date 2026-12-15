@@ -118,3 +118,10 @@ Estado: adopción documental y contractual. No se afirma todavía build, ejecuci
 El catálogo canónico se ha ampliado a 40 componentes, incluyendo controles de formulario (text input, textarea, select, checkbox), campo de solo lectura, panel, identidad de página y de tarjeta de catálogo, iconos Lucide compartidos, tabs accesibles por teclado y avatar stack. Los tres manifests de template declaran exactamente los mismos 40 IDs. Lite adopta este catálogo íntegro sin copias ni variantes.
 
 La auditoría estática de V2 confirma 40/40 IDs en contratos, renderer registry, archivos y manifests. Esto no equivale a ejecución Lite. La instalación Lite debe consumir el mismo paquete/runtime compartido una vez que se identifique e incorpore el runtime real; sigue prohibido crear un runtime paralelo.
+
+
+### Estado de adopción Fase 1 — migración de estilos de renderers (15-12-2026)
+
+Bee Cuore V2 ha migrado en su rama normativa los 39 renderers que contenían arrays CSS locales a utilidades Tailwind con prefijo `tw:`; el renderer de iconos ya utilizaba ese estándar. Lite adopta el mismo código fuente y no debe mantener estilos ni renderers alternativos.
+
+Este avance es evidencia de modificación de código en V2, no de ejecución Lite ni de conformidad visual certificada. Siguen pendientes la comprobación del CSS generado por Tailwind, la auditoría visual/accesibilidad/responsive en los tres paquetes, el build autorizado y la incorporación del runtime compartido en el repositorio de runtime Lite correcto. No se debe crear un motor alternativo para resolver la ausencia actual de fuentes ejecutables en este repositorio.
