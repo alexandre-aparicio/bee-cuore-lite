@@ -48,9 +48,12 @@ async function start(): Promise<void> {
         tenantAuthority.getInstallationTenantStatus(),
         bootstrapCoordinator.getStatus()
       ]);
+      const bootstrapState = bootstrapStatus?.state ?? "not_started";
       const liteTenantReady =
         editionProfile.id === "lite"
-          ? tenantStatus.total === 1 && tenantStatus.active === 1
+          ? tenantStatus.total === 1 &&
+            tenantStatus.active === 1 &&
+            bootstrapState === "completed"
           : null;
       return {
         tenantBootstrapReady: liteTenantReady,
@@ -64,11 +67,15 @@ async function start(): Promise<void> {
         edition: editionProfile.id,
         tenantBootstrap:
           editionProfile.id === "lite"
-            ? tenantStatus.active === 1
+            ? bootstrapState === "completed" && tenantStatus.active === 1
               ? "complete"
-              : tenantStatus.provisioning === 1
-                ? "in_progress"
-                : "required"
+              : bootstrapState === "failed_terminal"
+                ? "failed_terminal"
+                : bootstrapState === "recovery_required" || tenantStatus.active === 1
+                  ? "recovery_required"
+                  : bootstrapState === "in_progress" || tenantStatus.provisioning === 1
+                    ? "in_progress"
+                    : "required"
             : "platform_managed",
         tenantCounts: {
           total: tenantStatus.total,
@@ -108,6 +115,6 @@ async function start(): Promise<void> {
 }
 
 start().catch(error => {
-  console.error("[FATAL] Bee Core startup failed", error);
+  console.error("[FATAL] Bee Cuore Lite startup failed", error);
   process.exitCode = 1;
 });
