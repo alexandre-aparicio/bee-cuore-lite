@@ -35,6 +35,7 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
 
   const lease = await input.coordinator.acquireLease();
   try {
+    await input.coordinator.bindSubject(lease, input.ownerEmail);
     let tenant = await input.tenants.getInstallationTenant();
     if (!tenant) {
       tenant = await input.tenants.createTenant({
