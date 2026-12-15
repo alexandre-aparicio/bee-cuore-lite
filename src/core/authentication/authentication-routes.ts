@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import type { OwnerAccountAuthority } from "../identity/owner-account-authority.js";
+import type { AccountAuthority } from "../identity/account-authority.js";
+import type { CredentialAuthority } from "./credential-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
@@ -14,7 +15,8 @@ interface LoginBody {
 
 export function registerAuthenticationRoutes(
   app: FastifyInstance,
-  accounts: OwnerAccountAuthority,
+  accounts: AccountAuthority,
+  credentials: CredentialAuthority,
   sessions: SessionAuthority,
   tenants: TenantAuthority
 ): void {
@@ -42,8 +44,9 @@ export function registerAuthenticationRoutes(
       return reply.code(429).send({ error: "Too many login attempts. Try again later." });
     }
 
-    const account = await accounts.verifyPassword(request.body.email, request.body.password);
-    if (!account) {
+    const account = await accounts.findEnabledByEmail(request.body.email);
+    const passwordValid = await credentials.verifyPassword(account?._id ?? null, request.body.password);
+    if (!account || !passwordValid) {
       const current = failures.get(key);
       failures.set(key, {
         count: (current?.count ?? 0) + 1,
