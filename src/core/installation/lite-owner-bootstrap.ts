@@ -23,7 +23,7 @@ export interface LiteOwnerBootstrapInput {
 
 /**
  * First-install bootstrap for the independent Lite runtime.
- * Creates one editable Tenant named "Tenant" and its initial active Owner.
+ * Creates the installation Tenant named "Tenant" and its initial active Owner.
  * Existing credentials are never overwritten by environment changes.
  */
 export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): Promise<void> {
