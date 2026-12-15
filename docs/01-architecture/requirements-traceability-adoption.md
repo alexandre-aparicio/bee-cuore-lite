@@ -77,3 +77,15 @@ La inspección de los árboles Git de bee-cuore-lite/main y de las ramas documen
 - El runtime de Lite debe compartir Core, Query, MCP, Module, Template, Event y Job contracts; las diferencias son exclusivamente de Edition Profile, capabilities, entitlements, distribución y topología.
 
 Cuando se identifique el repositorio, primero se fijará el baseline y se compararán los contratos; no se ejecutarán tests/builds/Actions/workflows ni despliegues sin autorización expresa.
+
+
+## 7. Requisitos maestros añadidos en reconciliación V1
+
+Lite adopta documentalmente los nuevos IDs de la matriz maestra, sin declarar implementación:
+- IDN-010..012: reconciliación del tenant default, separación CustomerCompany/Tenant/Location e historial de reasignación.
+- SEC-008..011: expiración absoluta uniforme, suspensión/revocación multi-canal, unlink federado seguro y separación criptográfica de claves.
+- QRY-011..013 / DATA-011..013: repositorios context-bound, operaciones avanzadas tenant-safe, ausencia de raw collection access, Index Manifest y migraciones reconciliables.
+- JOB-005..006 / EVT-007: workers coordinados y reautorizados; auditoría crítica durable.
+- DOM-014..017: separación AI Providers/Usage/Billing, SecretManager común, External Reference Registry sin autoridad y decisión explícita Contacts.
+
+La restricción Lite sigue siendo exactamente un Tenant operativo por instalación con múltiples Locations permitidas. Las nuevas filas no alteran ese perfil ni habilitan Platform Context global. Evidencia de implementación/auditoría/despliegue Lite continúa pendiente del repositorio de runtime correcto.
