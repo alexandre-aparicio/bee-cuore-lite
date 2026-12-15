@@ -94,3 +94,8 @@ La restricción Lite sigue siendo exactamente un Tenant operativo por instalaci�
 ## 8. Requisitos maestros añadidos — APIs y ejecución asíncrona
 
 Lite adopta documentalmente los nuevos IDs SEC-012..014, API-006..009, QRY-014, DATA-014..016, JOB-007, EVT-008 y DOM-018..020. Se aplican los mismos contratos de autorización, credential lifecycle, revocación, tickets realtime, principals MCP, ACL compuesta, idempotencia y workers que en Cuore. Ninguna excepción de Lite puede reducir estas garantías; la única diferencia de tenancy continúa siendo un Tenant operativo por instalación y múltiples Locations permitidas. Implementación, auditoría y despliegue Lite siguen pendientes del runtime source correcto.
+
+
+## 9. Rendimiento de resolución y páginas públicas
+
+Lite adopta PERF-001..011 de la matriz maestra. Su resolución pública utiliza el único Tenant provisionado en la instalación y un Public Site Registry acotado; no realiza discovery multi-tenant ni crea otro Tenant. Sus páginas públicas usan la misma proyección, caché, invalidación, seguridad de Host y SLO que Cuore. El sitio público de plataforma/Super Empresa es un scope independiente y no se simula dentro del Tenant Lite. Implementación y mediciones siguen pendientes de identificar y auditar el runtime Lite correcto.
