@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { Collection, Db } from "mongodb";
 import type { ExecutionContext } from "../execution/execution-context.js";
 
-export type MembershipRole = "admin" | "manager" | "member" | "guest" | "custom";
+export type MembershipRole = "owner" | "admin" | "manager" | "member" | "guest" | "custom";
 export type MembershipState = "active" | "suspended" | "revoked";
 
 export interface MembershipRecord {
@@ -48,6 +49,37 @@ export class MembershipAuthority {
         { name: "ix_membership_tenant_status_account" }
       )
     ]);
+  }
+
+  async ensureInitialOwner(userId: string, tenantId: string): Promise<MembershipRecord> {
+    if (!userId.trim() || !tenantId.trim()) {
+      throw new Error("Initial Owner membership requires an account and Tenant");
+    }
+    const now = new Date();
+    await this.memberships.updateOne(
+      { userId: userId.trim(), tenantId: tenantId.trim() },
+      {
+        $setOnInsert: {
+          id: randomUUID(),
+          userId: userId.trim(),
+          tenantId: tenantId.trim(),
+          role: "owner",
+          restrictionRoleIds: [],
+          status: "active",
+          createdAt: now,
+          updatedAt: now
+        }
+      },
+      { upsert: true }
+    );
+    const membership = await this.memberships.findOne({
+      userId: userId.trim(),
+      tenantId: tenantId.trim()
+    });
+    if (!membership || membership.role !== "owner" || membership.status !== "active") {
+      throw new Error("Existing membership conflicts with initial Owner bootstrap");
+    }
+    return membership;
   }
 
   async resolveCurrent(context: ExecutionContext): Promise<MembershipRecord> {
