@@ -24,7 +24,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 - Los controles `bee-ui-text-input`, `bee-ui-textarea` y `bee-ui-select` exponen `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente. El checkbox compartido todavía no expone `id`, `describedBy` ni `invalid`; queda como gap de accesibilidad para la siguiente iteración del catálogo común.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
-- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`.
+- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. La presencia de los overrides oscuros no demuestra que V2 conecte el atributo `data-bee-dashboard-mode` al owner de apariencia; esa integración sigue pendiente de auditoría/runtime.
 - Tailwind/PostCSS conserva el baseline V1: Tailwind CSS y `@tailwindcss/postcss` 4.3.5, prefijo `tw:`, capas `theme, base, utilities`, sin Preflight.
 - Lite no puede introducir estilos globales que contaminen otras superficies o templates.
 
@@ -48,7 +48,7 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 - [x] Adopción documental de assets separados, carga única, retirada al salir de dashboard y cache-busting por versión.
 - [x] Adopción documental de tokens CSS como única fuente de verdad.
 - [x] Adopción documental del aislamiento Aura / Aura Unstyled / Obsidian y del pipeline Tailwind V1.
-- [x] Registrar el alcance real de `describedBy`/`invalid` y el gap pendiente del checkbox.
+- [x] Adoptar el contrato `id`/`describedBy`/`invalid` del checkbox incorporado estáticamente en el Core V2; el build y comportamiento siguen sin verificarse.
 - [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
