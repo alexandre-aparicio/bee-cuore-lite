@@ -31,7 +31,7 @@ La auditoría normativa V2 incluye un inventario estático de 79/79 fuentes en 2
 - Migrar consumidores MCP legacy al contrato común.
 - Consolidar Module Runtime y separar AI Providers del MCP Runtime.
 - Completar auditoría de callsites, colecciones dinámicas, índices, workers e imports fuera del alcance del barrido de fuentes.
-- Identificar el repositorio/árbol de runtime Lite para auditar conformidad.
+- Localización del runtime Lite: `main` y diez ramas de feature inspeccionadas; ninguna contiene fuentes runtime. La conformidad queda bloqueada hasta identificar la fuente real fuera de este repositorio documental. Ver [resultado de localización](./lite-runtime-repository-discovery.md).
 - Ejecutar tests, builds y aceptación solo en una fase posterior con autorización.
 
 El repositorio `bee-cuore-lite/main` inspeccionado es documental; no acredita el árbol de software/runtime Lite. Por tanto, **100% documental no significa 100% de código implementado ni paridad funcional**. No se modificó código ni se ejecutaron tests, builds, migraciones, Actions o workflows.
