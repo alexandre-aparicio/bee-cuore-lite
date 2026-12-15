@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Collection, Db } from "mongodb";
 import { createExecutionContext, type ExecutionContext } from "../execution/execution-context.js";
 import { MembershipAuthority } from "../membership/membership-authority.js";
+import { AccountAuthority } from "../identity/account-authority.js";
 
 export interface AuthenticatedPrincipal {
   readonly kind: "human" | "service" | "system";
@@ -55,7 +56,8 @@ export class SessionAuthority {
   constructor(
     db: Db,
     private readonly installationId: string,
-    private readonly memberships: MembershipAuthority
+    private readonly memberships: MembershipAuthority,
+    private readonly accounts: AccountAuthority
   ) {
     if (!installationId.trim()) throw new Error("A trusted installation ID is required");
     this.sessions = db.collection<SessionRecord>("core_sessions");
@@ -93,6 +95,23 @@ export class SessionAuthority {
     const lifetimeSeconds = command.lifetimeSeconds ?? 3600;
     if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 86400) {
       throw new Error("Session lifetime must be between 60 and 86400 seconds");
+    }
+
+    if (command.principal.kind === "human") {
+      if (!(await this.accounts.isEnabled(command.principal.id))) {
+        throw new InvalidSessionError();
+      }
+      if (command.scope === "tenant" && command.tenantId) {
+        const authorizationContext = createExecutionContext({
+          principal: command.principal,
+          installationId: this.installationId,
+          scope: "tenant",
+          tenantId: command.tenantId,
+          ...(command.locationId ? { locationId: command.locationId } : {}),
+          correlationId: randomUUID()
+        });
+        await this.memberships.resolveCurrent(authorizationContext);
+      }
     }
 
     const token = randomBytes(32).toString("base64url");
@@ -133,8 +152,11 @@ export class SessionAuthority {
       correlationId
     });
 
-    if (context.scope === "tenant" && context.principal.kind === "human") {
-      await this.memberships.resolveCurrent(context);
+    if (context.principal.kind === "human") {
+      if (!(await this.accounts.isEnabled(context.principal.id))) {
+        throw new InvalidSessionError();
+      }
+      if (context.scope === "tenant") await this.memberships.resolveCurrent(context);
     }
     return context;
   }
