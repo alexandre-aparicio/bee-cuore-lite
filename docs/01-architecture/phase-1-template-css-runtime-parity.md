@@ -21,10 +21,10 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 ## 3. Aislamiento y composición
 
 - Los renderers `bee-ui-*` son neutrales y compartidos por ambas ediciones.
-- Los controles `bee-ui-text-input`, `bee-ui-textarea` y `bee-ui-select` exponen `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente. El checkbox compartido todavía no expone `id`, `describedBy` ni `invalid`; queda como gap de accesibilidad para la siguiente iteración del catálogo común.
+- Los controles `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` exponen `id`, `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
-- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. La presencia de los overrides oscuros no demuestra que V2 conecte el atributo `data-bee-dashboard-mode` al owner de apariencia; esa integración sigue pendiente de auditoría/runtime.
+- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. V2 incorpora ahora `BeeUiAppearanceService`, conectado al Template Runtime, que sincroniza los atributos dashboard de modo y paquete siguiendo el contrato V1. La persistencia por paquete requiere conectar el scope de Tenant desde la sesión autenticada.
 - Tailwind/PostCSS conserva el baseline V1: Tailwind CSS y `@tailwindcss/postcss` 4.3.5, prefijo `tw:`, capas `theme, base, utilities`, sin Preflight.
 - Lite no puede introducir estilos globales que contaminen otras superficies o templates.
 
@@ -49,11 +49,14 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 - [x] Adopción documental de tokens CSS como única fuente de verdad.
 - [x] Adopción documental del aislamiento Aura / Aura Unstyled / Obsidian y del pipeline Tailwind V1.
 - [x] Adoptar el contrato `id`/`describedBy`/`invalid` del checkbox incorporado estáticamente en el Core V2; el build y comportamiento siguen sin verificarse.
+- [x] Adoptar el owner compartido `BeeUiAppearanceService` y la sincronización de atributos de modo dashboard incorporados estáticamente en V2.
+- [ ] Conectar el scope de Tenant de la sesión autenticada con `setTenantScope()`; no se debe persistir el modo dashboard en un scope global compartido.
 - [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
 - [ ] Verificación HTTP/navegador en instalación Lite: carga, cambio, retirada, aislamiento y actualización de caché.
 - [ ] Auditoría visual, accesibilidad y responsive en los tres paquetes.
+- [ ] Verificar el cambio claro/oscuro y la persistencia aislada por Tenant en navegador.
 - [ ] Evidencia de despliegue y operación Lite.
 
 ## 6. Estado
