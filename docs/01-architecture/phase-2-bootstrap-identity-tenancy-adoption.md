@@ -126,3 +126,19 @@ La rama normativa `bee-cuore/v2` ya incorpora `src/core/tenancy/tenant-authority
 - El Core inicializa los índices al arrancar.
 
 Esto inicia la implementación de la autoridad, pero **no completa todavía el bootstrap**: faltan Auth/Execution Context, Customer Organization Authority, Membership Authority, protección de takeover, workflow durable y activación final. No hay todavía API de creación expuesta. El repo Lite sigue siendo la superficie documental/distribución pendiente; no se ha creado un segundo runtime.
+
+
+## 9. Tercer incremento — identidad persistida de instalación
+
+La rama normativa `bee-cuore/v2` incorpora ahora `src/core/installation/installation-authority.ts`:
+
+- Crea una identidad de instalación UUID en servidor y la persiste en `core_installations`.
+- Utiliza un documento canónico `_id=primary` y un índice único para `installationId`.
+- El upsert es idempotente ante arranques concurrentes; las instancias convergen en la identidad persistida.
+- `BEE_INSTALLATION_ID` es opcional. Si se configura, se comprueba contra el valor persistido y el arranque falla si no coincide; no se reasigna la instalación silenciosamente.
+- Se elimina la derivación de Installation ID desde el nombre de la base MongoDB.
+- El startup resuelve Installation Authority antes de inicializar Tenant Authority.
+
+Este incremento mejora la estabilidad de la frontera de instalación, pero no completa el bootstrap de Lite. Siguen pendientes Owner inicial, Account/Party/Relationship, Customer Organization, Membership, Session Authority, Execution Context, protección anti-takeover, saga durable y transición del Tenant de `provisioning` a `active`.
+
+**Estado:** identidad de instalación implementada estáticamente en el Core compartido; adopción documental Lite actualizada. Sin build, tests, Actions, migraciones ni despliegue. El repositorio Lite sigue sin runtime ejecutable propio; la integración se realizará mediante distribución versionada del Core compartido.
