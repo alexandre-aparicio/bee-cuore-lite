@@ -1,0 +1,113 @@
+import Fastify from "fastify";
+import { loadRuntimeConfig } from "./core/config/runtime-config.js";
+import { getEditionProfile } from "./core/edition/edition-profile.js";
+import { InstallationAuthority } from "./core/installation/installation-authority.js";
+import { BootstrapCoordinator } from "./core/installation/bootstrap-coordinator.js";
+import { TenantAuthority } from "./core/tenancy/tenant-authority.js";
+import { MembershipAuthority } from "./core/membership/membership-authority.js";
+import { SessionAuthority } from "./core/session/session-authority.js";
+import { connectMongo } from "./core/persistence/mongo-connection.js";
+import { registerHealthRoutes } from "./core/health/health-routes.js";
+import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
+import { registerTemplateRoutes } from "./template-runtime/http/template-routes.js";
+
+async function start(): Promise<void> {
+  const config = loadRuntimeConfig(process.env);
+  const database = await connectMongo(config.mongoUri, config.mongoDatabase);
+  const app = Fastify({ logger: { level: config.logLevel }, trustProxy: false });
+  app.addHook("onClose", async () => database.close());
+
+  try {
+    registerHealthRoutes(app, database);
+    registerTemplateRoutes(app, createBuiltinTemplateRegistry());
+
+    const editionProfile = getEditionProfile(config.edition);
+    const installationAuthority = new InstallationAuthority(database.db, config.installationId);
+    const installationId = await installationAuthority.resolveInstallationId();
+
+    const bootstrapCoordinator = new BootstrapCoordinator(database.db, installationId, editionProfile.id);
+    await bootstrapCoordinator.ensureIndexes();
+
+    const tenantAuthority = new TenantAuthority(database.db, installationId, editionProfile);
+    await tenantAuthority.ensureIndexes();
+
+    // Shared by Cuore and Lite; edition policy does not change membership ownership.
+    const membershipAuthority = new MembershipAuthority(database.db, installationId);
+    await membershipAuthority.ensureIndexes();
+
+    const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority);
+    await sessionAuthority.ensureIndexes();
+
+    app.get("/runtime", async () => ({
+      name: "bee-core",
+      edition: editionProfile.id,
+      status: "running"
+    }));
+    app.get("/runtime/readiness", async () => {
+      const [tenantStatus, bootstrapStatus] = await Promise.all([
+        tenantAuthority.getInstallationTenantStatus(),
+        bootstrapCoordinator.getStatus()
+      ]);
+      const liteTenantReady =
+        editionProfile.id === "lite"
+          ? tenantStatus.total === 1 && tenantStatus.active === 1
+          : null;
+      return {
+        tenantBootstrapReady: liteTenantReady,
+        bootstrap: bootstrapStatus
+          ? {
+              state: bootstrapStatus.state,
+              completedSteps: bootstrapStatus.completedSteps,
+              leaseActive: Boolean(bootstrapStatus.leaseUntil && bootstrapStatus.leaseUntil > new Date())
+            }
+          : { state: "not_started", completedSteps: [], leaseActive: false },
+        edition: editionProfile.id,
+        tenantBootstrap:
+          editionProfile.id === "lite"
+            ? tenantStatus.active === 1
+              ? "complete"
+              : tenantStatus.provisioning === 1
+                ? "in_progress"
+                : "required"
+            : "platform_managed",
+        tenantCounts: {
+          total: tenantStatus.total,
+          active: tenantStatus.active,
+          provisioning: tenantStatus.provisioning,
+          suspended: tenantStatus.suspended
+        }
+      };
+    });
+
+    app.get("/runtime/edition-profile", async () => ({
+      schemaVersion: editionProfile.schemaVersion,
+      id: editionProfile.id,
+      tenantPolicy: editionProfile.tenantPolicy,
+      locationPolicy: editionProfile.locationPolicy,
+      platformIdentity: editionProfile.platformIdentity,
+      superOrganization: editionProfile.superOrganization,
+      publicResolution: editionProfile.publicResolution
+    }));
+
+    await app.listen({ host: config.host, port: config.port });
+    app.log.info(
+      { host: config.host, port: config.port, edition: config.edition },
+      "Bee Core started"
+    );
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
+
+  const shutdown = async (signal: string): Promise<void> => {
+    app.log.info({ signal }, "Graceful shutdown requested");
+    await app.close();
+  };
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+}
+
+start().catch(error => {
+  console.error("[FATAL] Bee Core startup failed", error);
+  process.exitCode = 1;
+});
