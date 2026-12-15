@@ -9,7 +9,7 @@
 
 El renderer `bee-ui-form-field` expone `label`, `forId`, `hint`, `error` y `required`. Genera los identificadores `<forId>-hint` y `<forId>-error`, y calcula `describedBy` con los IDs que correspondan a los mensajes presentes.
 
-Los renderers `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` aceptan `describedBy` e `invalid`, reflejándolos en `aria-describedby` y `aria-invalid`. Checkbox también expone `id`, compatible con `forId`. La asociación no es automática a través de `ng-content`: cada página debe pasar explícitamente las propiedades del wrapper al control. La página de referencia conecta el hint del textarea y el del checkbox.
+Los renderers `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` aceptan `describedBy` e `invalid`, reflejándolos en `aria-describedby` y `aria-invalid`; el allowlist de composición admite esas propiedades en los cuatro controles. Checkbox también expone `id`, compatible con `forId`. La asociación no es automática a través de `ng-content`: cada página debe pasar explícitamente las propiedades del wrapper al control. La página de referencia conecta el hint del textarea y el del checkbox.
 
 ## 2. Resolución estática del gap checkbox en Core
 
@@ -20,7 +20,7 @@ La rama normativa V2 ya incorpora en `bee-ui-checkbox`:
 - Allowlist backend actualizada para `id`, `describedBy` e `invalid`.
 - Página de referencia conectada a `bee-ui-form-field.describedBy` y `forId`.
 
-La modificación es evidencia de código fuente en V2, no de compilación ni comportamiento validado en navegador. Lite adopta este contrato compartido; no debe crear otro renderer.
+La modificación es evidencia de código fuente en V2, no de compilación ni comportamiento validado en navegador. Lite adopta este contrato compartido; no debe crear otro renderer. La revisión de calidad común también fija `bee-ui-badge` en `rounded-md` según la guía visual y hace que `bee-ui-notice` use `aria-live=polite` para `status` y `aria-live=assertive` para `alert`.
 
 ## 3. Criterios pendientes
 
@@ -36,6 +36,8 @@ La modificación es evidencia de código fuente en V2, no de compilación ni com
 - [x] Registrar el gap inicial del checkbox.
 - [x] Incorporar el contrato checkbox en el Core compartido V2 y su allowlist.
 - [x] Conectar hint/id en la página de referencia V2.
+- [x] Adoptar el allowlist completo de `describedBy`/`invalid` en los cuatro controles.
+- [x] Adoptar los refinamientos comunes de geometría del badge y live region del notice.
 - [ ] Incorporar/consumir el Core compartido en un runtime Lite identificado.
 - [ ] Auditar cada formulario real y su asociación de hints/errores.
 - [ ] Validación de teclado y lector de pantalla en navegador, con autorización.
