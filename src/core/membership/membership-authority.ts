@@ -1,0 +1,82 @@
+import type { Collection, Db } from "mongodb";
+import type { ExecutionContext } from "../execution/execution-context.js";
+
+export type MembershipRole = "admin" | "manager" | "member" | "guest" | "custom";
+export type MembershipState = "active" | "suspended" | "revoked";
+
+export interface MembershipRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly tenantId: string;
+  readonly role: MembershipRole;
+  readonly customRoleId?: string;
+  readonly restrictionRoleIds: readonly string[];
+  readonly status: MembershipState;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export class MembershipNotFoundError extends Error {
+  readonly code = "MEMBERSHIP_NOT_FOUND";
+
+  constructor() {
+    super("The authenticated principal has no active membership in this Tenant");
+    this.name = "MembershipNotFoundError";
+  }
+}
+
+/**
+ * Owns account-to-Tenant membership reads and invariants.
+ * Organization/Party memberships are a separate domain and are not stored here.
+ */
+export class MembershipAuthority {
+  private readonly memberships: Collection<MembershipRecord>;
+
+  constructor(db: Db, private readonly installationId: string) {
+    if (!installationId.trim()) throw new Error("A trusted installation ID is required");
+    this.memberships = db.collection<MembershipRecord>("memberships");
+  }
+
+  async ensureIndexes(): Promise<void> {
+    await Promise.all([
+      this.memberships.createIndex(
+        { userId: 1, tenantId: 1 },
+        { unique: true, name: "uq_membership_account_tenant" }
+      ),
+      this.memberships.createIndex(
+        { tenantId: 1, status: 1, userId: 1 },
+        { name: "ix_membership_tenant_status_account" }
+      )
+    ]);
+  }
+
+  async resolveCurrent(context: ExecutionContext): Promise<MembershipRecord> {
+    if (context.installationId !== this.installationId) {
+      throw new Error("Execution context belongs to a different installation");
+    }
+    if (context.scope !== "tenant" || !context.tenantId) {
+      throw new Error("An authorized Tenant execution context is required");
+    }
+    if (context.principal.kind !== "human") {
+      throw new MembershipNotFoundError();
+    }
+
+    const membership = await this.memberships.findOne({
+      userId: context.principal.id,
+      tenantId: context.tenantId,
+      status: "active"
+    });
+    if (!membership) throw new MembershipNotFoundError();
+    return membership;
+  }
+
+  async isActive(context: ExecutionContext): Promise<boolean> {
+    try {
+      await this.resolveCurrent(context);
+      return true;
+    } catch (error) {
+      if (error instanceof MembershipNotFoundError) return false;
+      throw error;
+    }
+  }
+}
