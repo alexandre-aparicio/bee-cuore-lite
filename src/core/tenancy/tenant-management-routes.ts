@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { MembershipAuthority } from "../membership/membership-authority.js";
+import { MembershipNotFoundError, type MembershipAuthority } from "../membership/membership-authority.js";
 import { InvalidSessionError, type SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
@@ -44,7 +44,10 @@ export function registerTenantManagementRoutes(
       if (error instanceof InvalidSessionError) {
         return reply.code(401).send({ error: "Invalid or expired session" });
       }
-      return reply.code(403).send({ error: "Tenant profile update is not authorized" });
+      if (error instanceof MembershipNotFoundError) {
+        return reply.code(403).send({ error: "An active Tenant membership is required" });
+      }
+      throw error;
     }
   });
 }
