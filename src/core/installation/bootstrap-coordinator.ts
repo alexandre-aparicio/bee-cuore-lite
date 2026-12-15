@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { MongoServerError, type Collection, type Db } from "mongodb";
 import type { EditionId } from "../edition/edition-profile.js";
 
@@ -16,6 +16,7 @@ export interface BootstrapRecord {
   readonly contractVersion: 1;
   readonly state: BootstrapState;
   readonly completedSteps: readonly string[];
+  readonly subjectFingerprint?: string | null;
   readonly leaseOwner: string | null;
   readonly leaseUntil: Date | null;
   readonly fencingToken: number;
@@ -85,6 +86,7 @@ export class BootstrapCoordinator {
         contractVersion: 1,
         state: "not_started",
         completedSteps: [],
+        subjectFingerprint: null,
         leaseOwner: null,
         leaseUntil: null,
         fencingToken: 0,
@@ -128,6 +130,56 @@ export class BootstrapCoordinator {
       fencingToken: record.fencingToken,
       leaseUntil: record.leaseUntil
     });
+  }
+
+  async bindSubject(lease: BootstrapLease, subject: string): Promise<void> {
+    const normalized = subject.trim().toLowerCase();
+    if (!normalized || normalized.length > 320) {
+      throw new Error("A valid bootstrap subject is required");
+    }
+    const fingerprint = createHash("sha256")
+      .update(this.installationId)
+      .update(":installation-bootstrap:")
+      .update(normalized)
+      .digest("hex");
+    const now = new Date();
+    const current = await this.operations.findOne({
+      _id: lease.operationId,
+      installationId: this.installationId,
+      edition: this.edition,
+      leaseOwner: lease.owner,
+      fencingToken: lease.fencingToken,
+      leaseUntil: { $gt: now },
+      state: "in_progress"
+    });
+    if (!current) throw new BootstrapLeaseUnavailableError();
+    if (current.subjectFingerprint && current.subjectFingerprint !== fingerprint) {
+      throw new Error("Initial bootstrap identity is already bound and cannot be changed");
+    }
+    if (current.subjectFingerprint === fingerprint) return;
+
+    const result = await this.operations.updateOne(
+      {
+        _id: lease.operationId,
+        installationId: this.installationId,
+        edition: this.edition,
+        leaseOwner: lease.owner,
+        fencingToken: lease.fencingToken,
+        leaseUntil: { $gt: new Date() },
+        state: "in_progress",
+        $or: [
+          { subjectFingerprint: null },
+          { subjectFingerprint: { $exists: false } }
+        ]
+      },
+      { $set: { subjectFingerprint: fingerprint, updatedAt: new Date() } }
+    );
+    if (result.modifiedCount !== 1) {
+      const latest = await this.operations.findOne({ _id: lease.operationId });
+      if (latest?.subjectFingerprint !== fingerprint) {
+        throw new Error("Initial bootstrap identity is already bound and cannot be changed");
+      }
+    }
   }
 
   async renewLease(lease: BootstrapLease, lifetimeSeconds = 60): Promise<BootstrapLease> {
