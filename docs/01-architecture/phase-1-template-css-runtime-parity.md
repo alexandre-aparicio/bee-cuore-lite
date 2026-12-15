@@ -21,6 +21,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 ## 3. Aislamiento y composición
 
 - Los renderers `bee-ui-*` son neutrales y compartidos por ambas ediciones.
+- Los controles de formulario compartidos exponen `describedBy` e `invalid`; los campos generan IDs estables para hint/error y la página consumidora asocia esos IDs al control mediante `aria-describedby` y `aria-invalid`. Esta asociación forma parte del contrato de accesibilidad y no debe depender del template activo.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
 - Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro.
