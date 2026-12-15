@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { MongoServerError, type Collection, type Db } from "mongodb";
 import type { EditionProfile } from "../edition/edition-profile.js";
+import type { ExecutionContext } from "../execution/execution-context.js";
 import { assertTenantCapacity, EditionPolicyError } from "../edition/edition-profile.js";
 
 export type TenantLifecycleState = "provisioning" | "active" | "suspended";
@@ -75,7 +76,7 @@ export class TenantAuthority {
     });
   }
 
-  async renameInstallationTenant(context: import("../execution/execution-context.js").ExecutionContext, nameInput: string): Promise<TenantRecord> {
+  async renameInstallationTenant(context: ExecutionContext, nameInput: string): Promise<TenantRecord> {
     const name = nameInput.trim();
     if (!name || name.length > 100) throw new EditionPolicyError("Tenant name must contain between 1 and 100 characters");
     if (context.installationId !== this.installationId || context.scope !== "tenant" || !context.tenantId) {
