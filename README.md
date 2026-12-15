@@ -59,11 +59,11 @@ La rama `v2` de Bee Cuore es la autoridad arquitectónica para los contratos com
 
 La adopción es documental; no acredita implementación ni paridad runtime.
 
-- [Estado de adopción documental y progreso de paridad (100% documental)](docs/01-architecture/parity-documentation-progress.md)
+- [Estado de adopción documental y progreso de paridad](docs/01-architecture/parity-documentation-progress.md)
 
 ### Inventario de módulos y gates de auditoría
 - [Adopción Lite del inventario runtime y ownership](docs/01-architecture/module-runtime-and-ownership-inventory-parity.md)
 - [Matriz de cobertura de módulos y gates](docs/01-architecture/module-coverage-and-audit-gates.md)
 - Autoridad normativa: [auditoría V2 de inventario runtime y ownership](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/module-runtime-and-ownership-inventory-audit.md)
 
-La fase documental conjunta está cerrada al 100%. No es una declaración de paridad implementada.
+La arquitectura y las fases están especificadas; la reconciliación de fuentes sigue abierta. Esta documentación no acredita implementación ni paridad runtime.
