@@ -3,9 +3,10 @@
 - Corte: 15 de diciembre de 2026.
 - Rama: `main`.
 - Autoridad arquitectónica: Bee Cuore `v2`.
-- **Definición documental base:** cerrada al 100%.
+- **Arquitectura y fases:** especificadas y adoptadas.
+- **Reconciliación documental de fuentes:** pendiente de cierre global.
 - **Plan detallado de desarrollo:** publicado y adoptado; implementación pendiente.
-- Este estado no declara implementación ni paridad runtime.
+- Este estado no declara implementación ni paridad runtime. El 100% documental global no se certifica mientras existan fuentes pendientes y el runtime Lite no esté identificado.
 
 ## Plan de ejecución adoptado
 
