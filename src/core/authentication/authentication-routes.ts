@@ -1,0 +1,75 @@
+import type { FastifyInstance } from "fastify";
+import type { OwnerAccountAuthority } from "../identity/owner-account-authority.js";
+import type { SessionAuthority } from "../session/session-authority.js";
+import type { TenantAuthority } from "../tenancy/tenant-authority.js";
+
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES = 10;
+const failures = new Map<string, { count: number; expiresAt: number }>();
+
+interface LoginBody {
+  readonly email: string;
+  readonly password: string;
+}
+
+export function registerAuthenticationRoutes(
+  app: FastifyInstance,
+  accounts: OwnerAccountAuthority,
+  sessions: SessionAuthority,
+  tenants: TenantAuthority
+): void {
+  app.post<{ Body: LoginBody }>("/auth/login", {
+    schema: {
+      body: {
+        type: "object",
+        additionalProperties: false,
+        required: ["email", "password"],
+        properties: {
+          email: { type: "string", minLength: 3, maxLength: 254 },
+          password: { type: "string", minLength: 1, maxLength: 1024 }
+        }
+      }
+    }
+  }, async (request, reply) => {
+    const now = Date.now();
+    for (const [key, value] of failures) {
+      if (value.expiresAt <= now) failures.delete(key);
+    }
+
+    const key = request.ip;
+    const attempt = failures.get(key);
+    if (attempt && attempt.count >= MAX_FAILURES && attempt.expiresAt > now) {
+      return reply.code(429).send({ error: "Too many login attempts. Try again later." });
+    }
+
+    const account = await accounts.verifyPassword(request.body.email, request.body.password);
+    if (!account) {
+      const current = failures.get(key);
+      failures.set(key, {
+        count: (current?.count ?? 0) + 1,
+        expiresAt: current?.expiresAt && current.expiresAt > now
+          ? current.expiresAt
+          : now + FAILURE_WINDOW_MS
+      });
+      return reply.code(401).send({ error: "Invalid email or password" });
+    }
+
+    const tenant = await tenants.getInstallationTenant();
+    if (!tenant || tenant.state !== "active") {
+      return reply.code(503).send({ error: "Lite installation is not ready" });
+    }
+
+    failures.delete(key);
+    const session = await sessions.issue({
+      principal: { kind: "human", id: account._id },
+      scope: "tenant",
+      tenantId: tenant._id
+    });
+    return reply.send({
+      accessToken: session.token,
+      tokenType: "Bearer",
+      sessionId: session.sessionId,
+      expiresAt: session.expiresAt
+    });
+  });
+}
