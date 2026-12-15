@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { MembershipNotFoundError } from "../membership/membership-authority.js";
+import { InvalidSessionError } from "../session/session-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
@@ -64,21 +64,23 @@ export function registerAuthenticationRoutes(
       return reply.code(503).send({ error: "Lite installation is not ready" });
     }
 
-    failures.delete(key);
-    const session = await sessions.issue({
-      principal: { kind: "human", id: account._id },
-      scope: "tenant",
-      tenantId: tenant._id
-    });
+    let session;
     try {
-      await sessions.resolve(session.token, randomUUID());
+      session = await sessions.issue({
+        principal: { kind: "human", id: account._id },
+        scope: "tenant",
+        tenantId: tenant._id
+      });
     } catch (error) {
-      await sessions.revoke(session.token);
       if (error instanceof MembershipNotFoundError) {
         return reply.code(403).send({ error: "Account has no active access to this Tenant" });
       }
+      if (error instanceof InvalidSessionError) {
+        return reply.code(401).send({ error: "Invalid email or password" });
+      }
       throw error;
     }
+    failures.delete(key);
     return reply.send({
       accessToken: session.token,
       tokenType: "Bearer",
