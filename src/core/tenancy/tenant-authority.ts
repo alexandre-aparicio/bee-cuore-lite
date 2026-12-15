@@ -31,7 +31,7 @@ export class TenantAlreadyExistsError extends EditionPolicyError {
 }
 
 /**
- * Shared Tenant Authority. The Edition Profile is injected by server bootstrap,
+ * Installation-local Tenant Authority implementing the shared Cuore/Lite contract. The Edition Profile is injected by server bootstrap,
  * not supplied by callers. The unique Lite index is the final concurrency guard:
  * concurrent requests cannot create two tenants for the same installation.
  */
