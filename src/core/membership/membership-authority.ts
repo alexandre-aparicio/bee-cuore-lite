@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Collection, Db } from "mongodb";
 import type { ExecutionContext } from "../execution/execution-context.js";
 
-export type MembershipRole = "admin" | "manager" | "member" | "guest" | "custom";
+export type MembershipRole = "owner" | "admin" | "manager" | "member" | "guest" | "custom";
 export type MembershipState = "active" | "suspended" | "revoked";
 
 export interface MembershipRecord {
@@ -63,7 +63,7 @@ export class MembershipAuthority {
           id: randomUUID(),
           userId: userId.trim(),
           tenantId: tenantId.trim(),
-          role: "admin",
+          role: "owner",
           restrictionRoleIds: [],
           status: "active",
           createdAt: now,
@@ -76,8 +76,8 @@ export class MembershipAuthority {
       userId: userId.trim(),
       tenantId: tenantId.trim()
     });
-    if (!membership || membership.role !== "admin" || membership.status !== "active") {
-      throw new Error("Existing membership conflicts with initial administrator bootstrap");
+    if (!membership || membership.role !== "owner" || membership.status !== "active") {
+      throw new Error("Existing membership conflicts with initial Owner bootstrap");
     }
     return membership;
   }
