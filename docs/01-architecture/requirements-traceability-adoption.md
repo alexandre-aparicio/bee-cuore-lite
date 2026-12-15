@@ -7,6 +7,8 @@
 
 ## 1. Matriz normativa
 
+La política de versiones compartida se rige por la sección «Baseline de versiones heredada y política inicial» de la [Fase 0 normativa](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-infrastructure-and-docker.md). Lite no mantiene versiones paralelas de Node, Angular, MongoDB, drivers ni runtimes; cualquier diferencia debe aprobarse como excepción de Edition Profile y no como fork técnico.
+
 La [matriz maestra de requisitos](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/master-requirements-traceability-matrix.md) es la fuente de verdad de IDs, owners, fases, aceptación, ADRs y diferencias aprobadas. Este registro no duplica su contenido ni crea contratos alternativos.
 
 Estados iniciales de adopción Lite para todos los IDs de la matriz maestra:
