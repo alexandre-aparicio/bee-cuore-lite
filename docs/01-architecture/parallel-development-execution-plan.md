@@ -56,7 +56,13 @@ Los documentos detallados y sus gates están publicados en el [índice normativo
 
 Lite adopta la [matriz maestra de requisitos de Bee Cuore V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/master-requirements-traceability-matrix.md) como registro normativo de IDs, owners, fases y criterios de aceptación. Los estados de Lite deben completarse con evidencia propia; no se hereda como implementado el estado de V2.
 
-## 6. Gate conjunto
+## 6. Adopción y evidencia Lite
+
+- [Registro de adopción de requisitos Lite](./requirements-traceability-adoption.md).
+- [Matriz maestra normativa V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/master-requirements-traceability-matrix.md).
+- [Registro de reconciliación de fuentes V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/source-reconciliation-register.md).
+
+## 7. Gate conjunto
 
 Cada fase necesita requisitos trazados, evidencia Lite y V2, auditorías separadas, diferencias justificadas, seguridad/ownership verificados, despliegues y recuperación comprobados y acta de cierre. Si Lite falla, la fase conjunta no avanza aunque V2 esté terminada.
 
