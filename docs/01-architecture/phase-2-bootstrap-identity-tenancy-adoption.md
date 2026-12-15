@@ -1,0 +1,91 @@
+# Fase 2 — adopción Lite de bootstrap, identidad y tenancy
+
+- Autoridad normativa: Bee Cuore `v2`.
+- Repositorio de adopción: `bee-cuore-lite`, rama `main`.
+- Estado: adopción documental; implementación Lite bloqueada por falta de runtime ejecutable identificado.
+- Regla: no copiar ni bifurcar el Core para compensar la ausencia de runtime.
+
+## 1. Perfil Lite no negociable
+
+Una instalación Lite tiene exactamente un Tenant operativo y puede tener varias Locations dentro de ese Tenant. Customer Organization, Tenant y Location son entidades distintas. Super Organization y Platform Identity pertenecen al ámbito de plataforma y no se crean dentro de Lite. No se crea un Tenant técnico, huérfano o ficticio para representar al operador, a la plataforma ni a una localización.
+
+La restricción single-tenant se aplica en el servidor y en todos los canales: API, comandos, importación, eventos, jobs, MCP, provisioning y herramientas administrativas. Ocultar un selector en la UI no satisface el requisito.
+
+## 2. Matriz de adopción de requisitos
+
+| ID maestro | Contrato común adoptado | Restricción/aceptación Lite | Estado Lite |
+|---|---|---|---|
+| INV-001/002 | Un Core y contratos compartidos; diferencias por Edition Profile/capabilities/topología. | Sin runtime, SDK ni renderer alternativo. | DOC / runtime BLOQUEADO |
+| INV-003 | Cuore multi-tenant; Lite single-tenant por instalación. | Rechazar segundo Tenant por cualquier canal. | DOC / implementación BLOQUEADA |
+| INV-004 | Location subordinada a Tenant. | Varias Locations dentro del Tenant único. | DOC / implementación BLOQUEADA |
+| INV-005 / IDN-008 | Super Organization y Platform Identity fuera de Tenant cliente. | Sin Super Organization, PlatformMembership o Platform Context global en Lite. | DOC / implementación BLOQUEADA |
+| IDN-001 | Global Account/credenciales separados de Party. | Cuenta global puede tener memberships permitidas; no duplicar identidad por Tenant. | DOC / implementación BLOQUEADA |
+| IDN-002 | Bee Identity posee Parties; Bee Relationships posee relaciones tipadas. | No duplicar Parties/relaciones en Organization o módulos consumidores. | DOC / implementación BLOQUEADA |
+| IDN-003 | Membership tenant-scoped separada de PlatformMembership. | Membership válida solo para el Tenant de la instalación. | DOC / implementación BLOQUEADA |
+| IDN-004 | Session Authority centraliza sesiones, MFA, federación, refresh y revocación. | Mismas garantías que Cuore; sin sesión local paralela. | DOC / implementación BLOQUEADA |
+| IDN-005 | Execution Context separa Global Account, Platform, Tenant, Location y Service. | Tenant/Location efectivos se resuelven en servidor y se autorizan. | DOC / implementación BLOQUEADA |
+| IDN-006 | Bootstrap Lite provisiona un Tenant único. | Provisionamiento idempotente; concurrencia/takeover protegidos; segundo Tenant rechazado. | DOC / implementación BLOQUEADA |
+| IDN-007 | Tenant Lifecycle compartido. | El runtime conserva semántica común aunque el Edition Profile limite cardinalidad. | DOC / implementación BLOQUEADA |
+| IDN-009 | Migración V1 conserva identidades, memberships y relaciones. | Mapping, reconciliación, rollback y no colisiones antes de migrar datos. | DOC / implementación BLOQUEADA |
+| IDN-010..012 | Reconciliar tenant default residual y separar CustomerCompany/Tenant/Location; conservar historial de reasignación. | No promover/eliminar automáticamente el tenant `default`; Location no se convierte en Tenant. | DOC / implementación BLOQUEADA |
+| SEC-002 | Tenant Authorization y Platform Authorization separados. | Lite no emite Platform Context por rol, campo o endpoint local. | DOC / implementación BLOQUEADA |
+| PERF-001..011 | Public Resolution Context, proyección pública y caché versionada. | Resolver el único Tenant desde registro local; sin discovery multi-tenant ni fan-out. Super Empresa usa registry de plataforma separado. | DOC / implementación BLOQUEADA |
+
+## 3. Bootstrap seguro y recuperable
+
+El bootstrap inicial debe ser una operación de servidor idempotente, protegida frente a repetición, concurrencia y takeover. La transacción lógica provisiona el Tenant único, Customer Organization vinculada, owner inicial, identidad/membership y readiness mediante contratos de sus owners. No debe crear Super Organization ni un Tenant temporal para la cuenta de plataforma.
+
+Los flujos de invitación, aceptación, recuperación de cuenta, login, refresh rotation, logout, suspensión y revocación mantienen los mismos contratos de Cuore. Las credenciales iniciales no se registran en logs. Los procesos que atraviesan owners deben ser durables, idempotentes, recuperables y auditables; no se presupone atomicidad distribuida por compartir una instalación.
+
+## 4. Resolución de contexto y páginas públicas
+
+El contexto privado se construye en servidor y no acepta como autoridad un `tenantId`, `organizationId`, rol, Edition Profile o privilegio enviado por el cliente. La Location activa también requiere membership/relación válida y autorización del owner.
+
+El camino público es diferente:
+1. Normalizar y validar el hostname desde un ingress confiable.
+2. Resolver el dominio/publicación mediante lookup dedicado y acotado.
+3. Obtener una proyección pública publicada y versionada.
+4. Servir HTML/assets cacheables sin consultar Membership, ACL, entitlements o módulos privados innecesarios.
+5. En Lite, resolver siempre el único Tenant provisionado; el dominio elige publicación, no Tenant.
+6. La página pública Super Empresa usa el Public Site Registry de plataforma, nunca un Tenant ficticio.
+
+Toda acción privada sale del fast path público y pasa por Auth, Execution Context, Policy, Entitlement cuando corresponda, ACL y autorización final del owner.
+
+## 5. Reconciliación V1 obligatoria
+
+La migración debe seguir las decisiones de la auditoría normativa V2:
+- El registro residual `default` no se borra ni se promueve automáticamente.
+- CustomerCompany, Tenant y Location no se fusionan.
+- La reasignación de Location conserva actor, origen, destino, fecha y motivo.
+- Global Account/Account Identity Link se mantiene separado de Party y del Tenant Business-Identity Bridge.
+- Federated identity es global; Membership es tenant-scoped; no se auto-vincula por email.
+- Opaque Reference resuelve un identificador, pero nunca autoriza.
+- Session Authority aplica expiración absoluta y deslizante; suspensión y revocación son operaciones distintas.
+- Firma JWT, codec de referencias opacas y cifrado de secretos usan propósitos/claves separados.
+- SecretManager y workflows cross-owner siguen los contratos compartidos.
+
+Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y secretos](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/v1-identity-persistence-security-reconciliation.md).
+
+## 6. Gaps y decisiones pendientes
+
+- Repositorio/artefacto runtime oficial que ejecuta Lite: no identificado.
+- Owner físico y contratos definitivos de Customer Organization, Tenant, Location y sus bridges: requieren reconciliación de fuentes/código antes de implementar.
+- Política de unicidad global vs tenant para colecciones mixtas e índices: ADR pendiente.
+- Política completa de suspensión de Tenant sobre sesiones, streams, workers y dispositivos: ADR/evidencia pendiente.
+- KMS/SecretManager, rotación y recuperación de claves: ADR pendiente.
+- Backend L1/L2/edge, SLA de invalidación y SLO públicos: fijar tras inventario y medición real; no inventar cifras.
+- Mapping físico V1, conflictos, rollback y reconciliación: pendiente antes de cualquier migración.
+
+## 7. Gates de aceptación
+
+- [x] Adoptar documentalmente la cardinalidad de Lite y la separación Platform/Tenant/Location.
+- [x] Adoptar documentalmente los contratos maestros IDN/SEC/PERF.
+- [ ] Identificar repositorio runtime, rama, commit y distribución oficial del Core compartido.
+- [ ] Verificar implementación de bootstrap idempotente y rechazo de segundo Tenant en todos los canales.
+- [ ] Verificar Execution Context y autorización owner-side.
+- [ ] Verificar cuentas, Parties, Relationships, Memberships, sesiones, MFA y federación.
+- [ ] Reconciliar y probar mapping V1 con rollback.
+- [ ] Auditar resolución pública, proyección, caché e invalidación sin fan-out.
+- [ ] Build, pruebas, seguridad, medición, despliegue y recuperación conjunta; solo con autorización expresa.
+
+No se ejecutaron tests, builds, Actions, workflows, migraciones ni despliegues. La documentación adoptada no acredita implementación ni paridad runtime Lite.
