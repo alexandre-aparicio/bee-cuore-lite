@@ -106,6 +106,10 @@ Bee Cuore V2 ya contiene una implementación ampliada del catálogo `bee-ui-*` c
 Esta evidencia es únicamente de código en V2. No acredita todavía instalación, compilación, ejecución o despliegue en Lite. La auditoría de descubrimiento de repositorio Lite sigue siendo un bloqueo para demostrar su runtime ejecutable; hasta resolverlo, Lite mantiene la adopción normativa y no crea un runtime alternativo.
 
 
+### Accesibilidad de formularios Bee UI
+
+Lite adopta el contrato explícito `describedBy`/`invalid` de text input, textarea y select, con asociación de hints/errores desde cada página consumidora. La auditoría ha registrado que el renderer checkbox todavía no expone ese contrato ni un `id` público; debe cerrarse una sola vez en el Core compartido antes de declarar completa la accesibilidad de formularios. Véase [adopción de auditoría de accesibilidad Bee UI](./phase-1-bee-ui-accessibility-adoption.md).
+
 ### Contrato UI compartido — inventario actualizado
 
 La adopción Lite incluye los 40 componentes reutilizables definidos por Bee Cuore V2 bajo el prefijo `bee-ui-*`: shell, topbar, sidebar, page/header/breadcrumb/title/description, search/filter/actions, form field/section/layout/actions, card/catalogue/table/list, empty/loading/error/notice/badge, dialog, pagination y notification center.
