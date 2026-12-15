@@ -32,7 +32,7 @@ export class AccountAuthority {
   async ensureInitialOwner(emailInput: string): Promise<LiteAccountRecord> {
     const email = emailInput.trim();
     const emailNormalized = email.toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailNormalized) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalized) || email.length > 254) {
       throw new Error("OWNER_EMAIL must be a valid email address");
     }
 
