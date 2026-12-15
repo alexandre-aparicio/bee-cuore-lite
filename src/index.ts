@@ -39,11 +39,12 @@ async function start(): Promise<void> {
     const membershipAuthority = new MembershipAuthority(database.db, installationId);
     await membershipAuthority.ensureIndexes();
 
-    const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority);
-    await sessionAuthority.ensureIndexes();
-
     const accountAuthority = new AccountAuthority(database.db);
     await accountAuthority.ensureIndexes();
+
+    const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority);
+    await sessionAuthority.ensureIndexes();
+
     const credentialAuthority = new CredentialAuthority(database.db);
     await credentialAuthority.ensureIndexes();
     await ensureLiteOwnerBootstrap({
