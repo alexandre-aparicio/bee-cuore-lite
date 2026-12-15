@@ -30,6 +30,7 @@ Lite comparte con Bee Cuore un único core técnico, los mismos motores y los mi
 - [Roles, permisos y Bee Access](docs/01-architecture/users-roles-and-permissions.md)
 - [Alineación arquitectónica con Bee Cuore V2](docs/01-architecture/v2-architecture-alignment.md)
 - [Fase 1 — adopción del CSS personalizado y Template Runtime](docs/01-architecture/phase-1-template-css-runtime-parity.md)
+- [Auditoría de descubrimiento del repositorio runtime](docs/01-architecture/runtime-repository-discovery-audit.md)
 - [Contrato universal Query Runtime y Bee MCP Runtime](docs/01-architecture/universal-query-and-mcp-runtime-contract.md)
 - [Paridad Marketplace, Connected Devices y Time Tracking](docs/01-architecture/marketplace-connected-devices-time-tracking-parity.md)
 - [Ecosistema universal de módulos y entitlements](docs/01-architecture/module-ecosystem.md)
