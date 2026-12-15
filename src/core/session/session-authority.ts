@@ -88,6 +88,9 @@ export class SessionAuthority {
 
   async issue(command: SessionIssueCommand): Promise<IssuedSession> {
     if (!command.principal.id.trim()) throw new Error("An authenticated principal is required");
+    // Lite has no Platform Identity or PlatformMembership. Do not mint platform
+    // sessions until a distinct platform authority exists (it is not part of Lite).
+    if (command.scope === "platform") throw new InvalidSessionError();
     if (command.scope === "tenant" && !command.tenantId?.trim()) {
       throw new Error("Tenant sessions require an authorized Tenant");
     }
@@ -155,6 +158,12 @@ export class SessionAuthority {
       expiresAt: { $gt: now }
     });
     if (!session) throw new InvalidSessionError();
+    // Reject and retire any legacy or manually persisted platform session.
+    // Lite cannot resolve PlatformUserContext or PlatformMembership.
+    if (session.scope === "platform") {
+      await this.revoke(token);
+      throw new InvalidSessionError();
+    }
 
     const context = createExecutionContext({
       principal: session.principal,
