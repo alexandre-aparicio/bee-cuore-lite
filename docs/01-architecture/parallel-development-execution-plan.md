@@ -93,3 +93,10 @@ Bee Cuore Lite adopta sin bifurcación el contrato y catálogo de componentes re
 La nomenclatura pública es `bee-ui-*`; los renderers, contratos, slots y manifests son compartidos. Lite no crea prefijos, componentes ni templates alternativos. Su perfil de edición solo determina disponibilidad/capacidades, nunca cambia el contrato visual.
 
 Estado: adopción documental registrada. El runtime Lite no se considera implementado ni ejecutable hasta que se incorpore el runtime compartido y exista evidencia de ejecución en una instalación Lite.
+
+
+### Evidencia de implementación compartida — Fase 1
+
+Bee Cuore V2 ya contiene una primera implementación del catálogo `bee-ui-*`, los contratos del Template Runtime, los renderers Angular standalone y los paquetes visuales iniciales. Lite adopta esos mismos componentes y manifests; no debe crear copias ni cambiar sus identificadores.
+
+Esta evidencia es únicamente de código en V2. No acredita todavía instalación, compilación, ejecución o despliegue en Lite. La auditoría de descubrimiento de repositorio Lite sigue siendo un bloqueo para demostrar su runtime ejecutable; hasta resolverlo, Lite mantiene la adopción normativa y no crea un runtime alternativo.
