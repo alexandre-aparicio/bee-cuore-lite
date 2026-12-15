@@ -4,7 +4,7 @@ Bee Cuore Lite es la edición autogestionada y gratuita de Bee Cuore. Está orie
 
 Lite comparte con Bee Cuore un único core técnico, los mismos motores y los mismos contratos. Lite opera exactamente un Tenant por instalación y admite varias localizaciones dentro de ese Tenant. Bee Cuore es la edición multi-tenant: una empresa cliente puede tener varios Tenants aislados y distribuir sus localizaciones entre ellos.
 
-> **Estado:** este repositorio documenta el producto, sus principios y la construcción progresiva de sus funcionalidades. La documentación no implica que una capacidad esté implementada.
+> **Estado:** este repositorio conserva la definición del producto y su adopción de runtime. El desarrollo del perfil Lite ya ha comenzado en el Core compartido de `bee-cuore/v2`; la distribución e integración ejecutable de este repositorio siguen pendientes. La documentación no implica que el producto esté desplegable.
 
 ## Principios globales
 
