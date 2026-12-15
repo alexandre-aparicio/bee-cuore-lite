@@ -7,6 +7,8 @@ export interface RuntimeConfig {
   readonly edition: "cuore" | "lite";
   /** Optional deployment assertion; the canonical ID is persisted in MongoDB. */
   readonly installationId: string | null;
+  readonly ownerEmail: string | null;
+  readonly ownerPassword: string | null;
 }
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
@@ -31,6 +33,11 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv): RuntimeConfig {
     throw new Error("Bee Cuore Lite only supports BEE_EDITION='lite'");
   }
   const installationId = env.BEE_INSTALLATION_ID?.trim() || null;
+  const ownerEmail = env.OWNER_EMAIL?.trim() || null;
+  const ownerPassword = env.OWNER_PASSWORD || null;
+  if (Boolean(ownerEmail) !== Boolean(ownerPassword)) {
+    throw new Error("OWNER_EMAIL and OWNER_PASSWORD must be provided together");
+  }
   return Object.freeze({
     host: env.HOST?.trim() || "0.0.0.0",
     port: integer(env, "PORT", 8080),
@@ -38,6 +45,8 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv): RuntimeConfig {
     mongoDatabase: env.MONGODB_DATABASE?.trim() || "bee_core",
     logLevel: env.LOG_LEVEL?.trim() || "info",
     edition,
-    installationId
+    installationId,
+    ownerEmail,
+    ownerPassword
   });
 }
