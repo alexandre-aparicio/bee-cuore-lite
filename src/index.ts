@@ -65,16 +65,25 @@ async function start(): Promise<void> {
       status: "running"
     }));
     app.get("/runtime/readiness", async () => {
-      const [tenantStatus, bootstrapStatus] = await Promise.all([
+      const [tenantStatus, bootstrapStatus, installationTenant] = await Promise.all([
         tenantAuthority.getInstallationTenantStatus(),
-        bootstrapCoordinator.getStatus()
+        bootstrapCoordinator.getStatus(),
+        tenantAuthority.getInstallationTenant()
       ]);
       const bootstrapState = bootstrapStatus?.state ?? "not_started";
+      const ownerMembership = installationTenant
+        ? await membershipAuthority.findActiveOwner(installationTenant._id)
+        : null;
+      const ownerAccountReady = ownerMembership
+        ? await accountAuthority.isEnabled(ownerMembership.userId) &&
+          await credentialAuthority.hasCredential(ownerMembership.userId)
+        : false;
       const liteTenantReady =
         editionProfile.id === "lite"
           ? tenantStatus.total === 1 &&
             tenantStatus.active === 1 &&
-            bootstrapState === "completed"
+            bootstrapState === "completed" &&
+            ownerAccountReady
           : null;
       return {
         tenantBootstrapReady: liteTenantReady,
@@ -88,9 +97,11 @@ async function start(): Promise<void> {
         edition: editionProfile.id,
         tenantBootstrap:
           editionProfile.id === "lite"
-            ? bootstrapState === "completed" && tenantStatus.active === 1
+            ? bootstrapState === "completed" && liteTenantReady
               ? "complete"
-              : bootstrapState === "failed_terminal"
+              : bootstrapState === "completed"
+                ? "recovery_required"
+                : bootstrapState === "failed_terminal"
                 ? "failed_terminal"
                 : bootstrapState === "recovery_required" || tenantStatus.active === 1
                   ? "recovery_required"
