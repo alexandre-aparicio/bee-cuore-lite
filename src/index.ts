@@ -9,7 +9,6 @@ import { SessionAuthority } from "./core/session/session-authority.js";
 import { OwnerAccountAuthority } from "./core/identity/owner-account-authority.js";
 import { ensureLiteOwnerBootstrap } from "./core/installation/lite-owner-bootstrap.js";
 import { registerAuthenticationRoutes } from "./core/authentication/authentication-routes.js";
-import { registerTenantManagementRoutes } from "./core/tenancy/tenant-management-routes.js";
 import { connectMongo } from "./core/persistence/mongo-connection.js";
 import { registerHealthRoutes } from "./core/health/health-routes.js";
 import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
@@ -54,7 +53,6 @@ async function start(): Promise<void> {
     });
 
     registerAuthenticationRoutes(app, ownerAccountAuthority, sessionAuthority, tenantAuthority);
-    registerTenantManagementRoutes(app, sessionAuthority, membershipAuthority, tenantAuthority);
 
     app.get("/runtime", async () => ({
       name: "bee-cuore-lite",
