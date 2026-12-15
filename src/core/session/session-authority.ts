@@ -76,6 +76,10 @@ export class SessionAuthority {
         { name: "ix_core_session_principal_revocation" }
       ),
       this.sessions.createIndex(
+        { tenantId: 1, scope: 1, revokedAt: 1 },
+        { name: "ix_core_session_tenant_revocation" }
+      ),
+      this.sessions.createIndex(
         { expiresAt: 1 },
         { expireAfterSeconds: 0, name: "ttl_core_sessions_expiry" }
       )
