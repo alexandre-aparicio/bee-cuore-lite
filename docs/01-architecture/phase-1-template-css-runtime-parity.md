@@ -48,7 +48,7 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 - [x] Adopción documental de assets separados, carga única, retirada al salir de dashboard y cache-busting por versión.
 - [x] Adopción documental de tokens CSS como única fuente de verdad.
 - [x] Adopción documental del aislamiento Aura / Aura Unstyled / Obsidian y del pipeline Tailwind V1.
-- [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite.
+- [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
 - [ ] Verificación HTTP/navegador en instalación Lite: carga, cambio, retirada, aislamiento y actualización de caché.
