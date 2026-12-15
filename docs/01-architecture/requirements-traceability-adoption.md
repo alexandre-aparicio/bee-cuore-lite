@@ -101,3 +101,10 @@ Lite adopta documentalmente los nuevos IDs SEC-012..014, API-006..009, QRY-014, 
 ## 9. Rendimiento de resolución y páginas públicas
 
 Lite adopta PERF-001..011 de la matriz maestra. Su resolución pública utiliza el único Tenant provisionado en la instalación y un Public Site Registry acotado; no realiza discovery multi-tenant ni crea otro Tenant. Sus páginas públicas usan la misma proyección, caché, invalidación, seguridad de Host y SLO que Cuore. El sitio público de plataforma/Super Empresa es un scope independiente y no se simula dentro del Tenant Lite. Implementación y mediciones siguen pendientes de identificar y auditar el runtime Lite correcto.
+
+
+## 10. Adopción detallada de Fase 2 — bootstrap, identidad y tenancy
+
+La adopción Lite de INV-001..005, IDN-001..012, SEC-002 y PERF-001..011 queda consolidada en [Fase 2 — adopción de bootstrap, identidad y tenancy](./phase-2-bootstrap-identity-tenancy-adoption.md). El documento desglosa cardinalidad single-tenant, separación Platform/Tenant/Location, bootstrap seguro, migración V1, resolución pública y los gates por requisito.
+
+Estado por defecto: DOC / implementación BLOQUEADA / auditoría pendiente / despliegue pendiente. La única evidencia de código que se hereda es la especificación/implementación de referencia compartida en Cuore cuando está explícitamente citada; no constituye evidencia de ejecución Lite. El bloqueo de runtime identificado en este repositorio continúa vigente.
