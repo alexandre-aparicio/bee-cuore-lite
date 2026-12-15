@@ -26,9 +26,9 @@ function integer(env: NodeJS.ProcessEnv, key: string, fallback: number): number 
 }
 
 export function loadRuntimeConfig(env: NodeJS.ProcessEnv): RuntimeConfig {
-  const edition = (env.BEE_EDITION ?? "cuore").trim().toLowerCase();
-  if (edition !== "cuore" && edition !== "lite") {
-    throw new Error("BEE_EDITION must be 'cuore' or 'lite'");
+  const edition = (env.BEE_EDITION ?? "lite").trim().toLowerCase();
+  if (edition !== "lite") {
+    throw new Error("Bee Cuore Lite only supports BEE_EDITION='lite'");
   }
   const installationId = env.BEE_INSTALLATION_ID?.trim() || null;
   return Object.freeze({
