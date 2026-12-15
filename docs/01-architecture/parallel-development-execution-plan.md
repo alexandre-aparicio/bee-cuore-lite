@@ -128,3 +128,12 @@ Este avance es evidencia de modificación de código en V2, no de ejecución Lit
 
 
 La auditoría estática V2 también confirma que los 40 archivos de renderer carecen de arrays CSS locales y de referencias a radios CSS variables: los elementos de superficie/control usan el radio compartido `tw:rounded-md`, reservando `rounded-full` para elementos circulares. Esta es una regla de adopción común, no una variante visual propia de Lite. El resultado visual y el CSS realmente generado siguen pendientes de validación.
+
+
+### Paridad del CSS de templates con V1 (15-12-2026)
+
+La rama normativa Bee Cuore V2 ha restaurado el ciclo de vida CSS de V1: cada paquete declara una hoja CSS, Angular la publica como asset independiente, el runtime carga solo la hoja del template activo en dashboard, la sustituye al cambiar de paquete y la retira al salir de dashboard. La URL incorpora la versión del manifest para invalidación de caché. Los tokens del skin proceden exclusivamente de la hoja CSS activa; no deben duplicarse con estilos inline.
+
+Lite debe consumir exactamente el mismo contrato/runtime y no implementar un cargador CSS alternativo. La referencia y los criterios de aceptación están en [paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
+
+La comprobación de funcionamiento sigue pendiente de build autorizado, ejecución de `npm run check:tailwind` y verificación HTTP/navegador de carga, cambio, retirada y caché. No se considera validación de runtime hasta disponer de esa evidencia.
