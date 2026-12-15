@@ -69,4 +69,12 @@ export class AccountAuthority {
       status: "active"
     });
   }
+
+  async isEnabled(accountId: string): Promise<boolean> {
+    if (!accountId.trim()) return false;
+    return (await this.accounts.countDocuments({
+      _id: accountId,
+      status: "active"
+    }, { limit: 1 })) === 1;
+  }
 }
