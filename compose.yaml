@@ -13,6 +13,8 @@ services:
   lite:
     build:
       context: .
+      ssh:
+        - default
     restart: unless-stopped
     depends_on:
       mongo:
