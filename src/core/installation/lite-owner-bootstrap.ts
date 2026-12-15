@@ -36,6 +36,10 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
   const lease = await input.coordinator.acquireLease();
   try {
     await input.coordinator.bindSubject(lease, input.ownerEmail);
+
+    // Keep the durable lease alive across owner calls. Every checkpoint is
+    // written only after renewing the same fencing token.
+    lease = await input.coordinator.renewLease(lease);
     let tenant = await input.tenants.getInstallationTenant();
     if (!tenant) {
       tenant = await input.tenants.createTenant({
@@ -43,18 +47,26 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
         authority: "installation-bootstrap"
       });
     }
+    lease = await input.coordinator.renewLease(lease);
     await input.coordinator.recordStep(lease, "tenant_created");
 
+    lease = await input.coordinator.renewLease(lease);
     const owner = await input.accounts.ensureInitialOwner(input.ownerEmail);
     await input.credentials.ensureInitialPassword(owner._id, input.ownerPassword);
+    lease = await input.coordinator.renewLease(lease);
     await input.coordinator.recordStep(lease, "owner_account_created");
 
+    lease = await input.coordinator.renewLease(lease);
     await input.memberships.ensureInitialOwner(owner._id, tenant._id);
+    lease = await input.coordinator.renewLease(lease);
     await input.coordinator.recordStep(lease, "owner_membership_created");
 
+    lease = await input.coordinator.renewLease(lease);
     await input.tenants.activateTenant(tenant._id);
+    lease = await input.coordinator.renewLease(lease);
     await input.coordinator.recordStep(lease, "tenant_activated");
 
+    lease = await input.coordinator.renewLease(lease);
     await input.coordinator.complete(lease, REQUIRED_STEPS);
   } catch (error) {
     try {
