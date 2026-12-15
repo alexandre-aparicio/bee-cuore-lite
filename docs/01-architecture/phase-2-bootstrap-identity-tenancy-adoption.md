@@ -2,7 +2,7 @@
 
 - Autoridad normativa: Bee Cuore `v2`.
 - Repositorio de adopción: `bee-cuore-lite`, rama `main`.
-- Estado: desarrollo iniciado en el Core compartido; integración de distribución/ejecución Lite pendiente.
+- Estado: Tenant Authority inicial implementado en el Core compartido; bootstrap e integración de distribución/ejecución Lite pendientes.
 - Regla: no copiar ni bifurcar el Core para compensar la ausencia de runtime.
 
 ## 1. Perfil Lite no negociable
@@ -113,3 +113,16 @@ Commit Core: `f744483ed93e5d4870e1ba541e1d1a176a506214` (incluye la publicación
 3. Definir distribución versionada del Core para instalaciones autogestionadas Lite; no usar copia manual ni submódulo privado como supuesto de distribución pública.
 4. Integrar el deployment Lite contra ese artefacto compartido, manteniendo iguales contratos y motores.
 5. Añadir comprobaciones automatizadas como código, pero no ejecutarlas sin autorización expresa.
+
+
+## 8. Segundo incremento — Tenant Authority compartido
+
+La rama normativa `bee-cuore/v2` ya incorpora `src/core/tenancy/tenant-authority.ts`, integrado con el Edition Profile:
+
+- El Tenant Authority recibe el perfil resuelto por el servidor y un Installation ID confiable; no acepta que el cliente elija edición.
+- Lite reserva la creación inicial al comando interno `installation-bootstrap`.
+- MongoDB aplica un índice único por Installation ID para registros de edición Lite, de modo que dos altas concurrentes no pueden persistir dos Tenants.
+- El registro nace como `provisioning`; no se considera activo antes de completar los owners y el bootstrap.
+- El Core inicializa los índices al arrancar.
+
+Esto inicia la implementación de la autoridad, pero **no completa todavía el bootstrap**: faltan Auth/Execution Context, Customer Organization Authority, Membership Authority, protección de takeover, workflow durable y activación final. No hay todavía API de creación expuesta. El repo Lite sigue siendo la superficie documental/distribución pendiente; no se ha creado un segundo runtime.
