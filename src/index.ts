@@ -6,6 +6,8 @@ import { BootstrapCoordinator } from "./core/installation/bootstrap-coordinator.
 import { TenantAuthority } from "./core/tenancy/tenant-authority.js";
 import { MembershipAuthority } from "./core/membership/membership-authority.js";
 import { SessionAuthority } from "./core/session/session-authority.js";
+import { OwnerAccountAuthority } from "./core/identity/owner-account-authority.js";
+import { ensureLiteOwnerBootstrap } from "./core/installation/lite-owner-bootstrap.js";
 import { connectMongo } from "./core/persistence/mongo-connection.js";
 import { registerHealthRoutes } from "./core/health/health-routes.js";
 import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
@@ -37,6 +39,17 @@ async function start(): Promise<void> {
 
     const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority);
     await sessionAuthority.ensureIndexes();
+
+    const ownerAccountAuthority = new OwnerAccountAuthority(database.db);
+    await ownerAccountAuthority.ensureIndexes();
+    await ensureLiteOwnerBootstrap({
+      coordinator: bootstrapCoordinator,
+      tenants: tenantAuthority,
+      accounts: ownerAccountAuthority,
+      memberships: membershipAuthority,
+      ownerEmail: config.ownerEmail ?? "",
+      ownerPassword: config.ownerPassword ?? ""
+    });
 
     app.get("/runtime", async () => ({
       name: "bee-cuore-lite",
