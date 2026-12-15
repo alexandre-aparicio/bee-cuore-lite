@@ -39,7 +39,7 @@ async function start(): Promise<void> {
     await sessionAuthority.ensureIndexes();
 
     app.get("/runtime", async () => ({
-      name: "bee-core",
+      name: "bee-cuore-lite",
       edition: editionProfile.id,
       status: "running"
     }));
@@ -92,7 +92,7 @@ async function start(): Promise<void> {
     await app.listen({ host: config.host, port: config.port });
     app.log.info(
       { host: config.host, port: config.port, edition: config.edition },
-      "Bee Core started"
+      "Bee Cuore Lite started"
     );
   } catch (error) {
     await app.close();
