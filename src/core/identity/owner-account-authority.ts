@@ -102,9 +102,19 @@ export class OwnerAccountAuthority {
   async verifyPassword(emailInput: string, password: string): Promise<LiteAccountRecord | null> {
     const emailNormalized = emailInput.trim().toLowerCase();
     const account = await this.accounts.findOne({ emailNormalized, status: "active" });
-    if (!account) return null;
-    const credential = await this.credentials.findOne({ accountId: account._id });
-    if (!credential) return null;
+    const credential = account
+      ? await this.credentials.findOne({ accountId: account._id })
+      : null;
+    if (!account || !credential) {
+      const dummyDerived = await scrypt(
+        password,
+        "bee-cuore-lite-invalid-account",
+        KEY_LENGTH,
+        SCRYPT_OPTIONS
+      ) as Buffer;
+      timingSafeEqual(dummyDerived, Buffer.alloc(KEY_LENGTH));
+      return null;
+    }
     const derived = await scrypt(password, credential.salt, KEY_LENGTH, {
       N: credential.parameters.N,
       r: credential.parameters.r,
