@@ -140,7 +140,7 @@ La rama normativa `bee-cuore/v2` incorpora ahora `src/core/installation/installa
 - Se elimina la derivación de Installation ID desde el nombre de la base MongoDB.
 - El startup resuelve Installation Authority antes de inicializar Tenant Authority.
 
-Este incremento mejora la estabilidad de la frontera de instalación, pero no completa el bootstrap de Lite. Siguen pendientes Owner inicial, Account/Party/Relationship, Customer Organization, Membership, Session Authority, Execution Context, protección anti-takeover, saga durable y transición del Tenant de `provisioning` a `active`.
+Este incremento mejora la estabilidad de la frontera de instalación, pero no completa el bootstrap de Lite. Siguen pendientes Owner inicial, Account/Party/Relationship, Customer Organization Authority, bootstrap completo, protección anti-takeover, saga durable y transición del Tenant de `provisioning` a `active`. Membership, Session Authority y Execution Context ya tienen una primera implementación compartida, pero sus capacidades siguen incompletas según el incremento 10.
 
 **Estado:** identidad de instalación implementada estáticamente en el Core compartido; adopción documental Lite actualizada. Sin build, tests, Actions, migraciones ni despliegue. El repositorio Lite sigue sin runtime ejecutable propio; la integración se realizará mediante distribución versionada del Core compartido.
 
