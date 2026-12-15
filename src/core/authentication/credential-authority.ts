@@ -63,6 +63,11 @@ export class CredentialAuthority {
     }
   }
 
+  async hasCredential(accountId: string): Promise<boolean> {
+    if (!accountId.trim()) return false;
+    return (await this.credentials.findOne({ accountId })) !== null;
+  }
+
   async verifyPassword(accountId: string | null, password: string): Promise<boolean> {
     const credential = accountId
       ? await this.credentials.findOne({ accountId })
