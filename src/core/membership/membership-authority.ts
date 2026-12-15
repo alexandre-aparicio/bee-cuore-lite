@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Collection, Db } from "mongodb";
+import { MongoServerError, type Collection, type Db } from "mongodb";
 import type { ExecutionContext } from "../execution/execution-context.js";
 
 export type MembershipRole = "owner" | "admin" | "manager" | "member" | "guest" | "custom";
@@ -47,6 +47,14 @@ export class MembershipAuthority {
       this.memberships.createIndex(
         { tenantId: 1, status: 1, userId: 1 },
         { name: "ix_membership_tenant_status_account" }
+      ),
+      this.memberships.createIndex(
+        { tenantId: 1 },
+        {
+          unique: true,
+          name: "uq_lite_membership_single_owner_per_tenant",
+          partialFilterExpression: { role: "owner" }
+        }
       )
     ]);
   }
@@ -56,22 +64,29 @@ export class MembershipAuthority {
       throw new Error("Initial Owner membership requires an account and Tenant");
     }
     const now = new Date();
-    await this.memberships.updateOne(
-      { userId: userId.trim(), tenantId: tenantId.trim() },
-      {
-        $setOnInsert: {
-          id: randomUUID(),
-          userId: userId.trim(),
-          tenantId: tenantId.trim(),
-          role: "owner",
-          restrictionRoleIds: [],
-          status: "active",
-          createdAt: now,
-          updatedAt: now
-        }
-      },
-      { upsert: true }
-    );
+    try {
+      await this.memberships.updateOne(
+        { userId: userId.trim(), tenantId: tenantId.trim() },
+        {
+          $setOnInsert: {
+            id: randomUUID(),
+            userId: userId.trim(),
+            tenantId: tenantId.trim(),
+            role: "owner",
+            restrictionRoleIds: [],
+            status: "active",
+            createdAt: now,
+            updatedAt: now
+          }
+        },
+        { upsert: true }
+      );
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) {
+        throw new Error("The Tenant already has a different initial Owner");
+      }
+      throw error;
+    }
     const membership = await this.memberships.findOne({
       userId: userId.trim(),
       tenantId: tenantId.trim()
