@@ -97,17 +97,24 @@ Estado: adopción documental registrada. El runtime Lite no se considera impleme
 
 ### Evidencia de implementación compartida — Fase 1
 
-Bee Cuore V2 ya contiene una primera implementación del catálogo `bee-ui-*`, los contratos del Template Runtime, los renderers Angular standalone y los paquetes visuales iniciales. Lite adopta esos mismos componentes y manifests; no debe crear copias ni cambiar sus identificadores.
+Bee Cuore V2 ya contiene una implementación ampliada del catálogo `bee-ui-*` con 38 contratos/renderers, el Template Runtime frontend, validación backend, y tres paquetes visuales iniciales. Lite adopta esos mismos componentes y manifests; no debe crear copias ni cambiar sus identificadores.
 
 Esta evidencia es únicamente de código en V2. No acredita todavía instalación, compilación, ejecución o despliegue en Lite. La auditoría de descubrimiento de repositorio Lite sigue siendo un bloqueo para demostrar su runtime ejecutable; hasta resolverlo, Lite mantiene la adopción normativa y no crea un runtime alternativo.
 
 
 ### Contrato UI compartido — inventario actualizado
 
-La adopción Lite incluye las 29 familias de componentes reutilizables definidas por Bee Cuore V2 bajo el prefijo `bee-ui-*`: shell, topbar, sidebar, page/header/breadcrumb/title/description, search/filter/actions, form field/section/layout/actions, card/catalogue/table/list, empty/loading/error/notice/badge, dialog, pagination y notification center.
+La adopción Lite incluye los 38 componentes reutilizables definidos por Bee Cuore V2 bajo el prefijo `bee-ui-*`: shell, topbar, sidebar, page/header/breadcrumb/title/description, search/filter/actions, form field/section/layout/actions, card/catalogue/table/list, empty/loading/error/notice/badge, dialog, pagination y notification center.
 
 Los manifests de template deciden los componentes admitidos y la composición por página (cabecera, toolbar, vistas de catálogo y paginación). Los componentes, contratos, renderers y runtime son compartidos; Lite no crea una segunda implementación ni una nomenclatura propia.
 
 Referencia normativa: [Bee UI component inventory](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/apps/web/src/app/ui/COMPONENTS.md).
 
 Estado: adopción documental y contractual. No se afirma todavía build, ejecución, visualización ni despliegue en una instalación Lite.
+
+
+### Actualización de catálogo — 38 componentes
+
+El catálogo canónico se ha ampliado a 38 componentes, incluyendo controles de formulario (text input, textarea, select, checkbox), campo de solo lectura, panel, identidad de página, tabs accesibles por teclado y avatar stack. Los tres manifests de template declaran exactamente los mismos 38 IDs. Lite adopta este catálogo íntegro sin copias ni variantes.
+
+La auditoría estática de V2 confirma 38/38 IDs en contratos, renderer registry, archivos y manifests. Esto no equivale a ejecución Lite. La instalación Lite debe consumir el mismo paquete/runtime compartido una vez que se identifique e incorpore el runtime real; sigue prohibido crear un runtime paralelo.
