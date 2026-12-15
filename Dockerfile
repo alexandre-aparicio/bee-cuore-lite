@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 FROM node:22-bookworm-slim
 
 WORKDIR /app
@@ -7,7 +8,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json ./
-RUN npm install --omit=dev
+RUN --mount=type=ssh npm install
 
 ENV NODE_ENV=production
 ENV BEE_EDITION=lite
