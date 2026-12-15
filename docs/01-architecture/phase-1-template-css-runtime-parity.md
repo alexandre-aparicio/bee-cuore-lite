@@ -23,7 +23,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 - Los renderers `bee-ui-*` son neutrales y compartidos por ambas ediciones.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
-- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope.
+- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro.
 - Tailwind/PostCSS conserva el baseline V1: Tailwind CSS y `@tailwindcss/postcss` 4.3.5, prefijo `tw:`, capas `theme, base, utilities`, sin Preflight.
 - Lite no puede introducir estilos globales que contaminen otras superficies o templates.
 
