@@ -1,8 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Collection, Db } from "mongodb";
 import { createExecutionContext, type ExecutionContext } from "../execution/execution-context.js";
-import { MembershipAuthority } from "../membership/membership-authority.js";
-import { AccountAuthority } from "../identity/account-authority.js";
+import { MembershipNotFoundError, type MembershipAuthority } from "../membership/membership-authority.js";
+import type { AccountAuthority } from "../identity/account-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
 export interface AuthenticatedPrincipal {
@@ -164,15 +164,27 @@ export class SessionAuthority {
     if (context.scope === "tenant") {
       const tenant = await this.tenants.getInstallationTenant();
       if (!tenant || tenant._id !== context.tenantId || tenant.state !== "active") {
+        await this.revokeForTenant(context.tenantId!);
         throw new InvalidSessionError();
       }
     }
 
     if (context.principal.kind === "human") {
       if (!(await this.accounts.isEnabled(context.principal.id))) {
+        await this.revokeForPrincipal(context.principal);
         throw new InvalidSessionError();
       }
-      if (context.scope === "tenant") await this.memberships.resolveCurrent(context);
+      if (context.scope === "tenant") {
+        try {
+          await this.memberships.resolveCurrent(context);
+        } catch (error) {
+          if (error instanceof MembershipNotFoundError) {
+            await this.revokeForPrincipalInTenant(context.principal.id, context.tenantId!);
+            throw new InvalidSessionError();
+          }
+          throw error;
+        }
+      }
     }
     return context;
   }
@@ -185,5 +197,42 @@ export class SessionAuthority {
       { $set: { revokedAt: new Date() } }
     );
     return result.modifiedCount === 1;
+  }
+
+  async revokeForPrincipal(principal: AuthenticatedPrincipal): Promise<number> {
+    if (!principal.id.trim()) return 0;
+    const result = await this.sessions.updateMany(
+      {
+        "principal.kind": principal.kind,
+        "principal.id": principal.id,
+        revokedAt: null
+      },
+      { $set: { revokedAt: new Date() } }
+    );
+    return result.modifiedCount;
+  }
+
+  async revokeForPrincipalInTenant(principalId: string, tenantId: string): Promise<number> {
+    if (!principalId.trim() || !tenantId.trim()) return 0;
+    const result = await this.sessions.updateMany(
+      {
+        "principal.kind": "human",
+        "principal.id": principalId,
+        scope: "tenant",
+        tenantId,
+        revokedAt: null
+      },
+      { $set: { revokedAt: new Date() } }
+    );
+    return result.modifiedCount;
+  }
+
+  async revokeForTenant(tenantId: string): Promise<number> {
+    if (!tenantId.trim()) return 0;
+    const result = await this.sessions.updateMany(
+      { scope: "tenant", tenantId, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    return result.modifiedCount;
   }
 }
