@@ -145,9 +145,9 @@ La comprobación de funcionamiento sigue pendiente de build autorizado, ejecuci�
 
 ### Auditoría adicional de CSS Aura — adopción Lite
 
-La auditoría del DOM de V2 detectó y corrigió los selectores de la tabla Aura para que apunten al elemento real `<bee-ui-catalog-table>`; el paquete Aura pasó a versión `1.0.2` para invalidar caché. Lite adopta esta corrección en el mismo CSS/runtime compartido y no debe crear selectores ni cargadores propios.
+La auditoría del DOM de V2 corrigió los selectores de la tabla Aura para que apunten al elemento real `<bee-ui-catalog-table>`. Posteriormente se recuperaron los overrides de tabla oscura de V1 dentro del scope Aura y se incrementó el paquete a versión `1.0.3` para invalidar caché. Lite adopta esta versión y el mismo CSS/runtime compartido; no debe crear selectores ni cargadores propios.
 
-La variante de tabla oscura de V1 queda expresamente pendiente: V2 todavía no expone un contrato equivalente de modo oscuro verificable. No se debe equiparar automáticamente Obsidian con el modo oscuro de Aura. Esta adopción documental no acredita ejecución en Lite; el repositorio sigue sin runtime ejecutable identificado. Build, comprobación del CSS emitido y validación visual requieren autorización.
+Obsidian no sustituye el modo oscuro de Aura: son paquetes distintos. Esta adopción documental no acredita ejecución en Lite; el repositorio sigue sin runtime ejecutable identificado. Build, comprobación del CSS emitido y validación visual requieren autorización.
 
 
 ### Fase 1 — adopción del CSS personalizado de templates
