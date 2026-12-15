@@ -21,7 +21,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 ## 3. Aislamiento y composición
 
 - Los renderers `bee-ui-*` son neutrales y compartidos por ambas ediciones.
-- Los controles de formulario compartidos exponen `describedBy` e `invalid`; los campos generan IDs estables para hint/error y la página consumidora asocia esos IDs al control mediante `aria-describedby` y `aria-invalid`. Esta asociación forma parte del contrato de accesibilidad y no debe depender del template activo.
+- Los controles `bee-ui-text-input`, `bee-ui-textarea` y `bee-ui-select` exponen `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente. El checkbox compartido todavía no expone `id`, `describedBy` ni `invalid`; queda como gap de accesibilidad para la siguiente iteración del catálogo común.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
 - Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`.
@@ -48,6 +48,7 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 - [x] Adopción documental de assets separados, carga única, retirada al salir de dashboard y cache-busting por versión.
 - [x] Adopción documental de tokens CSS como única fuente de verdad.
 - [x] Adopción documental del aislamiento Aura / Aura Unstyled / Obsidian y del pipeline Tailwind V1.
+- [x] Registrar el alcance real de `describedBy`/`invalid` y el gap pendiente del checkbox.
 - [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
