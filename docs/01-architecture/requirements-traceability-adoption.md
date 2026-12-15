@@ -89,3 +89,8 @@ Lite adopta documentalmente los nuevos IDs de la matriz maestra, sin declarar im
 - DOM-014..017: separación AI Providers/Usage/Billing, SecretManager común, External Reference Registry sin autoridad y decisión explícita Contacts.
 
 La restricción Lite sigue siendo exactamente un Tenant operativo por instalación con múltiples Locations permitidas. Las nuevas filas no alteran ese perfil ni habilitan Platform Context global. Evidencia de implementación/auditoría/despliegue Lite continúa pendiente del repositorio de runtime correcto.
+
+
+## 8. Requisitos maestros añadidos — APIs y ejecución asíncrona
+
+Lite adopta documentalmente los nuevos IDs SEC-012..014, API-006..009, QRY-014, DATA-014..016, JOB-007, EVT-008 y DOM-018..020. Se aplican los mismos contratos de autorización, credential lifecycle, revocación, tickets realtime, principals MCP, ACL compuesta, idempotencia y workers que en Cuore. Ninguna excepción de Lite puede reducir estas garantías; la única diferencia de tenancy continúa siendo un Tenant operativo por instalación y múltiples Locations permitidas. Implementación, auditoría y despliegue Lite siguen pendientes del runtime source correcto.
