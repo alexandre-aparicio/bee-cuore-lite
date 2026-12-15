@@ -1,0 +1,151 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import type { Collection, Db } from "mongodb";
+import { createExecutionContext, type ExecutionContext } from "../execution/execution-context.js";
+import { MembershipAuthority } from "../membership/membership-authority.js";
+
+export interface AuthenticatedPrincipal {
+  readonly kind: "human" | "service" | "system";
+  readonly id: string;
+}
+
+export interface SessionIssueCommand {
+  /** Supplied only after the upstream authenticator has verified credentials. */
+  readonly principal: AuthenticatedPrincipal;
+  readonly scope: "platform" | "tenant";
+  readonly tenantId?: string;
+  readonly locationId?: string;
+  readonly lifetimeSeconds?: number;
+}
+
+interface SessionRecord {
+  readonly id: string;
+  readonly tokenHash: string;
+  readonly principal: AuthenticatedPrincipal;
+  readonly scope: "platform" | "tenant";
+  readonly tenantId?: string;
+  readonly locationId?: string;
+  readonly createdAt: Date;
+  readonly expiresAt: Date;
+  revokedAt: Date | null;
+}
+
+export interface IssuedSession {
+  readonly token: string;
+  readonly sessionId: string;
+  readonly expiresAt: Date;
+}
+
+export class InvalidSessionError extends Error {
+  readonly code = "INVALID_SESSION";
+
+  constructor() {
+    super("The session is invalid, expired or revoked");
+    this.name = "InvalidSessionError";
+  }
+}
+
+/**
+ * Persists opaque bearer sessions. This authority does not authenticate
+ * passwords/OAuth credentials; only a trusted authentication adapter may call
+ * issue() after successful authentication.
+ */
+export class SessionAuthority {
+  private readonly sessions: Collection<SessionRecord>;
+
+  constructor(
+    db: Db,
+    private readonly installationId: string,
+    private readonly memberships: MembershipAuthority
+  ) {
+    if (!installationId.trim()) throw new Error("A trusted installation ID is required");
+    this.sessions = db.collection<SessionRecord>("core_sessions");
+  }
+
+  async ensureIndexes(): Promise<void> {
+    await Promise.all([
+      this.sessions.createIndex(
+        { tokenHash: 1 },
+        { unique: true, name: "uq_core_session_token_hash" }
+      ),
+      this.sessions.createIndex(
+        { "principal.id": 1, revokedAt: 1 },
+        { name: "ix_core_session_principal_revocation" }
+      ),
+      this.sessions.createIndex(
+        { expiresAt: 1 },
+        { expireAfterSeconds: 0, name: "ttl_core_sessions_expiry" }
+      )
+    ]);
+  }
+
+  async issue(command: SessionIssueCommand): Promise<IssuedSession> {
+    if (!command.principal.id.trim()) throw new Error("An authenticated principal is required");
+    if (command.scope === "tenant" && !command.tenantId?.trim()) {
+      throw new Error("Tenant sessions require an authorized Tenant");
+    }
+    if (command.scope === "platform" && (command.tenantId || command.locationId)) {
+      throw new Error("Platform sessions cannot carry Tenant or Location scope");
+    }
+    if (command.locationId && command.scope !== "tenant") {
+      throw new Error("Location scope requires Tenant scope");
+    }
+
+    const lifetimeSeconds = command.lifetimeSeconds ?? 3600;
+    if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 86400) {
+      throw new Error("Session lifetime must be between 60 and 86400 seconds");
+    }
+
+    const token = randomBytes(32).toString("base64url");
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + lifetimeSeconds * 1000);
+    const record: SessionRecord = {
+      id: randomUUID(),
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      principal: Object.freeze({ ...command.principal }),
+      scope: command.scope,
+      ...(command.tenantId ? { tenantId: command.tenantId.trim() } : {}),
+      ...(command.locationId ? { locationId: command.locationId.trim() } : {}),
+      createdAt: now,
+      expiresAt,
+      revokedAt: null
+    };
+    await this.sessions.insertOne(record);
+    return Object.freeze({ token, sessionId: record.id, expiresAt });
+  }
+
+  async resolve(token: string, correlationId: string): Promise<ExecutionContext> {
+    if (!token || token.length > 256) throw new InvalidSessionError();
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const now = new Date();
+    const session = await this.sessions.findOne({
+      tokenHash,
+      revokedAt: null,
+      expiresAt: { $gt: now }
+    });
+    if (!session) throw new InvalidSessionError();
+
+    const context = createExecutionContext({
+      principal: session.principal,
+      installationId: this.installationId,
+      scope: session.scope,
+      ...(session.tenantId ? { tenantId: session.tenantId } : {}),
+      ...(session.locationId ? { locationId: session.locationId } : {}),
+      correlationId
+    });
+
+    if (context.scope === "tenant" && context.principal.kind === "human") {
+      await this.memberships.resolveCurrent(context);
+    }
+    return context;
+  }
+
+  async revoke(token: string): Promise<boolean> {
+    if (!token || token.length > 256) return false;
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const result = await this.sessions.updateOne(
+      { tokenHash, revokedAt: null },
+      { $set: { revokedAt: new Date() } }
+    );
+    return result.modifiedCount === 1;
+  }
+}
