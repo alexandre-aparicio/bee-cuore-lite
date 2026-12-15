@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { MembershipNotFoundError } from "../membership/membership-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
@@ -68,6 +70,15 @@ export function registerAuthenticationRoutes(
       scope: "tenant",
       tenantId: tenant._id
     });
+    try {
+      await sessions.resolve(session.token, randomUUID());
+    } catch (error) {
+      await sessions.revoke(session.token);
+      if (error instanceof MembershipNotFoundError) {
+        return reply.code(403).send({ error: "Account has no active access to this Tenant" });
+      }
+      throw error;
+    }
     return reply.send({
       accessToken: session.token,
       tokenType: "Bearer",
