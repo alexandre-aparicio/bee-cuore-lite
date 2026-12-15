@@ -79,3 +79,8 @@ La especificación detallada y el inventario de versiones están en [Fase 0 de B
 ### Recolector compartido de Fase 0
 
 Lite utiliza el mismo recolector de inventario, sin mantener una variante divergente: [Bee Cuore V2 — collect-vps-inventory.sh](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/ops/phase-0/collect-vps-inventory.sh). Se ejecuta desde el checkout V2 con `bash ops/phase-0/collect-vps-inventory.sh` en el host que se esté auditando. Es de solo lectura y no captura variables de entorno ni contenido de datos. El inventario debe recoger por separado el contexto de cada instalación Lite; compartir herramienta no significa compartir datos, credenciales ni volúmenes.
+
+
+### Snapshot operativo V1 incorporado en Fase 0
+
+La referencia concreta de Compose, Dockerfiles, Nginx y bootstrap MongoDB que debe adoptar Lite está preservada en [Bee Cuore V2 — ops/phase-0/v1-baseline](https://github.com/alexandre-aparicio/bee-cuore/tree/v2/ops/phase-0/v1-baseline). Son snapshots de V1, no un despliegue Lite ejecutable. Lite no debe mantener una copia divergente de esos contratos de infraestructura: su perfil single-tenant se aplicará sobre los mismos servicios y convenciones operativas, con configuración de edición y datos aislados.
