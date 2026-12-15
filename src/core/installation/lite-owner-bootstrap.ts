@@ -28,7 +28,22 @@ export interface LiteOwnerBootstrapInput {
  */
 export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): Promise<void> {
   const status = await input.coordinator.getStatus();
-  if (status?.state === "completed") return;
+  if (status?.state === "completed") {
+    const tenant = await input.tenants.getInstallationTenant();
+    const ownerMembership = tenant
+      ? await input.memberships.findActiveOwner(tenant._id)
+      : null;
+    const ownerAccountId = ownerMembership?.userId ?? "";
+    const ownerReady =
+      Boolean(tenant && tenant.state === "active") &&
+      Boolean(ownerMembership) &&
+      await input.accounts.isEnabled(ownerAccountId) &&
+      await input.credentials.hasCredential(ownerAccountId);
+    if (!ownerReady) {
+      throw new Error("Completed Lite bootstrap has inconsistent Tenant or Owner state; operator recovery is required");
+    }
+    return;
+  }
   if (!input.ownerEmail.trim() || !input.ownerPassword) {
     throw new Error("Initial Lite setup requires OWNER_EMAIL and OWNER_PASSWORD");
   }
