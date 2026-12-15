@@ -144,3 +144,12 @@ La comprobación de funcionamiento sigue pendiente de build autorizado, ejecuci�
 La auditoría del DOM de V2 detectó y corrigió los selectores de la tabla Aura para que apunten al elemento real `<bee-ui-catalog-table>`; el paquete Aura pasó a versión `1.0.2` para invalidar caché. Lite adopta esta corrección en el mismo CSS/runtime compartido y no debe crear selectores ni cargadores propios.
 
 La variante de tabla oscura de V1 queda expresamente pendiente: V2 todavía no expone un contrato equivalente de modo oscuro verificable. No se debe equiparar automáticamente Obsidian con el modo oscuro de Aura. Esta adopción documental no acredita ejecución en Lite; el repositorio sigue sin runtime ejecutable identificado. Build, comprobación del CSS emitido y validación visual requieren autorización.
+
+
+### Fase 1 — adopción del CSS personalizado de templates
+
+Lite adopta el mismo contrato de CSS personalizado y Template Runtime que Bee Cuore V2, sin crear un loader alternativo ni duplicar paquetes. Cada template declara su stylesheet; el runtime publica assets separados, carga una sola hoja para dashboard, la sustituye al cambiar de paquete y la retira al salir. La versión del manifest gobierna el cache-busting y el CSS del paquete es la única fuente de tokens. Aura mantiene sus reglas personalizadas migradas desde V1 y Aura Unstyled permanece aislada.
+
+La adopción y sus gates Lite están detallados en [Fase 1 — adopción del contrato de CSS personalizado y Template Runtime](./phase-1-template-css-runtime-parity.md). El contrato normativo y la implementación de referencia están en [Bee Cuore V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
+
+Estado Lite: adopción documental completada; implementación, build, verificación de CSS generado, navegador y despliegue pendientes de identificar e incorporar el runtime ejecutable Lite y de autorización de validaciones. No se hereda evidencia de runtime desde V2.
