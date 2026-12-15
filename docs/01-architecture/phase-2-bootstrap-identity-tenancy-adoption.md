@@ -2,7 +2,7 @@
 
 - Autoridad normativa: Bee Cuore `v2`.
 - Repositorio de adopción: `bee-cuore-lite`, rama `main`.
-- Estado: adopción documental; implementación Lite bloqueada por falta de runtime ejecutable identificado.
+- Estado: desarrollo iniciado en el Core compartido; integración de distribución/ejecución Lite pendiente.
 - Regla: no copiar ni bifurcar el Core para compensar la ausencia de runtime.
 
 ## 1. Perfil Lite no negociable
@@ -89,3 +89,27 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 - [ ] Build, pruebas, seguridad, medición, despliegue y recuperación conjunta; solo con autorización expresa.
 
 No se ejecutaron tests, builds, Actions, workflows, migraciones ni despliegues. La documentación adoptada no acredita implementación ni paridad runtime Lite.
+
+
+## 7. Primer incremento de implementación compartida (15-12-2026)
+
+La rama normativa `bee-cuore/v2` contiene ahora el primer contrato ejecutable de Edition Profile:
+
+- Fuente: `src/core/edition/edition-profile.ts`.
+- Perfiles estructurales `cuore` y `lite`, resueltos por el servidor desde `BEE_EDITION`.
+- Lite declara máximo un Tenant operativo, múltiples Locations por Tenant, sin Platform Identity ni Super Organization y resolución pública single-tenant.
+- Guard reutilizable `assertTenantCapacity` para que Tenant Authority rechace una segunda alta en Lite.
+- Guard `assertPlatformProvisioningAllowed` para impedir provisionar identidad de plataforma en Lite.
+- Endpoint informativo `GET /runtime/edition-profile` expone el perfil efectivo sin aceptar overrides del cliente.
+
+**Límite del incremento:** los guards todavía no están conectados a un Tenant Authority ni a un flujo de bootstrap, porque esos owners/servicios aún no existen en el runtime V2. El endpoint permite inspeccionar el perfil, pero no demuestra por sí solo enforcement de tenancy. No se ha creado un Core alternativo ni se ha copiado código al repositorio Lite.
+
+Commit Core: `f744483ed93e5d4870e1ba541e1d1a176a506214` (incluye la publicación del perfil en runtime; el contrato base se añadió inmediatamente antes).
+
+### Siguiente trabajo de implementación
+
+1. Construir Tenant Authority compartido y hacer que toda creación de Tenant pase por `assertTenantCapacity` dentro del límite de escritura.
+2. Implementar bootstrap idempotente y protegido contra concurrencia/takeover, con el perfil Lite limitando a un único Tenant.
+3. Definir distribución versionada del Core para instalaciones autogestionadas Lite; no usar copia manual ni submódulo privado como supuesto de distribución pública.
+4. Integrar el deployment Lite contra ese artefacto compartido, manteniendo iguales contratos y motores.
+5. Añadir comprobaciones automatizadas como código, pero no ejecutarlas sin autorización expresa.
