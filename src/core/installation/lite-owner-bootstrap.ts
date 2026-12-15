@@ -33,7 +33,7 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
     throw new Error("Initial Lite setup requires OWNER_EMAIL and OWNER_PASSWORD");
   }
 
-  const lease = await input.coordinator.acquireLease();
+  let lease = await input.coordinator.acquireLease();
   try {
     await input.coordinator.bindSubject(lease, input.ownerEmail);
 
