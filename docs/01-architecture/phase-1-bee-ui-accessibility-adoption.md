@@ -43,3 +43,12 @@ La modificación es evidencia de código fuente en V2, no de compilación ni com
 - [ ] Validación de teclado y lector de pantalla en navegador, con autorización.
 
 No se ejecutaron tests, builds, Actions, workflows ni despliegues.
+
+
+## 5. Bloqueo de adopción: composición dinámica
+
+La auditoría estática más reciente de Bee Cuore V2 ha detectado que el registro de IDs Angular y la validación de manifests no constituyen todavía un renderer de composiciones. La rama normativa no contiene el puente que recorra nodos `ComponentCompositionNode`, cree componentes Angular de forma recursiva y conecte los slots declarados. La página de referencia es una composición estática.
+
+También hay tres tipos de slots que no deben confundirse: proyección Angular (ej. empty-state), templates tipados (form-layout) y partes internas (pagination). Antes de adoptar Lite debe existir un contrato común que declare el modo de cada slot, su binding y su validación, junto con paridad verificable entre catálogo Core, registro Angular y manifests.
+
+**Regla de adopción Lite:** no implementar un renderer alternativo ni copiar componentes. Consumir el renderer compartido una vez que esté implementado y validado en V2. Hasta entonces, la adopción de Fase 1 es documental/parcial y no se puede certificar composición dinámica funcional. No se ejecutaron tests, builds, Actions, workflows ni despliegues.
