@@ -108,7 +108,7 @@ La adopción Lite incluye los 40 componentes reutilizables definidos por Bee Cuo
 
 Los manifests de template deciden los componentes admitidos y la composición por página (cabecera, toolbar, vistas de catálogo y paginación). Los componentes, contratos, renderers y runtime son compartidos; Lite no crea una segunda implementación ni una nomenclatura propia.
 
-Referencia normativa: [Bee UI component inventory](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/apps/web/src/app/ui/COMPONENTS.md).
+Referencia normativa: [Bee UI component inventory](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/apps/web/src/app/ui/COMPONENTS.md) y [auditoría estática de calidad de renderers](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-renderer-quality-audit.md).
 
 Estado: adopción documental y contractual. No se afirma todavía build, ejecución, visualización ni despliegue en una instalación Lite.
 
