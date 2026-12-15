@@ -103,6 +103,9 @@ export class SessionAuthority {
     if (command.locationId && command.scope !== "tenant") {
       throw new Error("Location scope requires Tenant scope");
     }
+    // Lite has no Location Authority yet. A caller-supplied Location ID is
+    // not proof of membership in that Location, so do not mint scoped sessions.
+    if (command.locationId) throw new InvalidSessionError();
 
     const lifetimeSeconds = command.lifetimeSeconds ?? 3600;
     if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 86400) {
@@ -163,7 +166,9 @@ export class SessionAuthority {
     if (!session) throw new InvalidSessionError();
     // Reject and retire any legacy or manually persisted platform session.
     // Lite cannot resolve PlatformUserContext or PlatformMembership.
-    if (session.scope === "platform" || session.principal.kind !== "human") {
+    if (session.scope === "platform" || session.principal.kind !== "human" || session.locationId) {
+      // Retire legacy Location-scoped sessions too: Lite cannot validate their
+      // Location membership until a Location Authority is implemented.
       await this.revoke(token);
       throw new InvalidSessionError();
     }
