@@ -42,7 +42,7 @@ async function start(): Promise<void> {
     const accountAuthority = new AccountAuthority(database.db);
     await accountAuthority.ensureIndexes();
 
-    const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority);
+    const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority, tenantAuthority);
     await sessionAuthority.ensureIndexes();
 
     const credentialAuthority = new CredentialAuthority(database.db);
