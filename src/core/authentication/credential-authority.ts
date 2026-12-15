@@ -10,6 +10,7 @@ interface LitePasswordCredential {
   readonly _id: string;
   readonly accountId: string;
   readonly algorithm: "scrypt";
+  readonly version: 1;
   readonly salt: string;
   readonly hash: string;
   readonly parameters: { readonly N: number; readonly r: number; readonly p: number };
@@ -49,6 +50,7 @@ export class CredentialAuthority {
       _id: randomUUID(),
       accountId,
       algorithm: "scrypt",
+      version: 1,
       salt,
       hash: derived.toString("hex"),
       parameters: { N: SCRYPT_OPTIONS.N, r: SCRYPT_OPTIONS.r, p: SCRYPT_OPTIONS.p },
