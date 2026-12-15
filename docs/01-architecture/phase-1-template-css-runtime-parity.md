@@ -24,7 +24,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 - Los controles `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` exponen `id`, `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
-- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.3`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. V2 incorpora ahora `BeeUiAppearanceService`, conectado al Template Runtime, que sincroniza los atributos dashboard de modo y paquete siguiendo el contrato V1. La persistencia por paquete requiere conectar el scope de Tenant desde la sesión autenticada.
+- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.4`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. V2 incorpora ahora `BeeUiAppearanceService`, conectado al Template Runtime, que sincroniza los atributos dashboard de modo y paquete siguiendo el contrato V1. Tailwind `dark:` responde al modo seleccionado mediante `@custom-variant`. Aura/Aura Unstyled incluyen paleta oscura y Obsidian paleta clara. Versiones actuales: Aura `1.0.4`, Aura Unstyled `1.0.1`, Obsidian `1.0.1`. La persistencia por paquete requiere conectar el scope de Tenant desde la sesión autenticada.
 - Tailwind/PostCSS conserva el baseline V1: Tailwind CSS y `@tailwindcss/postcss` 4.3.5, prefijo `tw:`, capas `theme, base, utilities`, sin Preflight.
 - Lite no puede introducir estilos globales que contaminen otras superficies o templates.
 
@@ -49,7 +49,8 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 - [x] Adopción documental de tokens CSS como única fuente de verdad.
 - [x] Adopción documental del aislamiento Aura / Aura Unstyled / Obsidian y del pipeline Tailwind V1.
 - [x] Adoptar el contrato `id`/`describedBy`/`invalid` del checkbox incorporado estáticamente en el Core V2; el build y comportamiento siguen sin verificarse.
-- [x] Adoptar el owner compartido `BeeUiAppearanceService` y la sincronización de atributos de modo dashboard incorporados estáticamente en V2.
+- [x] Adoptar el owner compartido `BeeUiAppearanceService`, la sincronización de atributos de modo dashboard y el contrato Tailwind `dark:` incorporados estáticamente en V2.
+- [x] Adoptar las paletas light/dark versionadas de Aura, Aura Unstyled y Obsidian.
 - [ ] Conectar el scope de Tenant de la sesión autenticada con `setTenantScope()`; no se debe persistir el modo dashboard en un scope global compartido.
 - [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
