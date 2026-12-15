@@ -84,3 +84,12 @@ Lite utiliza el mismo recolector de inventario, sin mantener una variante diverg
 ### Snapshot operativo V1 incorporado en Fase 0
 
 La referencia concreta de Compose, Dockerfiles, Nginx y bootstrap MongoDB que debe adoptar Lite está preservada en [Bee Cuore V2 — ops/phase-0/v1-baseline](https://github.com/alexandre-aparicio/bee-cuore/tree/v2/ops/phase-0/v1-baseline). Son snapshots de V1, no un despliegue Lite ejecutable. Lite no debe mantener una copia divergente de esos contratos de infraestructura: su perfil single-tenant se aplicará sobre los mismos servicios y convenciones operativas, con configuración de edición y datos aislados.
+
+
+## 7. Fase 1 — adopción del catálogo común de componentes
+
+Bee Cuore Lite adopta sin bifurcación el contrato y catálogo de componentes reutilizables definido en [Bee Cuore V2 — nomenclatura y reutilización](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-component-naming-and-reuse.md).
+
+La nomenclatura pública es `bee-ui-*`; los renderers, contratos, slots y manifests son compartidos. Lite no crea prefijos, componentes ni templates alternativos. Su perfil de edición solo determina disponibilidad/capacidades, nunca cambia el contrato visual.
+
+Estado: adopción documental registrada. El runtime Lite no se considera implementado ni ejecutable hasta que se incorpore el runtime compartido y exista evidencia de ejecución en una instalación Lite.
