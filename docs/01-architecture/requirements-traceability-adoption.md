@@ -64,3 +64,16 @@ No se acepta una referencia a un commit de Cuore como evidencia de implementaci�
 Lite no puede avanzar por separado de la fase conjunta. Si Cuore termina primero, Lite permanece en la fase actual; si Lite termina primero, espera a Cuore. El gate requiere ambos despliegues operativos y acta conjunta.
 
 Tests, builds, GitHub Actions, workflows, migraciones y despliegues destructivos requieren autorización expresa. Esta adopción documental no autoriza su ejecución.
+
+
+## 6. Bloqueo explícito de auditoría de implementación
+
+La inspección de los árboles Git de bee-cuore-lite/main y de las ramas documentales Lite disponibles no ha identificado fuentes de runtime ejecutables. Esta conclusión se limita a esas referencias y no afirma que no exista un repositorio de software separado.
+
+- Estado de adopción documental: vigente.
+- Estado de implementación Lite: BLOQUEADO hasta identificar el repositorio de runtime correcto.
+- Estado de auditoría de paridad: BLOQUEADO hasta disponer de repositorio, rama, commit y árbol de fuentes verificables.
+- No se debe crear ni asumir un segundo runtime para Lite por la falta de este dato.
+- El runtime de Lite debe compartir Core, Query, MCP, Module, Template, Event y Job contracts; las diferencias son exclusivamente de Edition Profile, capabilities, entitlements, distribución y topología.
+
+Cuando se identifique el repositorio, primero se fijará el baseline y se compararán los contratos; no se ejecutarán tests/builds/Actions/workflows ni despliegues sin autorización expresa.
