@@ -1,0 +1,66 @@
+# Registro de adopción de requisitos — Bee Cuore Lite
+
+- Rama: main.
+- Fuente normativa única: Bee Cuore V2, rama v2.
+- Estado: adopción documental; ninguna fila declara implementación.
+- Regla: Lite aporta evidencia propia. No hereda como implementado, auditado o desplegado lo que exista en Cuore.
+
+## 1. Matriz normativa
+
+La [matriz maestra de requisitos](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/master-requirements-traceability-matrix.md) es la fuente de verdad de IDs, owners, fases, aceptación, ADRs y diferencias aprobadas. Este registro no duplica su contenido ni crea contratos alternativos.
+
+Estados iniciales de adopción Lite para todos los IDs de la matriz maestra:
+
+- Documentación adoptada: sí, como referencia normativa.
+- Implementación Lite: pendiente de evidencia.
+- Auditoría Lite: pendiente.
+- Despliegue/operación Lite: pendiente.
+
+## 2. Restricciones propias del perfil Lite
+
+| ID maestro | Regla Lite | Criterio específico de aceptación |
+|---|---|---|
+| INV-003 / DIFF-001 | Exactamente un Tenant operativo por instalación. | No existe operación de alta, selección o cambio a segundo Tenant, incluso por API, job, evento, MCP o importación. |
+| INV-004 / DIFF-002 | Varias localizaciones dentro del Tenant único. | Crear y administrar múltiples localizaciones sin convertirlas en tenants. |
+| INV-005 / DIFF-003/004 | No hay Control Plane SaaS multi-tenant ni Super Organization simulada. | Bootstrap no crea Super Organization, PlatformMembership, PlatformUserContext ni tenant técnico huérfano. |
+| IDN-006 | Bootstrap single-tenant. | Owner inicial, organización vinculada, Tenant único, memberships y readiness se crean idempotentemente. |
+| CTX-008 | Contextos de Tenant y Platform no intercambiables. | La instalación Lite no puede emitir contexto de plataforma global por un campo o rol local. |
+| PLT-002 | Administración local en el ámbito de su Tenant. | No se filtran rutas ni acciones de consola global multi-tenant. |
+| PLT-006 / MIG-001 | Evolución a Cuore preservando datos. | Existe plan verificable de expansión de perfil sin sustituir el Core ni duplicar datos. |
+| INF-010 | Perfil de despliegue Lite sobre artefactos compartidos. | Mismos digests/contratos cuando corresponda; configuración y secretos aislados por instalación. |
+
+## 3. Requisitos compartidos que Lite no puede simplificar
+
+Lite debe cumplir exactamente los mismos contratos de:
+- identidad global, credenciales, sesiones, MFA, revocación y memberships;
+- ExecutionContext, tenant isolation, autorización owner y ACL;
+- Query Runtime, Query Specifications, repositorios seguros y masking;
+- Event Delivery, Outbox/Inbox, Durable Jobs, idempotencia y recovery;
+- Module Runtime, manifests, trust, SDK y lifecycle;
+- Bee MCP Runtime, Tool Provider Contract y consumer SDK;
+- AI Providers y usage governance cuando se instalen/habiliten;
+- Template Runtime y contrato de componentes/páginas;
+- Files/Documents, Notifications, Messages, Teams, Devices, Time Tracking y demás módulos aplicables;
+- APIs/DTOs/errors versionados, auditoría, observabilidad, backup y recuperación.
+
+La ausencia comercial de una capacidad no permite crear un runtime alternativo ni saltarse las autoridades compartidas.
+
+## 4. Registro de evidencia por release
+
+Por cada release Lite, registrar cada Requirement ID con:
+1. commit y paths de implementación;
+2. versión de contrato/runtime y manifest;
+3. evidencia de comportamiento y pruebas autorizadas;
+4. resultado de auditoría de seguridad/ownership;
+5. diferencias aprobadas;
+6. digest de artefacto y configuración no secreta;
+7. despliegue, health/readiness, persistencia y recuperación;
+8. bloqueo, excepción o cierre.
+
+No se acepta una referencia a un commit de Cuore como evidencia de implementación Lite.
+
+## 5. Gates de fase
+
+Lite no puede avanzar por separado de la fase conjunta. Si Cuore termina primero, Lite permanece en la fase actual; si Lite termina primero, espera a Cuore. El gate requiere ambos despliegues operativos y acta conjunta.
+
+Tests, builds, GitHub Actions, workflows, migraciones y despliegues destructivos requieren autorización expresa. Esta adopción documental no autoriza su ejecución.
