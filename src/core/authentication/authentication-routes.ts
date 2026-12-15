@@ -1,9 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { MembershipNotFoundError } from "../membership/membership-authority.js";
-import { InvalidSessionError } from "../session/session-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
-import type { SessionAuthority } from "../session/session-authority.js";
+import { InvalidSessionError, type IssuedSession, type SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
@@ -64,7 +63,7 @@ export function registerAuthenticationRoutes(
       return reply.code(503).send({ error: "Lite installation is not ready" });
     }
 
-    let session;
+    let session: IssuedSession;
     try {
       session = await sessions.issue({
         principal: { kind: "human", id: account._id },
