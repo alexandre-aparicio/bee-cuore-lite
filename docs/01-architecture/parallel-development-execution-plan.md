@@ -67,3 +67,10 @@ Lite adopta la [matriz maestra de requisitos de Bee Cuore V2](https://github.com
 Cada fase necesita requisitos trazados, evidencia Lite y V2, auditorías separadas, diferencias justificadas, seguridad/ownership verificados, despliegues y recuperación comprobados y acta de cierre. Si Lite falla, la fase conjunta no avanza aunque V2 esté terminada.
 
 Tests, builds, Actions, workflows, migraciones y despliegues destructivos requieren autorización expresa. El cierre documental no certifica el runtime Lite.
+
+
+## 8. Compatibilidad tecnológica con V1 y VPS
+
+Lite adopta obligatoriamente el baseline tecnológico funcional de Bee Cuore V1 como punto de partida, igual que Cuore V2. No se actualizarán MongoDB, Node.js, Angular, drivers, Nginx, Docker ni imágenes por el mero hecho de existir versiones posteriores. La referencia inicial documentada en V1 incluye MongoDB Server 9.0.4, MongoDB Node.js Driver 7.9.1, Node.js 22.22.3 para frontend build, Node `22-alpine` para backend, Angular 22.2.7, TypeScript frontend 6.0.3, RxJS 7.8.2, Fastify 5.12.8 y Nginx `nginxinc/nginx-unprivileged:alpine`. Los tags mutables y los digests reales deben contrastarse con el VPS antes de fijar o cambiar imágenes. La Fase 0 no autoriza upgrades: primero se captura el artefacto exacto que ya funciona, después se demuestra compatibilidad y solo entonces puede proponerse un cambio con rollback y autorización expresa.
+
+La especificación detallada y el inventario de versiones están en [Fase 0 de Bee Cuore V2](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-infrastructure-and-docker.md); Lite adopta el mismo baseline, sin mantener una matriz tecnológica divergente.
