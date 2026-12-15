@@ -11,6 +11,6 @@
     "start": "node node_modules/@bee/core/dist/index.js"
   },
   "dependencies": {
-    "@bee/core": "git+https://github.com/alexandre-aparicio/bee-cuore.git#beab906caeb91282194ce5f4cdbc18561e624271"
+    "@bee/core": "git+ssh://git@github.com/alexandre-aparicio/bee-cuore.git#beab906caeb91282194ce5f4cdbc18561e624271"
   }
 }
