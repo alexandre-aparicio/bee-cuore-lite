@@ -137,3 +137,10 @@ La rama normativa Bee Cuore V2 ha restaurado el ciclo de vida CSS de V1: cada pa
 Lite debe consumir exactamente el mismo contrato/runtime y no implementar un cargador CSS alternativo. La hoja Aura también ha recuperado las reglas personalizadas V1 de tipografía, cabecera, breadcrumbs, título, descripción y tabla, adaptadas a los selectores `bee-ui-*`; Aura Unstyled permanece aislada. La referencia y los criterios de aceptación están en [paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
 
 La comprobación de funcionamiento sigue pendiente de build autorizado, ejecución de `npm run check:tailwind` y verificación HTTP/navegador de carga, cambio, retirada y caché. No se considera validación de runtime hasta disponer de esa evidencia.
+
+
+### Auditoría adicional de CSS Aura — adopción Lite
+
+La auditoría del DOM de V2 detectó y corrigió los selectores de la tabla Aura para que apunten al elemento real `<bee-ui-catalog-table>`; el paquete Aura pasó a versión `1.0.2` para invalidar caché. Lite adopta esta corrección en el mismo CSS/runtime compartido y no debe crear selectores ni cargadores propios.
+
+La variante de tabla oscura de V1 queda expresamente pendiente: V2 todavía no expone un contrato equivalente de modo oscuro verificable. No se debe equiparar automáticamente Obsidian con el modo oscuro de Aura. Esta adopción documental no acredita ejecución en Lite; el repositorio sigue sin runtime ejecutable identificado. Build, comprobación del CSS emitido y validación visual requieren autorización.
