@@ -104,6 +104,15 @@ export class MembershipAuthority {
     return membership;
   }
 
+  async findActiveOwner(tenantId: string): Promise<MembershipRecord | null> {
+    if (!tenantId.trim()) throw new Error("A Tenant ID is required");
+    return this.memberships.findOne({
+      tenantId: tenantId.trim(),
+      role: "owner",
+      status: "active"
+    });
+  }
+
   async resolveCurrent(context: ExecutionContext): Promise<MembershipRecord> {
     if (context.installationId !== this.installationId) {
       throw new Error("Execution context belongs to a different installation");
