@@ -3,6 +3,7 @@ import type { Collection, Db } from "mongodb";
 import { createExecutionContext, type ExecutionContext } from "../execution/execution-context.js";
 import { MembershipAuthority } from "../membership/membership-authority.js";
 import { AccountAuthority } from "../identity/account-authority.js";
+import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
 export interface AuthenticatedPrincipal {
   readonly kind: "human" | "service" | "system";
@@ -57,7 +58,8 @@ export class SessionAuthority {
     db: Db,
     private readonly installationId: string,
     private readonly memberships: MembershipAuthority,
-    private readonly accounts: AccountAuthority
+    private readonly accounts: AccountAuthority,
+    private readonly tenants: TenantAuthority
   ) {
     if (!installationId.trim()) throw new Error("A trusted installation ID is required");
     this.sessions = db.collection<SessionRecord>("core_sessions");
@@ -95,6 +97,13 @@ export class SessionAuthority {
     const lifetimeSeconds = command.lifetimeSeconds ?? 3600;
     if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 86400) {
       throw new Error("Session lifetime must be between 60 and 86400 seconds");
+    }
+
+    if (command.scope === "tenant" && command.tenantId) {
+      const tenant = await this.tenants.getInstallationTenant();
+      if (!tenant || tenant._id !== command.tenantId || tenant.state !== "active") {
+        throw new InvalidSessionError();
+      }
     }
 
     if (command.principal.kind === "human") {
@@ -151,6 +160,13 @@ export class SessionAuthority {
       ...(session.locationId ? { locationId: session.locationId } : {}),
       correlationId
     });
+
+    if (context.scope === "tenant") {
+      const tenant = await this.tenants.getInstallationTenant();
+      if (!tenant || tenant._id !== context.tenantId || tenant.state !== "active") {
+        throw new InvalidSessionError();
+      }
+    }
 
     if (context.principal.kind === "human") {
       if (!(await this.accounts.isEnabled(context.principal.id))) {
