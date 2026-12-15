@@ -6,7 +6,8 @@ import { BootstrapCoordinator } from "./core/installation/bootstrap-coordinator.
 import { TenantAuthority } from "./core/tenancy/tenant-authority.js";
 import { MembershipAuthority } from "./core/membership/membership-authority.js";
 import { SessionAuthority } from "./core/session/session-authority.js";
-import { OwnerAccountAuthority } from "./core/identity/owner-account-authority.js";
+import { AccountAuthority } from "./core/identity/account-authority.js";
+import { CredentialAuthority } from "./core/authentication/credential-authority.js";
 import { ensureLiteOwnerBootstrap } from "./core/installation/lite-owner-bootstrap.js";
 import { registerAuthenticationRoutes } from "./core/authentication/authentication-routes.js";
 import { connectMongo } from "./core/persistence/mongo-connection.js";
@@ -41,18 +42,21 @@ async function start(): Promise<void> {
     const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority);
     await sessionAuthority.ensureIndexes();
 
-    const ownerAccountAuthority = new OwnerAccountAuthority(database.db);
-    await ownerAccountAuthority.ensureIndexes();
+    const accountAuthority = new AccountAuthority(database.db);
+    await accountAuthority.ensureIndexes();
+    const credentialAuthority = new CredentialAuthority(database.db);
+    await credentialAuthority.ensureIndexes();
     await ensureLiteOwnerBootstrap({
       coordinator: bootstrapCoordinator,
       tenants: tenantAuthority,
-      accounts: ownerAccountAuthority,
+      accounts: accountAuthority,
+      credentials: credentialAuthority,
       memberships: membershipAuthority,
       ownerEmail: config.ownerEmail ?? "",
       ownerPassword: config.ownerPassword ?? ""
     });
 
-    registerAuthenticationRoutes(app, ownerAccountAuthority, sessionAuthority, tenantAuthority);
+    registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority);
 
     app.get("/runtime", async () => ({
       name: "bee-cuore-lite",
