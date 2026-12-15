@@ -1,0 +1,130 @@
+import type { TemplateManifest, RegisteredTemplate } from "../contracts/manifest.contract.js";
+import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
+import { validateCoreComponentProps } from "../contracts/core-component-props.validator.js";
+
+const CORE_COMPONENTS = new Map(CORE_COMPONENT_CATALOG.map(component => [component.id, component]));
+
+export class TemplateRegistry {
+  readonly #templates = new Map<string, RegisteredTemplate>();
+
+  register(manifest: TemplateManifest, source: RegisteredTemplate["source"] = "package"): void {
+    this.#validate(manifest);
+    const key = `${manifest.id}@${manifest.version}`;
+    if (this.#templates.has(key)) throw new Error(`Template already registered: ${key}`);
+    this.#templates.set(key, Object.freeze({
+      manifest: structuredClone(manifest),
+      status: "installed",
+      source
+    }));
+  }
+
+  get(id: string, version: string): RegisteredTemplate | undefined {
+    return this.#templates.get(`${id}@${version}`);
+  }
+
+  list(): readonly RegisteredTemplate[] {
+    return [...this.#templates.values()];
+  }
+
+  #validate(manifest: TemplateManifest): void {
+    if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+      throw new Error("Template manifest must be an object");
+    }
+    if (manifest.schemaVersion !== 1) throw new Error("Unsupported template manifest schema");
+    if (typeof manifest.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(manifest.id)) throw new Error("Invalid template id");
+    if (typeof manifest.version !== "string" || typeof manifest.displayName !== "string" || !manifest.version.trim() || !manifest.displayName.trim()) {
+      throw new Error("Template version and displayName are required");
+    }
+    if (typeof manifest.runtimeRange !== "string" || !manifest.runtimeRange.trim()) throw new Error("Template runtime compatibility is required");
+    if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
+      throw new Error("Template defaultMode must be light or dark");
+    }
+    if (!Array.isArray(manifest.entrypoints) || manifest.entrypoints.some(value => typeof value !== "string" || !value.trim())
+      || !Array.isArray(manifest.layouts) || manifest.layouts.some(value => typeof value !== "string" || !value.trim())) {
+      throw new Error("Template entrypoints and layouts must be non-empty string arrays");
+    }
+    if (!Array.isArray(manifest.components) || !manifest.components.length) {
+      throw new Error("Template must declare at least one component");
+    }
+    if (!Array.isArray(manifest.slots) || manifest.slots.some(slot => typeof slot !== "string" || !slot.trim()) || new Set(manifest.slots).size !== manifest.slots.length) {
+      throw new Error("Template slots must be an array without duplicates");
+    }
+    const ids = new Set<string>();
+    for (const component of manifest.components) {
+      if (!component || typeof component !== "object" || Array.isArray(component)) {
+        throw new Error("Template component declaration must be an object");
+      }
+      if (typeof component.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(component.id)) throw new Error(`Invalid component id: ${component.id}`);
+      if (ids.has(component.id)) throw new Error(`Duplicate component id: ${component.id}`);
+      ids.add(component.id);
+      if (component.contractVersion !== 1) throw new Error(`Unsupported component contract: ${component.id}`);
+      if (component.accessibility && (typeof component.accessibility.keyboard !== "boolean" || typeof component.accessibility.semantic !== "boolean")) {
+        throw new Error(`Invalid accessibility declaration: ${component.id}`);
+      }
+      if (typeof component.propsSchema !== "string" || !component.propsSchema.trim()) throw new Error(`Missing props schema: ${component.id}`);
+      if (component.slots && (!Array.isArray(component.slots) || component.slots.some(slot => typeof slot !== "string" || !slot.trim()) || new Set(component.slots).size !== component.slots.length)) {
+        throw new Error(`Duplicate component slots: ${component.id}`);
+      }
+      if (component.slotContracts !== undefined) {
+        if (!Array.isArray(component.slotContracts)) throw new Error(`Invalid typed slot contracts: ${component.id}`);
+        const slotNames = new Set<string>();
+        for (const slot of component.slotContracts) {
+          if (!slot || typeof slot !== "object" || !component.slots?.includes(slot.name) || slotNames.has(slot.name)) {
+            throw new Error(`Invalid or duplicate typed slot: ${component.id}`);
+          }
+          slotNames.add(slot.name);
+          if (slot.cardinality !== "one" && slot.cardinality !== "many") {
+            throw new Error(`Invalid slot cardinality: ${component.id}/${slot.name}`);
+          }
+          if (slot.mode === "projection") {
+            if (typeof slot.selector !== "string" || !slot.selector.trim()) {
+              throw new Error(`Projection slot requires a selector: ${component.id}/${slot.name}`);
+            }
+          } else if (slot.mode === "template") {
+            if (slot.cardinality !== "many" || typeof slot.input !== "string" || !slot.input.trim()
+              || typeof slot.keyProp !== "string" || !slot.keyProp.trim()) {
+              throw new Error(`Invalid template slot contract: ${component.id}/${slot.name}`);
+            }
+          } else if (slot.mode === "part") {
+            if (slot.cardinality !== "one" || typeof slot.input !== "string" || !slot.input.trim()
+              || typeof slot.value !== "string" || !slot.value.trim()) {
+              throw new Error(`Invalid internal part contract: ${component.id}/${slot.name}`);
+            }
+          } else {
+            throw new Error(`Unsupported slot mode: ${component.id}/${slot.name}`);
+          }
+        }
+        if (slotNames.size !== (component.slots?.length ?? 0)) {
+          throw new Error(`Typed slot contract must describe every declared slot: ${component.id}`);
+        }
+      }
+      if (component.id.startsWith("bee-ui-")) {
+        const canonical = CORE_COMPONENTS.get(component.id);
+        if (!canonical) throw new Error(`Unknown shared Core UI component: ${component.id}`);
+        if (validateCoreComponentProps(component.id, {}).length) {
+          throw new Error(`Missing Core UI props schema: ${component.id}`);
+        }
+        if (canonical.kind !== component.kind) throw new Error(`Core UI kind mismatch: ${component.id}`);
+        if (canonical.propsSchema !== component.propsSchema) {
+          throw new Error(`Core UI props schema mismatch: ${component.id}`);
+        }
+        const actualSlots = [...(component.slots ?? [])].sort();
+        const expectedSlots = [...(canonical.slots ?? [])].sort();
+        if (actualSlots.length !== expectedSlots.length || actualSlots.some((slot, index) => slot !== expectedSlots[index])) {
+          throw new Error(`Core UI slot contract mismatch: ${component.id}`);
+        }
+        const normalizeSlotContracts = (slots: typeof component.slotContracts): string => JSON.stringify(
+          [...(slots ?? [])].map(slot => slot.mode === "projection"
+            ? [slot.name, slot.mode, slot.selector, slot.cardinality]
+            : slot.mode === "template"
+              ? [slot.name, slot.mode, slot.input, slot.keyProp, slot.cardinality]
+              : [slot.name, slot.mode, slot.input, slot.value, slot.cardinality]
+          ).sort((left, right) => String(left[0]).localeCompare(String(right[0])))
+        );
+        if (normalizeSlotContracts(component.slotContracts) !== normalizeSlotContracts(canonical.slotContracts)) {
+          throw new Error(`Core UI typed slot contract mismatch: ${component.id}`);
+        }
+      }
+    }
+  }
+}
