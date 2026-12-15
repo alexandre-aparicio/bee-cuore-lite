@@ -278,7 +278,8 @@ export class BootstrapCoordinator {
         installationId: this.installationId,
         edition: this.edition,
         leaseOwner: lease.owner,
-        fencingToken: lease.fencingToken
+        fencingToken: lease.fencingToken,
+        leaseUntil: { $gt: now }
       },
       {
         $set: {
