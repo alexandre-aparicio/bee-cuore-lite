@@ -83,6 +83,13 @@ export class MembershipAuthority {
       );
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000) {
+        const concurrentOwner = await this.memberships.findOne({
+          userId: userId.trim(),
+          tenantId: tenantId.trim()
+        });
+        if (concurrentOwner?.role === "owner" && concurrentOwner.status === "active") {
+          return concurrentOwner;
+        }
         throw new Error("The Tenant already has a different initial Owner");
       }
       throw error;
