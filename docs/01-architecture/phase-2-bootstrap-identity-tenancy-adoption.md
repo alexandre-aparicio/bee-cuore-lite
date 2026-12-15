@@ -68,7 +68,7 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 
 ## 6. Gaps y decisiones pendientes
 
-- Repositorio/artefacto runtime oficial que ejecuta Lite: no identificado.
+- Fuente normativa del Core compartido identificada: `alexandre-aparicio/bee-cuore`, rama `v2`, HEAD `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`. El artefacto versionado/distribuible y el mecanismo de consumo por Lite siguen sin definirse.
 - Owner físico y contratos definitivos de Customer Organization, Tenant, Location y sus bridges: requieren reconciliación de fuentes/código antes de implementar.
 - Política de unicidad global vs tenant para colecciones mixtas e índices: ADR pendiente.
 - Política completa de suspensión de Tenant sobre sesiones, streams, workers y dispositivos: ADR/evidencia pendiente.
@@ -80,7 +80,8 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 
 - [x] Adoptar documentalmente la cardinalidad de Lite y la separación Platform/Tenant/Location.
 - [x] Adoptar documentalmente los contratos maestros IDN/SEC/PERF.
-- [ ] Identificar repositorio runtime, rama, commit y distribución oficial del Core compartido.
+- [x] Identificar la fuente normativa del Core compartido (`bee-cuore/v2`, commit `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`).
+- [ ] Definir y materializar el artefacto versionado/distribuible del Core compartido y su consumo por Lite.
 - [ ] Verificar implementación de bootstrap idempotente y rechazo de segundo Tenant en todos los canales.
 - [ ] Verificar Execution Context y autorización owner-side.
 - [ ] Verificar cuentas, Parties, Relationships, Memberships, sesiones, MFA y federación.
@@ -142,3 +143,27 @@ La rama normativa `bee-cuore/v2` incorpora ahora `src/core/installation/installa
 Este incremento mejora la estabilidad de la frontera de instalación, pero no completa el bootstrap de Lite. Siguen pendientes Owner inicial, Account/Party/Relationship, Customer Organization, Membership, Session Authority, Execution Context, protección anti-takeover, saga durable y transición del Tenant de `provisioning` a `active`.
 
 **Estado:** identidad de instalación implementada estáticamente en el Core compartido; adopción documental Lite actualizada. Sin build, tests, Actions, migraciones ni despliegue. El repositorio Lite sigue sin runtime ejecutable propio; la integración se realizará mediante distribución versionada del Core compartido.
+
+
+## 10. Cuarto incremento — Execution Context, Membership y Sessions
+
+**Corte de referencia:** 15-12-2026. **Fuente:** `alexandre-aparicio/bee-cuore`, rama `v2`, HEAD `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`.
+
+El Core compartido añade tres autoridades/contratos iniciales que aplican a ambas ediciones:
+
+- `src/core/execution/execution-context.ts`: contrato de contexto con principal human/service/system, instalación, scope platform/tenant, Tenant, Location, correlation ID y fecha de emisión. La factoría valida coherencia estructural; no autentica ni autoriza por sí misma.
+- `src/core/membership/membership-authority.ts`: lectura owner-side de memberships tenant-scoped y resolución de membership activa del principal humano usando el Tenant del contexto. Mantiene separado el vínculo Party ↔ Business Organization.
+- `src/core/session/session-authority.ts`: emite tokens opacos aleatorios, persiste su hash, valida expiración y revocación y resuelve Execution Context desde la sesión almacenada. Para sesiones humanas tenant-scoped exige membership activa.
+
+`src/index.ts` inicializa los índices de Membership y Sessions en el Core compartido. No se ha copiado esta lógica a `bee-cuore-lite`.
+
+**Límites de seguridad y paridad que siguen abiertos:**
+
+- `SessionAuthority.issue()` es accesible públicamente desde la instancia; aún falta restringir su invocación a un adaptador autenticador confiable. No existe aquí autenticación de credenciales, OAuth, MFA ni federación.
+- `createExecutionContext()` sigue siendo una factoría exportada; el control de acceso a su construcción debe cerrarse en la integración de middleware/autoridades.
+- Membership solo cubre lectura de membresía activa; faltan invitaciones, aceptación, transiciones, roles efectivos, restrictions, audit/outbox y reconciliación de datos previos.
+- La resolución de sesión no implementa refresh rotation ni invalidación completa por suspensión de Tenant/cuenta, ni políticas de sesiones concurrentes.
+- No existe todavía bootstrap de primer administrador ni activación durable del Tenant.
+- Lite no consume todavía un paquete/runtime compartido; este repositorio continúa siendo documental.
+
+**Estado de adopción:** contratos y primeras implementaciones existen en la fuente compartida V2; su presencia no acredita que Lite los ejecute. No se ejecutaron tests, builds, Actions, workflows, migraciones ni despliegues.
