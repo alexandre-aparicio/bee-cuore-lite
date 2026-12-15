@@ -1,7 +1,8 @@
 import type { BootstrapCoordinator } from "./bootstrap-coordinator.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 import type { MembershipAuthority } from "../membership/membership-authority.js";
-import type { OwnerAccountAuthority } from "../identity/owner-account-authority.js";
+import type { AccountAuthority } from "../identity/account-authority.js";
+import type { CredentialAuthority } from "../authentication/credential-authority.js";
 
 const REQUIRED_STEPS = [
   "tenant_created",
@@ -13,7 +14,8 @@ const REQUIRED_STEPS = [
 export interface LiteOwnerBootstrapInput {
   readonly coordinator: BootstrapCoordinator;
   readonly tenants: TenantAuthority;
-  readonly accounts: OwnerAccountAuthority;
+  readonly accounts: AccountAuthority;
+  readonly credentials: CredentialAuthority;
   readonly memberships: MembershipAuthority;
   readonly ownerEmail: string;
   readonly ownerPassword: string;
@@ -42,7 +44,8 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
     }
     await input.coordinator.recordStep(lease, "tenant_created");
 
-    const owner = await input.accounts.ensureInitialOwner(input.ownerEmail, input.ownerPassword);
+    const owner = await input.accounts.ensureInitialOwner(input.ownerEmail);
+    await input.credentials.ensureInitialPassword(owner._id, input.ownerPassword);
     await input.coordinator.recordStep(lease, "owner_account_created");
 
     await input.memberships.ensureInitialOwner(owner._id, tenant._id);
