@@ -9,32 +9,33 @@
 
 El renderer `bee-ui-form-field` expone `label`, `forId`, `hint`, `error` y `required`. Genera los identificadores `<forId>-hint` y `<forId>-error`, y calcula `describedBy` con los IDs que correspondan a los mensajes presentes.
 
-Los renderers `bee-ui-text-input`, `bee-ui-textarea` y `bee-ui-select` aceptan `describedBy` e `invalid`, reflejándolos en `aria-describedby` y `aria-invalid`. La asociación no es automática a través de `ng-content`: cada página debe pasar explícitamente las propiedades del wrapper al control. La página de referencia conecta el hint del textarea.
+Los renderers `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` aceptan `describedBy` e `invalid`, reflejándolos en `aria-describedby` y `aria-invalid`. Checkbox también expone `id`, compatible con `forId`. La asociación no es automática a través de `ng-content`: cada página debe pasar explícitamente las propiedades del wrapper al control. La página de referencia conecta el hint del textarea y el del checkbox.
 
-## 2. Gap identificado: checkbox
+## 2. Resolución estática del gap checkbox en Core
 
-El renderer actual `bee-ui-checkbox` solo expone `checked`, `disabled` y el evento `checkedChange`. Su input nativo no expone actualmente un `id` público, `aria-describedby` ni `aria-invalid`.
+La rama normativa V2 ya incorpora en `bee-ui-checkbox`:
+- `id` opcional aplicado al input nativo.
+- `describedBy` e `invalid` con los mismos atributos ARIA que los otros controles.
+- Conservación del label clicable y del contenido proyectado.
+- Allowlist backend actualizada para `id`, `describedBy` e `invalid`.
+- Página de referencia conectada a `bee-ui-form-field.describedBy` y `forId`.
 
-Por tanto, el catálogo común aún no permite que un `bee-ui-form-field` etiquete y describa de manera uniforme un checkbox mediante el mismo contrato. No se debe declarar que la accesibilidad de todos los controles de formulario está cerrada.
+La modificación es evidencia de código fuente en V2, no de compilación ni comportamiento validado en navegador. Lite adopta este contrato compartido; no debe crear otro renderer.
 
-## 3. Criterios para cerrar el gap en el Core compartido
+## 3. Criterios pendientes
 
-La próxima modificación normativa del renderer checkbox debe:
-
-1. Añadir un identificador público opcional y aplicarlo al input nativo.
-2. Añadir `describedBy` e `invalid` con el mismo significado y serialización ARIA que text input, textarea y select.
-3. Mantener el label clicable y la asociación accesible sin romper el contenido proyectado.
-4. Actualizar el prop schema/allowlist del componente, el contrato de catálogo y cualquier manifest/consumer que dependa de la firma.
-5. Revisar la asociación explícita en las páginas reales que envuelvan checkbox con `bee-ui-form-field`.
-
-La implementación debe hacerse una sola vez en el Core compartido de Bee Cuore V2 y ser consumida por Lite; no crear un renderer alternativo en este repositorio.
+1. Confirmar el contrato en build Angular y en validación backend.
+2. Revisar la asociación explícita en los formularios reales de producto.
+3. Verificar teclado, lector de pantalla, estados inválidos y hint/error en navegador.
+4. Incorporar/consumir el Core compartido en un runtime Lite identificado.
 
 ## 4. Estado de aceptación Lite
 
 - [x] Adoptar el contrato explícito `describedBy`/`invalid` de text input, textarea y select.
 - [x] Adoptar la regla de wiring explícito desde cada página consumidora.
-- [x] Registrar el gap actual del checkbox.
-- [ ] Cerrar el contrato checkbox en el Core compartido.
+- [x] Registrar el gap inicial del checkbox.
+- [x] Incorporar el contrato checkbox en el Core compartido V2 y su allowlist.
+- [x] Conectar hint/id en la página de referencia V2.
 - [ ] Incorporar/consumir el Core compartido en un runtime Lite identificado.
 - [ ] Auditar cada formulario real y su asociación de hints/errores.
 - [ ] Validación de teclado y lector de pantalla en navegador, con autorización.
