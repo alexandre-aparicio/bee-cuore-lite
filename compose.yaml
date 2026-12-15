@@ -1,0 +1,31 @@
+services:
+  mongo:
+    image: mongo:9.0.4
+    restart: unless-stopped
+    volumes:
+      - lite-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  lite:
+    build:
+      context: .
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      BEE_EDITION: lite
+      HOST: 0.0.0.0
+      PORT: 8080
+      MONGODB_URI: mongodb://mongo:27017/bee_core
+      MONGODB_DATABASE: bee_core
+      LOG_LEVEL: info
+    ports:
+      - "8080:8080"
+
+volumes:
+  lite-mongo:
