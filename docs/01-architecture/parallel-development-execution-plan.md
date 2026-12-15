@@ -33,6 +33,7 @@ Los documentos detallados y sus gates están publicados en el [índice normativo
 - [Fase 0 — Docker y arquitectura descentralizada](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-infrastructure-and-docker.md).
 - [Fase 1 — Core y Template Runtime](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-core-template-runtime.md).
 - [Fase 2 — Bootstrap, identidad y tenancy](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-2-bootstrap-identity-tenancy.md).
+- [Adopción Lite — Fase 2, bootstrap, identidad y tenancy](./phase-2-bootstrap-identity-tenancy-adoption.md).
 - [Fase 3 — Seguridad y autorización](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-3-security-authorization.md).
 - [Fase 4 — Persistencia y Query Runtime](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-4-persistence-query-runtime.md).
 - [Fase 5 — Eventos y Durable Jobs](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-5-events-durable-jobs.md).
