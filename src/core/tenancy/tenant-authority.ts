@@ -68,6 +68,32 @@ export class TenantAuthority {
     return Object.freeze({ total, active, provisioning, suspended });
   }
 
+  async getInstallationTenant(): Promise<TenantRecord | null> {
+    return this.tenants.findOne({
+      installationId: this.installationId,
+      edition: this.profile.id
+    });
+  }
+
+  async activateTenant(tenantId: string): Promise<TenantRecord> {
+    const now = new Date();
+    const result = await this.tenants.updateOne(
+      {
+        _id: tenantId,
+        installationId: this.installationId,
+        edition: this.profile.id,
+        state: { $in: ["provisioning", "active"] }
+      },
+      { $set: { state: "active", updatedAt: now } }
+    );
+    if (result.matchedCount !== 1) {
+      throw new EditionPolicyError("Tenant cannot be activated for this installation");
+    }
+    const tenant = await this.tenants.findOne({ _id: tenantId });
+    if (!tenant) throw new Error("Activated Tenant could not be reloaded");
+    return tenant;
+  }
+
   async createTenant(command: TenantCreationCommand): Promise<TenantRecord> {
     if (!command.name.trim()) throw new EditionPolicyError("Tenant name is required");
 
