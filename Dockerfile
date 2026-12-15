@@ -10,6 +10,8 @@ RUN apt-get update \
 COPY package.json ./
 RUN --mount=type=ssh npm install
 
+COPY src ./src
+
 ENV NODE_ENV=production
 ENV BEE_EDITION=lite
 ENV HOST=0.0.0.0
