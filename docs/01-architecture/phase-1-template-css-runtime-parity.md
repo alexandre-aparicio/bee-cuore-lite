@@ -67,3 +67,10 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 **Adopción documental de Fase 1: completada. Implementación y conformidad runtime Lite: bloqueadas por la ausencia de fuentes ejecutables identificadas en este repositorio.**
 
 La evidencia estática de V2 no se hereda como evidencia de ejecución Lite. No se han ejecutado builds, tests, GitHub Actions, workflows, migraciones ni despliegues. Esas comprobaciones requieren autorización expresa.
+
+
+## 7. Corrección de paridad V1 incorporada en Core V2
+
+La inspección de los manifests V1 confirmó `defaultMode: "light"` en Aura, Aura Unstyled y Obsidian. La primera versión de V2 había introducido oscuro como fallback global y no transportaba el default del paquete. V2 ya corrige este desvío mediante `defaultMode` en el contrato, validación en el runtime y declaración explícita de modo claro en los tres paquetes. Las versiones actuales son Aura `1.0.6`, Aura Unstyled `1.0.2` y Obsidian `1.0.2`.
+
+Lite adopta el mismo contrato compartido; no debe implementar su propio default ni un owner alternativo. La evidencia es estática en V2. La conexión del scope autenticado, persistencia y comprobación visual siguen pendientes.
