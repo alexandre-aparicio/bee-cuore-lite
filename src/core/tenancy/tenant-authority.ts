@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { MongoServerError, type Collection, type Db } from "mongodb";
 import type { EditionProfile } from "../edition/edition-profile.js";
-import type { ExecutionContext } from "../execution/execution-context.js";
 import { assertTenantCapacity, EditionPolicyError } from "../edition/edition-profile.js";
 
 export type TenantLifecycleState = "provisioning" | "active" | "suspended";
@@ -74,28 +73,6 @@ export class TenantAuthority {
       installationId: this.installationId,
       edition: this.profile.id
     });
-  }
-
-  async renameInstallationTenant(context: ExecutionContext, nameInput: string): Promise<TenantRecord> {
-    const name = nameInput.trim();
-    if (!name || name.length > 100) throw new EditionPolicyError("Tenant name must contain between 1 and 100 characters");
-    if (context.installationId !== this.installationId || context.scope !== "tenant" || !context.tenantId) {
-      throw new EditionPolicyError("An authorized Tenant context is required");
-    }
-    const now = new Date();
-    const result = await this.tenants.updateOne(
-      {
-        _id: context.tenantId,
-        installationId: this.installationId,
-        edition: this.profile.id,
-        state: "active"
-      },
-      { $set: { name, updatedAt: now } }
-    );
-    if (result.matchedCount !== 1) throw new EditionPolicyError("Tenant cannot be updated in this installation");
-    const tenant = await this.tenants.findOne({ _id: context.tenantId });
-    if (!tenant) throw new Error("Updated Tenant could not be reloaded");
-    return tenant;
   }
 
   async activateTenant(tenantId: string): Promise<TenantRecord> {
