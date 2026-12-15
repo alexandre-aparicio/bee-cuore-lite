@@ -117,4 +117,4 @@ Estado: adopción documental y contractual. No se afirma todavía build, ejecuci
 
 El catálogo canónico se ha ampliado a 39 componentes, incluyendo controles de formulario (text input, textarea, select, checkbox), campo de solo lectura, panel, identidad de página y de tarjeta de catálogo, tabs accesibles por teclado y avatar stack. Los tres manifests de template declaran exactamente los mismos 39 IDs. Lite adopta este catálogo íntegro sin copias ni variantes.
 
-La auditoría estática de V2 confirma 38/39 IDs en contratos, renderer registry, archivos y manifests. Esto no equivale a ejecución Lite. La instalación Lite debe consumir el mismo paquete/runtime compartido una vez que se identifique e incorpore el runtime real; sigue prohibido crear un runtime paralelo.
+La auditoría estática de V2 confirma 39/39 IDs en contratos, renderer registry, archivos y manifests. Esto no equivale a ejecución Lite. La instalación Lite debe consumir el mismo paquete/runtime compartido una vez que se identifique e incorpore el runtime real; sigue prohibido crear un runtime paralelo.
