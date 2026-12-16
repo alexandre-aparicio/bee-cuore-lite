@@ -133,6 +133,132 @@ export class MembershipAuthority {
     return membership;
   }
 
+
+  /**
+   * Returns a bounded tenant-local membership view for administrative screens.
+   * Account details remain owned by the account authority.
+   */
+  async listForCurrentTenant(context: ExecutionContext): Promise<MembershipRecord[]> {
+    const actor = await this.resolveCurrent(context);
+    if (actor.role !== "owner" && actor.role !== "admin") {
+      throw new Error("Only the Tenant Owner or an authorized Admin can list members");
+    }
+    return this.memberships.find({ tenantId: context.tenantId! })
+      .sort({ createdAt: 1, id: 1 })
+      .limit(200)
+      .toArray();
+  }
+
+  /**
+   * Changes a non-Owner membership. Owner assignment is deliberately excluded:
+   * it requires a dedicated, auditable ownership-transfer workflow.
+   */
+  async updateMemberRole(
+    context: ExecutionContext,
+    targetUserId: string,
+    role: "admin" | "member" | "guest"
+  ): Promise<MembershipRecord> {
+    const actor = await this.resolveCurrent(context);
+    if (actor.role !== "owner" && actor.role !== "admin") {
+      throw new Error("Only the Tenant Owner or an authorized Admin can change member roles");
+    }
+    if (typeof targetUserId !== "string" || !targetUserId.trim()) {
+      throw new Error("A valid target account ID is required");
+    }
+    const allowedRoles = ["admin", "member", "guest"] as const;
+    if (!allowedRoles.includes(role)) {
+      throw new Error("The requested role is not assignable in this edition");
+    }
+    const targetId = targetUserId.trim();
+    if (targetId === actor.userId) {
+      throw new Error("Administrators cannot change their own membership role");
+    }
+    const target = await this.memberships.findOne({
+      userId: targetId,
+      tenantId: context.tenantId!
+    });
+    if (!target || target.role === "owner") {
+      throw new Error("Target membership does not exist or is protected");
+    }
+    if (actor.role === "admin" &&
+        (!["member", "guest"].includes(target.role as never) ||
+         !["member", "guest"].includes(role as never))) {
+      throw new Error("Admins may manage only non-administrative member roles");
+    }
+    const result = await this.memberships.updateOne(
+      {
+        userId: targetId,
+        tenantId: context.tenantId!,
+        role: { $ne: "owner" }
+      },
+      {
+        $set: { role, updatedAt: new Date() },
+        $unset: { customRoleId: "" }
+      }
+    );
+    if (result.modifiedCount !== 1) {
+      throw new Error("Membership changed concurrently; reload and retry");
+    }
+    const updated = await this.memberships.findOne({
+      userId: targetId,
+      tenantId: context.tenantId!
+    });
+    if (!updated) throw new Error("Updated membership could not be reloaded");
+    return updated;
+  }
+
+  /**
+   * Suspends, reactivates or revokes a non-Owner membership. The Owner cannot
+   * be removed through this operation; transfer is a separate workflow.
+   */
+  async setMemberStatus(
+    context: ExecutionContext,
+    targetUserId: string,
+    status: MembershipState
+  ): Promise<MembershipRecord> {
+    const actor = await this.resolveCurrent(context);
+    if (actor.role !== "owner" && actor.role !== "admin") {
+      throw new Error("Only the Tenant Owner or an authorized Admin can manage members");
+    }
+    if (typeof targetUserId !== "string" || !targetUserId.trim()) {
+      throw new Error("A valid target account ID is required");
+    }
+    if (status !== "active" && status !== "suspended" && status !== "revoked") {
+      throw new Error("Membership status is invalid");
+    }
+    const targetId = targetUserId.trim();
+    if (targetId === actor.userId) {
+      throw new Error("Administrators cannot suspend or revoke their own membership");
+    }
+    const target = await this.memberships.findOne({
+      userId: targetId,
+      tenantId: context.tenantId!
+    });
+    if (!target || target.role === "owner") {
+      throw new Error("Target membership does not exist or is protected");
+    }
+    if (actor.role === "admin" && !["member", "guest"].includes(target.role as never)) {
+      throw new Error("Admins may manage only non-administrative member memberships");
+    }
+    const result = await this.memberships.updateOne(
+      {
+        userId: targetId,
+        tenantId: context.tenantId!,
+        role: { $ne: "owner" }
+      },
+      { $set: { status, updatedAt: new Date() } }
+    );
+    if (result.modifiedCount !== 1) {
+      throw new Error("Membership changed concurrently; reload and retry");
+    }
+    const updated = await this.memberships.findOne({
+      userId: targetId,
+      tenantId: context.tenantId!
+    });
+    if (!updated) throw new Error("Updated membership could not be reloaded");
+    return updated;
+  }
+
   async isActive(context: ExecutionContext): Promise<boolean> {
     try {
       await this.resolveCurrent(context);
