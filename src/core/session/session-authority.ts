@@ -145,7 +145,12 @@ export class SessionAuthority {
         tenantId: command.tenantId,
         correlationId: randomUUID()
       });
-      await this.memberships.resolveCurrent(authorizationContext);
+      try {
+        await this.memberships.resolveCurrent(authorizationContext);
+      } catch (error) {
+        if (error instanceof MembershipNotFoundError) throw new InvalidSessionError();
+        throw error;
+      }
     }
 
     const token = randomBytes(32).toString("base64url");
