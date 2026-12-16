@@ -117,22 +117,12 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       title: "Dashboard · Bee Cuore Lite",
       description: "Área de trabajo de Bee Cuore Lite.",
       content: renderCompositionToHtml({
-        componentId: "bee-ui-app-shell",
+        componentId: "bee-ui-page",
         slots: {
-          header: [{ componentId: "bee-ui-topbar", slots: {
-            leading: [{ componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } }]
+          header: [{ componentId: "bee-ui-page-header", slots: {
+            default: [{ componentId: "bee-ui-page-title", props: { title: "Dashboard" } }]
           }}],
-          navigation: [{ componentId: "bee-ui-sidebar", slots: {
-            primary: [{ componentId: "bee-ui-navigation-menu", props: { items: registered.manifest.navigation } }]
-          }}],
-          content: [{ componentId: "bee-ui-page", slots: {
-            header: [{ componentId: "bee-ui-page-header", slots: {
-              default: [
-                { componentId: "bee-ui-page-title", props: { title: "Dashboard" } },
-                { componentId: "bee-ui-page-description", props: { description: "Área de trabajo de la instalación." } }
-              ]
-            }}]
-          }}]
+          default: [{ componentId: "bee-ui-page-description", props: { description: "Área de trabajo de la instalación." } }]
         }
       }, registered.manifest)
     });
@@ -156,11 +146,9 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
         componentId: "bee-ui-page",
         slots: {
           header: [{ componentId: "bee-ui-page-header", slots: {
-            default: [
-              { componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } },
-              { componentId: "bee-ui-page-description", props: { description: "Sitio público de la instalación." } }
-            ]
-          }}]
+            default: [{ componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } }]
+          }}],
+          default: [{ componentId: "bee-ui-page-description", props: { description: "Sitio público de la instalación." } }]
         }
       }, registered.manifest)
     });
