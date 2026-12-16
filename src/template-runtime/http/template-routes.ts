@@ -20,10 +20,15 @@ export function registerTemplateRoutes(
   sessions: SessionAuthority,
   tenantTemplates: TenantTemplateAuthority
 ): void {
-  const resolveTenantContext = async (authorization: string | undefined) => {
-    if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
-    const token = authorization.slice(7).trim();
-    if (!token || token.length > 256) return null;
+  const resolveTenantContext = async (authorization: string | undefined, cookieHeader?: string) => {
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof cookieHeader === "string"
+      ? cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    const token = bearer || cookie;
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
     try {
       const context = await sessions.resolve(token, randomUUID());
       return context.scope === "tenant" ? context : null;
@@ -33,7 +38,7 @@ export function registerTemplateRoutes(
   };
 
   app.get("/tenant/template-preferences", async (request, reply) => {
-    const context = await resolveTenantContext(request.headers.authorization);
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.get(context)); }
     catch { return reply.code(403).send({ error: "Lite template preferences are unavailable" }); }
@@ -43,7 +48,7 @@ export function registerTemplateRoutes(
     schema: { body: { type: "object", required: ["selectedTemplateId"], additionalProperties: false,
       properties: { selectedTemplateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
   }, async (request, reply) => {
-    const context = await resolveTenantContext(request.headers.authorization);
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.select(context, request.body.selectedTemplateId)); }
     catch { return reply.code(403).send({ error: "Template selection was not authorized or is unavailable" }); }
@@ -57,7 +62,7 @@ export function registerTemplateRoutes(
         properties: { enabled: { type: "boolean" } } }
     }
   }, async (request, reply) => {
-    const context = await resolveTenantContext(request.headers.authorization);
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.setEnabled(context, request.params.templateId, request.body.enabled)); }
     catch { return reply.code(403).send({ error: "Template lifecycle change was not authorized or is invalid" }); }
@@ -156,8 +161,13 @@ export function registerTemplateRoutes(
   });
 
   app.get<{ Querystring: { template?: string } }>("/dashboard", async (request, reply) => {
-    const templateId = request.query.template ?? "aura";
-    const registered = registry.list().find(item => item.manifest.id === templateId && item.manifest.layouts.includes("dashboard"));
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    const preferences = context ? await tenantTemplates.get(context).catch(() => null) : null;
+    const requestedTemplateId = request.query.template;
+    const templateId = preferences?.selectedTemplateId || requestedTemplateId || "aura";
+    const registered = registry.list().find(item => item.manifest.id === templateId
+      && item.manifest.layouts.includes("dashboard")
+      && (!preferences || preferences.enabledTemplateIds.includes(item.manifest.id)));
     const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const html = renderTemplateSurface({
