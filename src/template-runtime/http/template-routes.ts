@@ -8,6 +8,7 @@ import { findBrowserTemplatePackage, listBrowserTemplatePackages } from "../regi
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 import { renderTemplateSurface } from "../rendering/surface-renderer.js";
+import { renderCompositionToHtml } from "../rendering/composition-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
 export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateRegistry): void {
@@ -136,6 +137,33 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       content: "<article><h1>Bee Cuore Lite</h1><p>Sitio público.</p></article>"
     });
     reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
+
+  app.post<{ Body: { templateId: string; version: string; surface: "dashboard" | "public"; composition: ComponentCompositionNode } }>("/template-runtime/render-composition", {
+    bodyLimit: 262144,
+    schema: {
+      body: {
+        type: "object",
+        required: ["templateId", "version", "surface", "composition"],
+        additionalProperties: false,
+        properties: {
+          templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" },
+          version: { type: "string", minLength: 1, maxLength: 40 },
+          surface: { type: "string", enum: ["dashboard", "public"] },
+          composition: { type: "object" }
+        }
+      }
+    }
+  }, async (request, reply) => {
+    const template = registry.get(request.body.templateId, request.body.version);
+    if (!template || !template.manifest.layouts.includes(request.body.surface)) {
+      return reply.code(404).send({ rendered: false, error: "Template surface is not registered" });
+    }
+    const issues = validateComposition(request.body.composition, template.manifest);
+    if (issues.length) return reply.code(422).send({ rendered: false, issues });
+    const html = renderCompositionToHtml(request.body.composition, template.manifest);
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
