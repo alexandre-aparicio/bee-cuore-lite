@@ -187,8 +187,10 @@ export class SessionAuthority {
       typeof session.principal.id !== "string" ||
       !session.principal.id.trim() ||
       session.principal.kind !== "human" ||
-      (session.locationId !== undefined &&
-        (typeof session.locationId !== "string" || !session.locationId.trim()))
+      (session.tenantId !== undefined &&
+        (typeof session.tenantId !== "string" || !session.tenantId.trim())) ||
+      (session.scope === "tenant" && (typeof session.tenantId !== "string" || !session.tenantId.trim())) ||
+      session.locationId !== undefined
     ) {
       // Retire legacy Location-scoped sessions too: Lite cannot validate their
       // Location membership until a Location Authority is implemented.
@@ -261,7 +263,7 @@ export class SessionAuthority {
         "principal.kind": "human",
         "principal.id": principalId.trim(),
         scope: "tenant",
-        tenantId,
+        tenantId: tenantId.trim(),
         revokedAt: null
       },
       { $set: { revokedAt: new Date() } }
