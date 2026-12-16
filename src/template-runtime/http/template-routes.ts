@@ -20,6 +20,19 @@ export function registerTemplateRoutes(
   sessions: SessionAuthority,
   tenantTemplates: TenantTemplateAuthority
 ): void {
+  const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; host?: string }; protocol: string }): boolean => {
+    const authorization = request.headers.authorization;
+    if (typeof authorization === "string" && authorization.startsWith("Bearer ")) return true;
+    const cookie = request.headers.cookie;
+    const hasSessionCookie = typeof cookie === "string" && cookie.split(";").some(part => part.trim().startsWith("bee_lite_session="));
+    if (!hasSessionCookie || typeof request.headers.origin !== "string" || typeof request.headers.host !== "string") return false;
+    try {
+      return new URL(request.headers.origin).origin === `${request.protocol}://${request.headers.host}`;
+    } catch {
+      return false;
+    }
+  };
+
   const resolveTenantContext = async (authorization: string | undefined, cookieHeader?: string) => {
     const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
       ? authorization.slice(7).trim()
@@ -48,6 +61,7 @@ export function registerTemplateRoutes(
     schema: { body: { type: "object", required: ["selectedTemplateId"], additionalProperties: false,
       properties: { selectedTemplateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
   }, async (request, reply) => {
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.select(context, request.body.selectedTemplateId)); }
@@ -62,6 +76,7 @@ export function registerTemplateRoutes(
         properties: { enabled: { type: "boolean" } } }
     }
   }, async (request, reply) => {
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.setEnabled(context, request.params.templateId, request.body.enabled)); }
