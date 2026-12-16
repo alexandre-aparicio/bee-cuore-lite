@@ -30,6 +30,7 @@ export class AccountAuthority {
   }
 
   async ensureInitialOwner(emailInput: string): Promise<LiteAccountRecord> {
+    if (typeof emailInput !== "string") throw new Error("OWNER_EMAIL must be a valid email address");
     const email = emailInput.trim();
     const emailNormalized = email.toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalized) || email.length > 254) {
@@ -87,14 +88,17 @@ export class AccountAuthority {
   }
 
   async findEnabledByEmail(emailInput: string): Promise<LiteAccountRecord | null> {
+    if (typeof emailInput !== "string") return null;
+    const normalizedEmail = emailInput.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) return null;
     return this.accounts.findOne({
-      emailNormalized: emailInput.trim().toLowerCase(),
+      emailNormalized: normalizedEmail,
       status: "active"
     });
   }
 
   async isEnabled(accountId: string): Promise<boolean> {
-    if (!accountId.trim()) return false;
+    if (typeof accountId !== "string" || !accountId.trim()) return false;
     return (await this.accounts.findOne({
       _id: accountId,
       status: "active"
