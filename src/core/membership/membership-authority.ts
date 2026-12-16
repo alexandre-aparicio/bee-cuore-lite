@@ -73,18 +73,23 @@ export class MembershipAuthority {
   }
 
   async ensureInitialOwner(userId: string, tenantId: string): Promise<MembershipRecord> {
-    if (!userId.trim() || !tenantId.trim()) {
-      throw new Error("Initial Owner membership requires an account and Tenant");
+    if (
+      typeof userId !== "string" || !userId.trim() ||
+      typeof tenantId !== "string" || !tenantId.trim()
+    ) {
+      throw new Error("Initial Owner membership requires a valid account and Tenant");
     }
+    const normalizedUserId = userId.trim();
+    const normalizedTenantId = tenantId.trim();
     const now = new Date();
     try {
       await this.memberships.updateOne(
-        { userId: userId.trim(), tenantId: tenantId.trim() },
+        { userId: normalizedUserId, tenantId: normalizedTenantId },
         {
           $setOnInsert: {
             id: randomUUID(),
-            userId: userId.trim(),
-            tenantId: tenantId.trim(),
+            userId: normalizedUserId,
+            tenantId: normalizedTenantId,
             role: "owner",
             restrictionRoleIds: [],
             status: "active",
@@ -97,8 +102,8 @@ export class MembershipAuthority {
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000) {
         const concurrentOwner = await this.memberships.findOne({
-          userId: userId.trim(),
-          tenantId: tenantId.trim()
+          userId: normalizedUserId,
+          tenantId: normalizedTenantId
         });
         if (concurrentOwner?.role === "owner" && concurrentOwner.status === "active") {
           return concurrentOwner;
@@ -108,8 +113,8 @@ export class MembershipAuthority {
       throw error;
     }
     const membership = await this.memberships.findOne({
-      userId: userId.trim(),
-      tenantId: tenantId.trim()
+      userId: normalizedUserId,
+      tenantId: normalizedTenantId
     });
     if (!membership || membership.role !== "owner" || membership.status !== "active") {
       throw new Error("Existing membership conflicts with initial Owner bootstrap");
