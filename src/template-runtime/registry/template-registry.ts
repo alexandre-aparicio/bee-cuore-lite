@@ -46,9 +46,13 @@ export class TemplateRegistry {
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
     }
-    if (!Array.isArray(manifest.entrypoints) || manifest.entrypoints.some(value => typeof value !== "string" || !value.trim())
-      || !Array.isArray(manifest.layouts) || manifest.layouts.some(value => typeof value !== "string" || !value.trim())) {
-      throw new Error("Template entrypoints and layouts must be non-empty string arrays");
+    const isUniqueNonEmptyStringArray = (value: unknown): value is readonly string[] =>
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every(item => typeof item === "string" && item.trim().length > 0) &&
+      new Set(value).size === value.length;
+    if (!isUniqueNonEmptyStringArray(manifest.entrypoints) || !isUniqueNonEmptyStringArray(manifest.layouts)) {
+      throw new Error("Template entrypoints and layouts must be non-empty arrays of unique strings");
     }
     if (!Array.isArray(manifest.components) || !manifest.components.length) {
       throw new Error("Template must declare at least one component");
