@@ -65,7 +65,7 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
     let tenant = await input.tenants.getInstallationTenant();
     if (!tenant) {
       tenant = await input.tenants.createTenant({
-        name: "Tenant",
+        name: "tenant",
         authority: "installation-bootstrap"
       });
     }
