@@ -96,7 +96,7 @@ export class BeeLiteTemplateRuntime {
   async activate(id) {
     const template = this.#packages.get(id);
     if (!template) throw new Error("Lite template is not registered: " + id);
-    if (!this.#isDashboardSurface()) {
+    if (!this.#isTemplateSurface()) {
       this.#clearStylesheet();
       this.#commitTemplate(template);
       return true;
@@ -107,7 +107,7 @@ export class BeeLiteTemplateRuntime {
   async syncActiveSurface() {
     const template = this.#packages.get(this.#activeTemplate);
     if (!template) return false;
-    if (!this.#isDashboardSurface()) {
+    if (!this.#isTemplateSurface()) {
       this.#clearStylesheet();
       this.#syncAppearance();
       return true;
@@ -115,9 +115,10 @@ export class BeeLiteTemplateRuntime {
     return this.#syncTemplateStylesheet(template, false);
   }
 
-  #isDashboardSurface() {
+  #isTemplateSurface() {
     const pathname = this.#document.defaultView?.location.pathname ?? "/";
-    return pathname === DASHBOARD_PATH || pathname.startsWith(DASHBOARD_PATH + "/");
+    return pathname === DASHBOARD_PATH || pathname.startsWith(DASHBOARD_PATH + "/")
+      || pathname === "/public" || pathname.startsWith("/public/");
   }
 
   #syncTemplateStylesheet(template, activateAfterLoad) {
