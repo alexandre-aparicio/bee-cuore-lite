@@ -143,6 +143,7 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       stylesheet: browserPackage.stylesheet,
       title: "Bee Cuore Lite",
       description: "Sitio público de Bee Cuore Lite.",
+      brand: "Bee Cuore Lite",
       canonicalUrl: `${request.protocol}://${request.hostname}/public`,
       content: renderCompositionToHtml({
         componentId: "bee-ui-page",
