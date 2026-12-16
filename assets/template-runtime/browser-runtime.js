@@ -17,6 +17,8 @@ export class BeeLiteTemplateRuntime {
   #mode = "light";
   #sessionModes = new Map();
   #navigation = new Map();
+  #enabledTemplateIds = new Set();
+  #serverPreferencesAvailable = false;
 
   constructor({ document = globalThis.document, fetcher = globalThis.fetch, tenantScope = null } = {}) {
     if (!document || typeof fetcher !== "function") {
@@ -64,22 +66,58 @@ export class BeeLiteTemplateRuntime {
       }));
     }
     this.#packages = next;
+    const preferencesResponse = await this.#fetch("/tenant/template-preferences", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin"
+    });
+    let serverSelectedTemplateId = null;
+    if (preferencesResponse.ok) {
+      const preferences = await preferencesResponse.json();
+      if (preferences && Array.isArray(preferences.enabledTemplateIds)
+        && typeof preferences.selectedTemplateId === "string") {
+        this.#enabledTemplateIds = new Set(preferences.enabledTemplateIds.filter(id => next.has(id)));
+        serverSelectedTemplateId = preferences.selectedTemplateId;
+        this.#serverPreferencesAvailable = this.#enabledTemplateIds.size > 0
+          && this.#enabledTemplateIds.has(serverSelectedTemplateId);
+      }
+    }
+    if (!this.#serverPreferencesAvailable) this.#enabledTemplateIds = new Set(next.keys());
     const templatesResponse = await this.#fetch("/template-runtime/templates", { headers: { Accept: "application/json" } });
     if (!templatesResponse.ok) throw new Error("Unable to load Lite template navigation manifests");
     const templatesPayload = await templatesResponse.json();
     if (!templatesPayload || !Array.isArray(templatesPayload.items)) throw new Error("Invalid Lite template manifests");
     this.#navigation = new Map(templatesPayload.items.map(item => [item.manifest.id, item.manifest.navigation ?? []]));
     const storedTemplateId = this.#readActiveTemplate();
-    const initialTemplateId = storedTemplateId && this.#packages.has(storedTemplateId)
-      ? storedTemplateId
-      : templateId;
+    const initialTemplateId = this.#serverPreferencesAvailable
+      ? serverSelectedTemplateId
+      : storedTemplateId && this.#enabledTemplateIds.has(storedTemplateId)
+        ? storedTemplateId
+        : templateId;
     if (!this.#packages.has(initialTemplateId)) throw new Error("Requested Lite template is not registered");
     await this.activate(initialTemplateId);
     return this.list();
   }
 
   list() {
-    return [...this.#packages.values()];
+    return [...this.#packages.values()].filter(item => this.#enabledTemplateIds.has(item.id));
+  }
+
+  async select(id) {
+    if (!this.#enabledTemplateIds.has(id)) throw new Error("Lite template is not enabled for this Tenant");
+    if (this.#serverPreferencesAvailable) {
+      const response = await this.#fetch("/tenant/template-preferences/selection", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ selectedTemplateId: id })
+      });
+      if (!response.ok) throw new Error("Unable to persist the Tenant template selection");
+      const preferences = await response.json();
+      if (!preferences || preferences.selectedTemplateId !== id) {
+        throw new Error("The server did not confirm the requested template selection");
+      }
+    }
+    return this.activate(id);
   }
 
   setTenantScope(scope) {
@@ -201,10 +239,12 @@ export class BeeLiteTemplateRuntime {
 
   #commitTemplate(template) {
     this.#activeTemplate = template.id;
-    try {
-      this.#document.defaultView?.localStorage.setItem(ACTIVE_TEMPLATE_STORAGE_KEY, template.id);
-    } catch {
-      // Keep the active selection for this page when browser storage is unavailable.
+    if (!this.#serverPreferencesAvailable) {
+      try {
+        this.#document.defaultView?.localStorage.setItem(ACTIVE_TEMPLATE_STORAGE_KEY, template.id);
+      } catch {
+        // Keep the active selection for this page when browser storage is unavailable.
+      }
     }
     this.#mode = this.#readMode(template.defaultMode);
     this.#applyRootClass(template);
