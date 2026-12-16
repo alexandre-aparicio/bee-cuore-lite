@@ -4,6 +4,7 @@ export interface TemplateBrowserPackage {
   readonly id: string;
   readonly version: string;
   readonly defaultMode: "light" | "dark";
+  readonly navigationVariant: "sidebar" | "horizontal" | "compact";
   readonly stylesheet: string;
   readonly rootClass: string;
 }
@@ -17,6 +18,7 @@ export const BUILTIN_TEMPLATE_BROWSER_PACKAGES: readonly TemplateBrowserPackage[
     id: "aura",
     version: "1.0.6",
     defaultMode: "light",
+    navigationVariant: "sidebar",
     stylesheet: "aura.css",
     rootClass: "bee-template-aura"
   }),
@@ -24,6 +26,7 @@ export const BUILTIN_TEMPLATE_BROWSER_PACKAGES: readonly TemplateBrowserPackage[
     id: "aura-unstyled",
     version: "1.0.2",
     defaultMode: "light",
+    navigationVariant: "horizontal",
     stylesheet: "aura-unstyled.css",
     rootClass: "bee-template-aura-unstyled"
   }),
@@ -31,6 +34,7 @@ export const BUILTIN_TEMPLATE_BROWSER_PACKAGES: readonly TemplateBrowserPackage[
     id: "obsidian",
     version: "1.0.2",
     defaultMode: "light",
+    navigationVariant: "compact",
     stylesheet: "obsidian.css",
     rootClass: "bee-template-obsidian"
   })
@@ -44,7 +48,8 @@ export function listBrowserTemplatePackages(registry: TemplateRegistry): readonl
       registered.source === "builtin" &&
       registered.status !== "disabled" &&
       registered.status !== "error" &&
-      (registered.manifest.defaultMode ?? "light") === browserPackage.defaultMode
+      (registered.manifest.defaultMode ?? "light") === browserPackage.defaultMode &&
+      (registered.manifest.navigationVariant ?? "sidebar") === browserPackage.navigationVariant
     );
   });
 }
