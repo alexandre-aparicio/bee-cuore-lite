@@ -15,6 +15,7 @@ export class BeeLiteTemplateRuntime {
   #tenantScope = null;
   #mode = "light";
   #sessionModes = new Map();
+  #navigation = new Map();
 
   constructor({ document = globalThis.document, fetcher = globalThis.fetch, tenantScope = null } = {}) {
     if (!document || typeof fetcher !== "function") {
@@ -60,6 +61,11 @@ export class BeeLiteTemplateRuntime {
       }));
     }
     this.#packages = next;
+    const templatesResponse = await this.#fetch("/template-runtime/templates", { headers: { Accept: "application/json" } });
+    if (!templatesResponse.ok) throw new Error("Unable to load Lite template navigation manifests");
+    const templatesPayload = await templatesResponse.json();
+    if (!templatesPayload || !Array.isArray(templatesPayload.items)) throw new Error("Invalid Lite template manifests");
+    this.#navigation = new Map(templatesPayload.items.map(item => [item.manifest.id, item.manifest.navigation ?? []]));
     if (!this.#packages.has(templateId)) throw new Error("Requested Lite template is not registered");
     await this.activate(templateId);
     return this.list();
@@ -190,6 +196,7 @@ export class BeeLiteTemplateRuntime {
     this.#activeTemplate = template.id;
     this.#mode = this.#readMode(template.defaultMode);
     this.#applyRootClass(template);
+    this.#syncNavigationMenu();
     this.#syncAppearance();
   }
 
@@ -221,6 +228,31 @@ export class BeeLiteTemplateRuntime {
       }
     }
     return this.#sessionModes.get(this.#sessionKey()) ?? defaultMode;
+  }
+
+  #syncNavigationMenu() {
+    const nav = this.#document.querySelector(".bee-ui-navigation-menu");
+    if (!nav) return;
+    const items = this.#navigation.get(this.#activeTemplate) ?? [];
+    const links = items.flatMap(item => {
+      if (!item || typeof item.id !== "string" || typeof item.label !== "string"
+        || typeof item.href !== "string" || !item.href.startsWith("/") || item.href.startsWith("//")) return [];
+      const link = this.#document.createElement("a");
+      link.className = "bee-ui-navigation-menu__item";
+      link.href = item.href;
+      link.dataset.menuItem = item.id;
+      if (typeof item.icon === "string" && item.icon) {
+        const icon = this.#document.createElement("span");
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = item.icon;
+        link.append(icon);
+      }
+      const label = this.#document.createElement("span");
+      label.textContent = item.label;
+      link.append(label);
+      return [link];
+    });
+    nav.replaceChildren(...links);
   }
 
   #syncAppearance() {
