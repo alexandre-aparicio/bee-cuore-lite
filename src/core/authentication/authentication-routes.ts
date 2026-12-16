@@ -107,12 +107,13 @@ export function registerAuthenticationRoutes(
       throw error;
     }
     failures.delete(key);
+    const cookieMaxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     reply.header("Set-Cookie", [
       `bee_lite_session=${session.token}`,
       "Path=/",
       "HttpOnly",
       "SameSite=Lax",
-      "Max-Age=3600",
+      `Max-Age=${cookieMaxAge}`,
       ...(request.protocol === "https" ? ["Secure"] : [])
     ].join("; "));
     return reply.send({
