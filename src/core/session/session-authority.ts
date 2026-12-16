@@ -97,9 +97,6 @@ export class SessionAuthority {
     if (command.scope === "tenant" && !command.tenantId?.trim()) {
       throw new Error("Tenant sessions require an authorized Tenant");
     }
-    if (command.scope === "platform" && (command.tenantId || command.locationId)) {
-      throw new Error("Platform sessions cannot carry Tenant or Location scope");
-    }
     if (command.locationId && command.scope !== "tenant") {
       throw new Error("Location scope requires Tenant scope");
     }
@@ -119,21 +116,18 @@ export class SessionAuthority {
       }
     }
 
-    if (command.principal.kind === "human") {
-      if (!(await this.accounts.isEnabled(command.principal.id))) {
-        throw new InvalidSessionError();
-      }
-      if (command.scope === "tenant" && command.tenantId) {
-        const authorizationContext = createExecutionContext({
-          principal: command.principal,
-          installationId: this.installationId,
-          scope: "tenant",
-          tenantId: command.tenantId,
-          ...(command.locationId ? { locationId: command.locationId } : {}),
-          correlationId: randomUUID()
-        });
-        await this.memberships.resolveCurrent(authorizationContext);
-      }
+    if (!(await this.accounts.isEnabled(command.principal.id))) {
+      throw new InvalidSessionError();
+    }
+    if (command.scope === "tenant" && command.tenantId) {
+      const authorizationContext = createExecutionContext({
+        principal: command.principal,
+        installationId: this.installationId,
+        scope: "tenant",
+        tenantId: command.tenantId,
+        correlationId: randomUUID()
+      });
+      await this.memberships.resolveCurrent(authorizationContext);
     }
 
     const token = randomBytes(32).toString("base64url");
@@ -190,21 +184,19 @@ export class SessionAuthority {
       }
     }
 
-    if (context.principal.kind === "human") {
-      if (!(await this.accounts.isEnabled(context.principal.id))) {
-        await this.revokeForPrincipal(context.principal);
-        throw new InvalidSessionError();
-      }
-      if (context.scope === "tenant") {
-        try {
-          await this.memberships.resolveCurrent(context);
-        } catch (error) {
-          if (error instanceof MembershipNotFoundError) {
-            await this.revokeForPrincipalInTenant(context.principal.id, context.tenantId!);
-            throw new InvalidSessionError();
-          }
-          throw error;
+    if (!(await this.accounts.isEnabled(context.principal.id))) {
+      await this.revokeForPrincipal(context.principal);
+      throw new InvalidSessionError();
+    }
+    if (context.scope === "tenant") {
+      try {
+        await this.memberships.resolveCurrent(context);
+      } catch (error) {
+        if (error instanceof MembershipNotFoundError) {
+          await this.revokeForPrincipalInTenant(context.principal.id, context.tenantId!);
+          throw new InvalidSessionError();
         }
+        throw error;
       }
     }
     return context;
