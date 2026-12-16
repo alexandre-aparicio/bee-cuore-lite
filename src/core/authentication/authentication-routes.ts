@@ -23,10 +23,15 @@ export function registerAuthenticationRoutes(
 ): void {
   app.post("/auth/logout", async (request, reply) => {
     const authorization = request.headers.authorization;
-    if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
-      const token = authorization.slice(7).trim();
-      if (token && token.length <= 256) await sessions.revoke(token);
-    }
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof request.headers.cookie === "string"
+      ? request.headers.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    const token = bearer || cookie;
+    if (token && token.length <= 256 && /^[A-Za-z0-9_-]+$/.test(token)) await sessions.revoke(token);
     reply.header("Set-Cookie", "bee_lite_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
       (request.protocol === "https" ? "; Secure" : ""));
     return reply.code(204).send();
