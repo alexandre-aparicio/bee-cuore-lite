@@ -69,7 +69,8 @@ export function renderCompositionToHtml(
         const icon = typeof entry.icon === "string" ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>` : "";
         return [`<a href="${escapeHtml(entry.href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
       });
-      return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" aria-label="Navegación principal">${links.join("")}</nav>`;
+      const variant = props.variant === "horizontal" || props.variant === "compact" ? props.variant : "sidebar";
+      return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" data-navigation-variant="${variant}" aria-label="Navegación principal">${links.join("")}</nav>`;
     }
     const href = node.componentId === "bee-ui-action-button" ? safeHref(props.href) : null;
     const className = node.componentId.replace(/^bee-ui-/, "bee-ui-");
