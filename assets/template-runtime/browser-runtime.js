@@ -46,7 +46,7 @@ export class BeeLiteTemplateRuntime {
         || !/^[a-z][a-z0-9-]*$/.test(descriptor.id)
         || typeof descriptor.version !== "string" || !descriptor.version.trim()
         || typeof descriptor.stylesheet !== "string"
-        || !/^[a-z0-9][a-z0-9._-]*\\.css$/.test(descriptor.stylesheet)
+        || !/^[a-z0-9][a-z0-9._-]*\.css$/.test(descriptor.stylesheet)
         || typeof descriptor.rootClass !== "string"
         || !/^[a-z][a-z0-9-]*$/.test(descriptor.rootClass)
         || (descriptor.defaultMode !== "light" && descriptor.defaultMode !== "dark")
