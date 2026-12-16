@@ -69,6 +69,7 @@ export class CredentialAuthority {
   }
 
   async verifyPassword(accountId: string | null, password: string): Promise<boolean> {
+    if (typeof password !== "string" || password.length < 1 || password.length > 1024) return false;
     const credential = accountId
       ? await this.credentials.findOne({ accountId })
       : null;
@@ -83,12 +84,15 @@ export class CredentialAuthority {
       return false;
     }
 
-    const derived = await scrypt(password, credential.salt, KEY_LENGTH, {
-      N: credential.parameters.N,
-      r: credential.parameters.r,
-      p: credential.parameters.p,
-      maxmem: 128 * 1024 * 1024
-    }) as Buffer;
+    const parametersValid = credential.algorithm === "scrypt" && credential.version === 1 &&
+      credential.parameters?.N === SCRYPT_OPTIONS.N &&
+      credential.parameters?.r === SCRYPT_OPTIONS.r &&
+      credential.parameters?.p === SCRYPT_OPTIONS.p;
+    const saltValid = typeof credential.salt === "string" && /^[a-f0-9]{32}$/i.test(credential.salt);
+    const hashValid = typeof credential.hash === "string" && /^[a-f0-9]{128}$/i.test(credential.hash);
+    if (!parametersValid || !saltValid || !hashValid) return false;
+
+    const derived = await scrypt(password, credential.salt, KEY_LENGTH, SCRYPT_OPTIONS) as Buffer;
     const expected = Buffer.from(credential.hash, "hex");
     return expected.length === derived.length && timingSafeEqual(expected, derived);
   }
