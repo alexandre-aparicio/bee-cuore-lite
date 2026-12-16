@@ -8,6 +8,7 @@ import type { ComponentCompositionNode } from "../contracts/component.contract.j
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
 export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateRegistry): void {
   app.post<{ Body: { templateId: string; version: string; composition: ComponentCompositionNode } }>("/template-runtime/validate-composition", {
+    bodyLimit: 262144,
     schema: {
       body: {
         type: "object",
