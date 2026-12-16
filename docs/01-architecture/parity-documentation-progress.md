@@ -6,7 +6,7 @@
 - **Arquitectura y fases:** especificadas y adoptadas.
 - **Reconciliación documental de fuentes:** pendiente de cierre global.
 - **Plan detallado de desarrollo:** publicado y adoptado; implementación parcial acreditada en el backend de Template Runtime.
-- **Template Runtime Lite:** backend independiente localizado e implementado parcialmente; frontend/renderer/CSS runtime no presentes en el repositorio.
+- **Template Runtime Lite:** backend independiente y primera capa visual CSS implementados; runtime de navegador para skins y apariencia incorporado; renderer dinámico y conexión a sesión pendientes.
 - Este estado no declara paridad runtime ni cierre de Fase 1. El 100% documental global no se certifica mientras existan fuentes pendientes.
 
 ## Plan de ejecución adoptado
@@ -58,8 +58,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia de 25 puntos porcentuales corresponde a los tres hitos de frontend presentes en V2 y ausentes en Lite.
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
 
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
-**Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Desarrollar en el repositorio Lite sus propios paquetes/rendering y servicios de apariencia alineados por contrato; después cerrar renderer, lifecycle y verificación en ambas ediciones.
+**Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Completar en Lite el renderer dinámico de componentes y conectar el scope de apariencia a la sesión autenticada; después cerrar lifecycle persistente y verificación en ambas ediciones.
