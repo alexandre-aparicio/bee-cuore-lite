@@ -54,7 +54,7 @@ La implementación Lite está localizada en `src/template-runtime/` y ahora incl
 - [x] Adoptar la corrección del scope Aura para overrides oscuros (`html.bee-template-aura body[data-bee-dashboard-mode="dark"]`).
 - [x] Adoptar el criterio geométrico `rounded-md` para badges y el contrato de live regions del notice compartido.
 - [ ] Conectar el scope de Tenant de la sesión autenticada con `setTenantScope()`; el runtime ya soporta persistencia local aislada por scope, pero falta conectarlo al contexto de sesión verificado.
-- [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
+- [x] Identificar repositorio y rama del runtime ejecutable Lite: `alexandre-aparicio/bee-cuore-lite/main`; la auditoría histórica de 15-12 queda superada por el código incorporado el 16-12. Véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
 - [x] Incorporar en Lite un runtime de navegador independiente, los descriptores de paquete y los tres CSS built-in alineados por contrato, sin compartir implementación con Cuore.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
 - [ ] Verificación HTTP/navegador en instalación Lite: carga, cambio, retirada, aislamiento y actualización de caché.
