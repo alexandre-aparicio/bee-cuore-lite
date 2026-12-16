@@ -29,17 +29,24 @@ export interface LiteOwnerBootstrapInput {
 export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): Promise<void> {
   const status = await input.coordinator.getStatus();
   if (status?.state === "completed") {
-    const tenant = await input.tenants.getInstallationTenant();
+    const [tenant, tenantStatus] = await Promise.all([
+      input.tenants.getInstallationTenant(),
+      input.tenants.getInstallationTenantStatus()
+    ]);
     const ownerMembership = tenant
       ? await input.memberships.findActiveOwner(tenant._id)
       : null;
     const ownerAccountId = ownerMembership?.userId ?? "";
+    const completedSteps = new Set(status.completedSteps);
+    const bootstrapStepsComplete = REQUIRED_STEPS.every(step => completedSteps.has(step));
     const ownerReady =
+      tenantStatus.total === 1 &&
+      tenantStatus.active === 1 &&
       Boolean(tenant && tenant.state === "active") &&
       Boolean(ownerMembership) &&
       await input.accounts.isEnabled(ownerAccountId) &&
       await input.credentials.hasCredential(ownerAccountId);
-    if (!ownerReady) {
+    if (!ownerReady || !bootstrapStepsComplete) {
       throw new Error("Completed Lite bootstrap has inconsistent Tenant or Owner state; operator recovery is required");
     }
     return;
