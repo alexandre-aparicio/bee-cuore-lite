@@ -87,7 +87,24 @@ export class SessionAuthority {
   }
 
   async issue(command: SessionIssueCommand): Promise<IssuedSession> {
-    if (!command.principal.id.trim()) throw new Error("An authenticated principal is required");
+    if (
+      !command.principal ||
+      typeof command.principal !== "object" ||
+      typeof command.principal.id !== "string" ||
+      !command.principal.id.trim() ||
+      !["human", "service", "system"].includes(command.principal.kind)
+    ) {
+      throw new Error("An authenticated principal is required");
+    }
+    if (command.scope !== "platform" && command.scope !== "tenant") {
+      throw new Error("Session scope is invalid");
+    }
+    if (command.tenantId !== undefined && (typeof command.tenantId !== "string" || !command.tenantId.trim())) {
+      throw new Error("A valid Tenant ID is required");
+    }
+    if (command.locationId !== undefined && (typeof command.locationId !== "string" || !command.locationId.trim())) {
+      throw new Error("A valid Location ID is required");
+    }
     // Lite has no Platform Identity or PlatformMembership. Do not mint platform
     // sessions until a distinct platform authority exists (it is not part of Lite).
     if (command.scope === "platform") throw new InvalidSessionError();
@@ -102,7 +119,7 @@ export class SessionAuthority {
     }
     // Lite has no Location Authority yet. A caller-supplied Location ID is
     // not proof of membership in that Location, so do not mint scoped sessions.
-    if (command.locationId) throw new InvalidSessionError();
+    if (command.locationId !== undefined) throw new InvalidSessionError();
 
     const lifetimeSeconds = command.lifetimeSeconds ?? 3600;
     if (!Number.isInteger(lifetimeSeconds) || lifetimeSeconds < 60 || lifetimeSeconds > 86400) {
@@ -217,7 +234,7 @@ export class SessionAuthority {
     const result = await this.sessions.updateMany(
       {
         "principal.kind": principal.kind,
-        "principal.id": principal.id,
+        "principal.id": principal.id.trim(),
         revokedAt: null
       },
       { $set: { revokedAt: new Date() } }
@@ -230,7 +247,7 @@ export class SessionAuthority {
     const result = await this.sessions.updateMany(
       {
         "principal.kind": "human",
-        "principal.id": principalId,
+        "principal.id": principalId.trim(),
         scope: "tenant",
         tenantId,
         revokedAt: null
@@ -243,7 +260,7 @@ export class SessionAuthority {
   async revokeForTenant(tenantId: string): Promise<number> {
     if (!tenantId.trim()) return 0;
     const result = await this.sessions.updateMany(
-      { scope: "tenant", tenantId, revokedAt: null },
+      { scope: "tenant", tenantId: tenantId.trim(), revokedAt: null },
       { $set: { revokedAt: new Date() } }
     );
     return result.modifiedCount;
