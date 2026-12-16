@@ -1,0 +1,78 @@
+import { randomUUID } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import type { MembershipAuthority, MembershipState } from "../membership/membership-authority.js";
+import type { SessionAuthority } from "../session/session-authority.js";
+
+/** Tenant-local member administration. All identity and scope comes from the bearer session. */
+export function registerMemberRoutes(
+  app: FastifyInstance,
+  memberships: MembershipAuthority,
+  sessions: SessionAuthority
+): void {
+  const resolveContext = async (authorization: string | undefined) => {
+    if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
+    const token = authorization.slice(7).trim();
+    if (!token || token.length > 256) return null;
+    try {
+      return await sessions.resolve(token, randomUUID());
+    } catch {
+      return null;
+    }
+  };
+
+  app.get("/tenant/members", async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Authentication required" });
+    try {
+      return reply.send({ items: await memberships.listForCurrentTenant(context) });
+    } catch {
+      return reply.code(403).send({ error: "Insufficient permission to list Tenant members" });
+    }
+  });
+
+  app.patch<{ Params: { userId: string }; Body: { role: string } }>("/tenant/members/:userId/role", {
+    schema: {
+      params: {
+        type: "object", required: ["userId"], additionalProperties: false,
+        properties: { userId: { type: "string", minLength: 1, maxLength: 128 } }
+      },
+      body: {
+        type: "object", required: ["role"], additionalProperties: false,
+        properties: { role: { type: "string", enum: ["admin", "manager", "member", "guest"] } }
+      }
+    }
+  }, async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Authentication required" });
+    try {
+      const member = await memberships.updateMemberRole(
+        context, request.params.userId, request.body.role as "admin" | "manager" | "member" | "guest"
+      );
+      return reply.send({ member });
+    } catch {
+      return reply.code(403).send({ error: "Member role change was not authorized or could not be applied" });
+    }
+  });
+
+  app.patch<{ Params: { userId: string }; Body: { status: MembershipState } }>("/tenant/members/:userId/status", {
+    schema: {
+      params: {
+        type: "object", required: ["userId"], additionalProperties: false,
+        properties: { userId: { type: "string", minLength: 1, maxLength: 128 } }
+      },
+      body: {
+        type: "object", required: ["status"], additionalProperties: false,
+        properties: { status: { type: "string", enum: ["active", "suspended", "revoked"] } }
+      }
+    }
+  }, async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Authentication required" });
+    try {
+      const member = await memberships.setMemberStatus(context, request.params.userId, request.body.status);
+      return reply.send({ member });
+    } catch {
+      return reply.code(403).send({ error: "Member status change was not authorized or could not be applied" });
+    }
+  });
+}
