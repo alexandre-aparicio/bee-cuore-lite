@@ -53,9 +53,9 @@ La implementación backend ya está localizada en src/template-runtime/ de bee-c
 - [x] Adoptar las paletas light/dark versionadas de Aura, Aura Unstyled y Obsidian.
 - [x] Adoptar la corrección del scope Aura para overrides oscuros (`html.bee-template-aura body[data-bee-dashboard-mode="dark"]`).
 - [x] Adoptar el criterio geométrico `rounded-md` para badges y el contrato de live regions del notice compartido.
-- [ ] Conectar el scope de Tenant de la sesión autenticada con `setTenantScope()`; no se debe persistir el modo dashboard en un scope global compartido.
+- [ ] Conectar el scope de Tenant de la sesión autenticada con `setTenantScope()`; el runtime ya soporta persistencia local aislada por scope, pero falta conectarlo al contexto de sesión verificado.
 - [ ] Identificar repositorio, rama y commit del runtime ejecutable Lite. La auditoría de las 11 ramas de este repositorio no encontró fuentes ejecutables; véase [auditoría de descubrimiento](./runtime-repository-discovery-audit.md).
-- [ ] Incorporar el runtime y los mismos contratos/paquetes en Lite, sin fork.
+- [x] Incorporar en Lite un runtime de navegador independiente, los descriptores de paquete y los tres CSS built-in alineados por contrato, sin compartir implementación con Cuore.
 - [ ] Build autorizado y ejecución de `npm run check:tailwind` sobre el CSS generado.
 - [ ] Verificación HTTP/navegador en instalación Lite: carga, cambio, retirada, aislamiento y actualización de caché.
 - [ ] Auditoría visual, accesibilidad y responsive en los tres paquetes.
@@ -92,7 +92,7 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 
 Este backend no dibuja componentes ni entrega una hoja CSS al navegador. No se localizan frontend, renderer, loader, assets de templates, persistencia de selección, enable/disable ni preferencias de apariencia. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
 
-**Resultado:** backend Lite implementado parcialmente; runtime visual/CSS pendiente. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
+**Resultado actualizado:** backend Lite y entrega/carga de skins CSS implementados estáticamente; servicio de apariencia de navegador incorporado. El renderer dinámico de componentes, la integración del scope autenticado y el lifecycle persistente de selección siguen pendientes. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
 
 ## Medición verificable del Template Runtime — 16-12-2026
 
@@ -111,7 +111,7 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia de 25 puntos porcentuales corresponde a los tres hitos de frontend presentes en V2 y ausentes en Lite.
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya incorpora hojas CSS y runtime de navegador para carga/sustitución y apariencia; aún no acredita renderer dinámico ni verificación de ejecución.
 
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
