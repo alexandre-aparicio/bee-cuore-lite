@@ -92,7 +92,7 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 
 El runtime Lite entrega CSS versionado mediante `/assets/templates/:templateId/:stylesheet?v=...` y publica `/template-runtime/packages` más `/template-runtime/browser-runtime.js`. El módulo de navegador carga/sustituye la hoja activa solo en dashboard, conserva la hoja anterior hasta la carga de la nueva, descarta cargas obsoletas y sincroniza modo claro/oscuro. Los metadatos visuales están separados del manifest backend compartido. No dibuja todavía componentes de composición ni implementa selección persistente o enable/disable. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
 
-**Resultado actualizado:** backend Lite y entrega/carga de skins CSS implementados estáticamente; servicio de apariencia de navegador incorporado. El renderer dinámico de componentes, la integración del scope autenticado y el lifecycle persistente de selección siguen pendientes. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
+**Resultado de auditoría:** Lite cumple 6/12 hitos completos (50%). Los tres CSS, el catálogo visual, los endpoints de entrega y el módulo de navegador son avances parciales de los hitos 7–9, pero no se cuentan como completos: no existe shell/frontend que cargue el módulo, ni integración con sesión autenticada. El renderer dinámico, lifecycle persistente y verificación siguen pendientes. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
 
 ## Medición verificable del Template Runtime — 16-12-2026
 
@@ -111,8 +111,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados. Seis de los siete ficheros centrales comparados conservan SHA idéntico; `template-routes.ts` es una extensión Lite que añade el catálogo visual y la entrega segura de CSS. Los contratos y validadores comunes permanecen alineados. La diferencia actual es de 8,3 puntos porcentuales. Lite ya incorpora hojas CSS y runtime de navegador para carga/sustitución y apariencia; aún no acredita renderer dinámico ni verificación de ejecución.
+**Resultado estático auditado:** Bee Cuore V2 cumple 9/12 hitos completos (75%); Bee Cuore Lite cumple 6/12 (50%). Lite contiene trabajo parcial en los hitos 7–9 (assets CSS, catálogo visual y módulo de navegador), pero no está integrado en una aplicación frontend y por eso no suma hitos completos. Seis de los siete ficheros backend centrales comparados tienen SHA idéntico; `template-routes.ts` es una extensión Lite para servir catálogo visual y CSS. No se afirma verificación de ejecución.
 
-**No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
+**No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. En Lite, los hitos 7–9 tienen código parcial pero no integración funcional. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
-**Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Completar en Lite el renderer dinámico de componentes, conectar el scope de apariencia a la sesión autenticada y cerrar lifecycle persistente y verificación.
+**Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Integrar primero un shell/frontend Lite real que cargue el módulo de navegador y conecte el scope de sesión autenticada; después implementar el renderer dinámico, lifecycle persistente y verificación.
