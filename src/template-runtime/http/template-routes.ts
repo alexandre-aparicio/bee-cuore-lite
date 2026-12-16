@@ -1,4 +1,6 @@
 import type { FastifyInstance } from "fastify";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
 import { CORE_COMPONENT_PROP_KEYS } from "../contracts/core-component-props.validator.js";
 import type { TemplateRegistry } from "../registry/template-registry.js";
@@ -26,6 +28,47 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
     if (!template) return reply.code(404).send({ valid: false, issues: [{ path: "template", message: "Template version is not registered" }] });
     const issues = validateComposition(request.body.composition, template.manifest);
     return reply.code(issues.length ? 422 : 200).send({ valid: issues.length === 0, issues });
+  });
+
+  app.get<{ Params: { templateId: string; stylesheet: string }; Querystring: { v: string } }>("/assets/templates/:templateId/:stylesheet", {
+    schema: {
+      params: {
+        type: "object",
+        required: ["templateId", "stylesheet"],
+        additionalProperties: false,
+        properties: {
+          templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" },
+          stylesheet: { type: "string", minLength: 5, maxLength: 100, pattern: "^[a-z0-9][a-z0-9._-]*\\.css$" }
+        }
+      },
+      querystring: {
+        type: "object",
+        required: ["v"],
+        additionalProperties: false,
+        properties: { v: { type: "string", minLength: 1, maxLength: 40 } }
+      }
+    }
+  }, async (request, reply) => {
+    const template = registry.list().find(item =>
+      item.manifest.id === request.params.templateId &&
+      item.manifest.stylesheet === request.params.stylesheet &&
+      item.manifest.version === request.query.v
+    );
+    if (!template) return reply.code(404).send({ error: "Template stylesheet version is not registered" });
+
+    try {
+      const css = await readFile(
+        resolve(process.cwd(), "assets", "templates", template.manifest.id, template.manifest.stylesheet!),
+        "utf8"
+      );
+      reply.header("Cache-Control", "public, max-age=31536000, immutable");
+      return reply.type("text/css; charset=utf-8").send(css);
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+        return reply.code(404).send({ error: "Template stylesheet asset is missing" });
+      }
+      throw error;
+    }
   });
 
   app.get("/template-runtime/catalog", async (_request, reply) => {
