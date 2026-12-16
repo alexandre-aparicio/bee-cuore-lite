@@ -54,27 +54,29 @@ export function registerMemberRoutes(
     }
   });
 
-  app.get("/tenant/members", async (request, reply) => {
+  app.get<{ Querystring: { limit?: number; cursor?: string } }>("/tenant/members", {
+    schema: {
+      querystring: {
+        type: "object", additionalProperties: false,
+        properties: {
+          limit: { type: "integer", minimum: 1, maximum: 100 },
+          cursor: { type: "string", minLength: 1, maxLength: 512 }
+        }
+      }
+    }
+  }, async (request, reply) => {
     const context = await resolveContext(request.headers.authorization);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
-      const items = await memberships.listForCurrentTenant(context);
-      const accountsById = new Map(
-        (await accounts.findManyByIds(items.map(item => item.userId)))
-          .map(account => [account._id, {
-            id: account._id,
-            email: account.email,
-            displayName: account.displayName,
-            status: account.status
-          }])
-      );
-      return reply.send({
-        items: items.map(membership => ({
-          membership,
-          account: accountsById.get(membership.userId) ?? null
-        }))
+      const page = await memberships.listPageForCurrentTenant(context, {
+        limit: request.query.limit ?? 50,
+        cursor: request.query.cursor
       });
-    } catch {
+      return reply.send(page);
+    } catch (error) {
+      if (error instanceof Error && error.name === "MembershipCursorError") {
+        return reply.code(400).send({ error: "Invalid member-list cursor" });
+      }
       return reply.code(403).send({ error: "Insufficient permission to list Tenant members" });
     }
   });
