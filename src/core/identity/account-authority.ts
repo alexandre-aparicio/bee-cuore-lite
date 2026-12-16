@@ -87,6 +87,19 @@ export class AccountAuthority {
     return account;
   }
 
+  async findManyByIds(accountIds: readonly string[]): Promise<LiteAccountRecord[]> {
+    if (!Array.isArray(accountIds) || accountIds.length > 200) {
+      throw new Error("Account lookup requires at most 200 account IDs");
+    }
+    const ids = [...new Set(accountIds.filter(
+      (id): id is string => typeof id === "string" && id.trim().length > 0
+    ).map(id => id.trim()))];
+    if (ids.length === 0) return [];
+    return this.accounts.find({ _id: { $in: ids } })
+      .sort({ emailNormalized: 1, _id: 1 })
+      .toArray();
+  }
+
   async findEnabledByEmail(emailInput: string): Promise<LiteAccountRecord | null> {
     if (typeof emailInput !== "string") return null;
     const normalizedEmail = emailInput.trim().toLowerCase();
