@@ -123,7 +123,9 @@ export class MembershipAuthority {
   }
 
   async findActiveOwner(tenantId: string): Promise<MembershipRecord | null> {
-    if (!tenantId.trim()) throw new Error("A Tenant ID is required");
+    if (typeof tenantId !== "string" || !tenantId.trim()) {
+      throw new Error("A valid Tenant ID is required");
+    }
     return this.memberships.findOne({
       tenantId: tenantId.trim(),
       role: "owner",
