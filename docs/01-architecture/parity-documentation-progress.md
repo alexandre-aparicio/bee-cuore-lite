@@ -58,8 +58,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados. Seis de los siete ficheros centrales comparados conservan SHA idéntico; `template-routes.ts` es una extensión Lite que añade el catálogo visual y la entrega segura de CSS. Los contratos y validadores comunes permanecen alineados. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
+**Resultado estático auditado:** Bee Cuore V2 cumple 9/12 hitos completos (75%); Bee Cuore Lite cumple 6/12 (50%). Lite contiene avances parciales en assets CSS, catálogo visual y módulo de navegador, pero no existe shell/frontend que los cargue ni integración con la sesión autenticada; por eso los hitos 7–9 no se cuentan como completos. Seis de los siete ficheros backend centrales comparados tienen SHA idéntico; `template-routes.ts` es una extensión Lite para servir catálogo visual y CSS.
 
-**No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
+**No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. En Lite, los hitos 7–9 tienen código parcial pero no integración funcional. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
 **Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Completar en Lite el renderer dinámico de componentes y conectar el scope de apariencia a la sesión autenticada; después cerrar lifecycle persistente y verificación en ambas ediciones.
