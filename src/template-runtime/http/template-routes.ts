@@ -152,7 +152,17 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       title: "Bee Cuore Lite",
       description: "Sitio público de Bee Cuore Lite.",
       canonicalUrl: `${request.protocol}://${request.hostname}/public`,
-      content: "<article><h1>Bee Cuore Lite</h1><p>Sitio público.</p></article>"
+      content: renderCompositionToHtml({
+        componentId: "bee-ui-page",
+        slots: {
+          header: [{ componentId: "bee-ui-page-header", slots: {
+            default: [
+              { componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } },
+              { componentId: "bee-ui-page-description", props: { description: "Sitio público de la instalación." } }
+            ]
+          }}]
+        }
+      }, registered.manifest)
     });
     reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     return reply.type("text/html; charset=utf-8").send(html);
