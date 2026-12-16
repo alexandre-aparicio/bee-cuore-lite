@@ -1,0 +1,16 @@
+.bee-template-obsidian {
+  --bee-ui-page: #101117; --bee-ui-surface: #191b24; --bee-ui-input: #141620;
+  --bee-ui-text: #f2f1f8; --bee-ui-muted: #a5a3b4; --bee-ui-border: #303341;
+  --bee-ui-accent: #a78bfa; --bee-ui-focus: #c4b5fd; --bee-ui-danger-border: #713b46;
+  --bee-ui-danger-surface: #2a1c24; --bee-ui-nav-active: #292438;
+  --bee-ui-radius-card: .75rem; --bee-ui-radius-control: .5rem;
+  --bee-ui-card-padding: 1.5rem; --bee-ui-shadow-card: 0 12px 32px rgb(0 0 0 / 20%);
+}
+
+html[data-bee-active-mode="light"].bee-template-obsidian {
+  --bee-ui-page: #f8fafc; --bee-ui-surface: #ffffff; --bee-ui-input: #ffffff;
+  --bee-ui-text: #0f172a; --bee-ui-muted: #64748b; --bee-ui-border: #e2e8f0;
+  --bee-ui-accent: #6d5dfc; --bee-ui-focus: #818cf8; --bee-ui-danger-border: #fecaca;
+  --bee-ui-danger-surface: #fff1f2; --bee-ui-nav-active: #f5f3ff;
+  --bee-ui-shadow-card: 0 8px 28px rgb(15 23 42 / 5%);
+}
