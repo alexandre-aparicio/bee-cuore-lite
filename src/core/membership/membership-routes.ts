@@ -38,7 +38,7 @@ export function registerMemberRoutes(
       },
       body: {
         type: "object", required: ["role"], additionalProperties: false,
-        properties: { role: { type: "string", enum: ["admin", "manager", "member", "guest"] } }
+        properties: { role: { type: "string", enum: ["admin", "member", "guest"] } }
       }
     }
   }, async (request, reply) => {
@@ -46,7 +46,7 @@ export function registerMemberRoutes(
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
       const member = await memberships.updateMemberRole(
-        context, request.params.userId, request.body.role as "admin" | "manager" | "member" | "guest"
+        context, request.params.userId, request.body.role as "admin" | "member" | "guest"
       );
       return reply.send({ member });
     } catch {
