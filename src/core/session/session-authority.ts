@@ -166,7 +166,7 @@ export class SessionAuthority {
   }
 
   async resolve(token: string, correlationId: string): Promise<ExecutionContext> {
-    if (!token || token.length > 256) throw new InvalidSessionError();
+    if (typeof token !== "string" || !token || token.length > 256) throw new InvalidSessionError();
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const now = new Date();
     const session = await this.sessions.findOne({
@@ -177,7 +177,15 @@ export class SessionAuthority {
     if (!session) throw new InvalidSessionError();
     // Reject and retire any legacy or manually persisted platform session.
     // Lite cannot resolve PlatformUserContext or PlatformMembership.
-    if (session.scope === "platform" || session.principal.kind !== "human" || session.locationId) {
+    if (
+      session.scope !== "tenant" ||
+      !session.principal ||
+      typeof session.principal.id !== "string" ||
+      !session.principal.id.trim() ||
+      session.principal.kind !== "human" ||
+      (session.locationId !== undefined &&
+        (typeof session.locationId !== "string" || !session.locationId.trim()))
+    ) {
       // Retire legacy Location-scoped sessions too: Lite cannot validate their
       // Location membership until a Location Authority is implemented.
       await this.revoke(token);
