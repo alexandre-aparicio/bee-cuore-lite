@@ -46,6 +46,9 @@ export class TemplateRegistry {
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
     }
+    if (manifest.navigationVariant !== undefined && !["sidebar", "horizontal", "compact"].includes(manifest.navigationVariant)) {
+      throw new Error("Template navigationVariant is not supported");
+    }
     const isUniqueNonEmptyStringArray = (value: unknown): value is readonly string[] =>
       Array.isArray(value) &&
       value.length > 0 &&
