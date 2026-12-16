@@ -4,6 +4,13 @@ import { validateCoreComponentProps } from "../contracts/core-component-props.va
 
 const CORE_COMPONENTS = new Map(CORE_COMPONENT_CATALOG.map(component => [component.id, component]));
 
+function freezeDeep<T>(value: T): T {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  for (const child of Object.values(value as Record<string, unknown>)) freezeDeep(child);
+  return value;
+}
+
 export class TemplateRegistry {
   readonly #templates = new Map<string, RegisteredTemplate>();
 
@@ -12,7 +19,7 @@ export class TemplateRegistry {
     const key = `${manifest.id}@${manifest.version}`;
     if (this.#templates.has(key)) throw new Error(`Template already registered: ${key}`);
     this.#templates.set(key, Object.freeze({
-      manifest: structuredClone(manifest),
+      manifest: freezeDeep(structuredClone(manifest)),
       status: "installed",
       source
     }));
