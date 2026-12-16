@@ -18,7 +18,6 @@ export interface TemplateManifest {
   readonly layouts: readonly ("dashboard" | "public")[];
   readonly navigation: readonly TemplateNavigationItem[];
   readonly navigationVariant?: "sidebar" | "horizontal" | "compact";
-  readonly navigationVariant?: "sidebar" | "horizontal" | "compact";
   readonly components: readonly TemplateComponentContract[];
   readonly slots: readonly string[];
   readonly tokens?: readonly string[];
