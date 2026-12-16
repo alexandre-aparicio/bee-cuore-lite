@@ -90,7 +90,7 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 - src/template-runtime/composition/composition-validator.ts: validación recursiva y acotada de composición declarativa, slots y props.
 - src/template-runtime/http/template-routes.ts: GET /template-runtime/catalog, GET /template-runtime/templates y POST /template-runtime/validate-composition; el POST limita el cuerpo a 262144 bytes.
 
-El runtime Lite entrega CSS versionado y un módulo de navegador que carga/sustituye la hoja activa solo en dashboard, conserva la hoja anterior hasta la carga de la nueva, descarta cargas obsoletas y sincroniza modo claro/oscuro. No dibuja todavía componentes de composición ni implementa selección persistente o enable/disable. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
+El runtime Lite entrega CSS versionado mediante `/assets/templates/:templateId/:stylesheet?v=...` y publica `/template-runtime/packages` más `/template-runtime/browser-runtime.js`. El módulo de navegador carga/sustituye la hoja activa solo en dashboard, conserva la hoja anterior hasta la carga de la nueva, descarta cargas obsoletas y sincroniza modo claro/oscuro. Los metadatos visuales están separados del manifest backend compartido. No dibuja todavía componentes de composición ni implementa selección persistente o enable/disable. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
 
 **Resultado actualizado:** backend Lite y entrega/carga de skins CSS implementados estáticamente; servicio de apariencia de navegador incorporado. El renderer dinámico de componentes, la integración del scope autenticado y el lifecycle persistente de selección siguen pendientes. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
 
@@ -111,7 +111,7 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya incorpora hojas CSS y runtime de navegador para carga/sustitución y apariencia; aún no acredita renderer dinámico ni verificación de ejecución.
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados. Seis de los siete ficheros centrales comparados conservan SHA idéntico; `template-routes.ts` es una extensión Lite que añade el catálogo visual y la entrega segura de CSS. Los contratos y validadores comunes permanecen alineados. La diferencia actual es de 8,3 puntos porcentuales. Lite ya incorpora hojas CSS y runtime de navegador para carga/sustitución y apariencia; aún no acredita renderer dinámico ni verificación de ejecución.
 
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
