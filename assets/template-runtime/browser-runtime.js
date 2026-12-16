@@ -29,36 +29,34 @@ export class BeeLiteTemplateRuntime {
   get mode() { return this.#mode; }
 
   async initialize({ templateId = "aura" } = {}) {
-    const response = await this.#fetch("/template-runtime/templates", {
+    const response = await this.#fetch("/template-runtime/packages", {
       headers: { Accept: "application/json" }
     });
-    if (!response.ok) throw new Error("Unable to load registered Lite templates");
+    if (!response.ok) throw new Error("Unable to load registered Lite template packages");
     const payload = await response.json();
-    if (!payload || !Array.isArray(payload.items)) throw new Error("Invalid Lite template catalogue");
+    if (!payload || !Array.isArray(payload.items)) throw new Error("Invalid Lite template package catalogue");
 
     const next = new Map();
-    for (const item of payload.items) {
-      const manifest = item?.manifest;
-      if (!manifest || item.status === "error" || item.status === "disabled") continue;
-      if (manifest.schemaVersion !== 1 || typeof manifest.id !== "string"
-        || !/^[a-z][a-z0-9-]*$/.test(manifest.id)
-        || typeof manifest.version !== "string" || !manifest.version.trim()
-        || typeof manifest.stylesheet !== "string"
-        || !/^[a-z0-9][a-z0-9._-]*\.css$/.test(manifest.stylesheet)
-        || typeof manifest.rootClass !== "string"
-        || !/^[a-z][a-z0-9-]*$/.test(manifest.rootClass)
-        || (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark")) {
+    for (const descriptor of payload.items) {
+      if (!descriptor || typeof descriptor.id !== "string"
+        || !/^[a-z][a-z0-9-]*$/.test(descriptor.id)
+        || typeof descriptor.version !== "string" || !descriptor.version.trim()
+        || typeof descriptor.stylesheet !== "string"
+        || !/^[a-z0-9][a-z0-9._-]*\\.css$/.test(descriptor.stylesheet)
+        || typeof descriptor.rootClass !== "string"
+        || !/^[a-z][a-z0-9-]*$/.test(descriptor.rootClass)
+        || (descriptor.defaultMode !== "light" && descriptor.defaultMode !== "dark")) {
         throw new Error("Invalid Lite template package descriptor");
       }
-      if ([...next.values()].some(entry => entry.rootClass === manifest.rootClass)) {
+      if ([...next.values()].some(entry => entry.rootClass === descriptor.rootClass)) {
         throw new Error("Duplicate Lite template root class");
       }
-      next.set(manifest.id, Object.freeze({
-        id: manifest.id,
-        version: manifest.version,
-        stylesheet: manifest.stylesheet,
-        rootClass: manifest.rootClass,
-        defaultMode: manifest.defaultMode ?? "light"
+      next.set(descriptor.id, Object.freeze({
+        id: descriptor.id,
+        version: descriptor.version,
+        stylesheet: descriptor.stylesheet,
+        rootClass: descriptor.rootClass,
+        defaultMode: descriptor.defaultMode
       }));
     }
     this.#packages = next;
