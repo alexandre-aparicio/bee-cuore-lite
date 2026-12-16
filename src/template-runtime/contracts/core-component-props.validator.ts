@@ -2,7 +2,7 @@ export const CORE_COMPONENT_PROP_KEYS: Readonly<Record<string, readonly string[]
   "bee-ui-app-shell": [],
   "bee-ui-topbar": [],
   "bee-ui-sidebar": [],
-  "bee-ui-navigation-menu": ["items"],
+  "bee-ui-navigation-menu": ["items", "variant"],
   "bee-ui-page": [],
   "bee-ui-page-header": [],
   "bee-ui-breadcrumbs": ["items"],
@@ -78,6 +78,37 @@ export function validateCoreComponentProps(
   const allowed = CORE_COMPONENT_PROP_KEYS[componentId];
   if (!allowed) return [{ key: "", message: `No props schema is registered for ${componentId}` }];
   const issues: ComponentPropsIssue[] = [];
+  if (componentId === "bee-ui-navigation-menu") {
+    const variant = props.variant;
+    if (variant !== undefined && variant !== "sidebar" && variant !== "horizontal" && variant !== "compact") {
+      issues.push({ key: "variant", message: "Navigation menu variant is not supported" });
+    }
+    const items = props.items;
+    if (items !== undefined) {
+      if (!Array.isArray(items) || items.length > 100) {
+        issues.push({ key: "items", message: "Navigation menu items must be a bounded array" });
+      } else {
+        const ids = new Set<string>();
+        items.forEach((item, index) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            issues.push({ key: "items", message: `Navigation item ${index} must be an object` });
+            return;
+          }
+          const entry = item as Record<string, unknown>;
+          const href = entry.href;
+          if (typeof entry.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.id) || ids.has(entry.id)
+            || typeof entry.label !== "string" || !entry.label.trim() || entry.label.length > 120
+            || typeof href !== "string" || !href.startsWith("/") || href.startsWith("//")
+            || (entry.icon !== undefined && (typeof entry.icon !== "string" || entry.icon.length > 32))
+            || Object.keys(entry).some(key => !["id", "label", "href", "icon"].includes(key))) {
+            issues.push({ key: "items", message: `Navigation item ${index} is invalid` });
+          } else {
+            ids.add(entry.id);
+          }
+        });
+      }
+    }
+  }
   for (const [key, value] of Object.entries(props)) {
     if (!allowed.includes(key)) {
       issues.push({ key, message: `Prop is not declared by the component contract: ${key}` });
