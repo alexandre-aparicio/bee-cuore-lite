@@ -116,6 +116,8 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       stylesheet: browserPackage.stylesheet,
       title: "Dashboard · Bee Cuore Lite",
       description: "Área de trabajo de Bee Cuore Lite.",
+      brand: "Bee Cuore Lite",
+      templateSelector: true,
       content: renderCompositionToHtml({
         componentId: "bee-ui-page",
         slots: {
