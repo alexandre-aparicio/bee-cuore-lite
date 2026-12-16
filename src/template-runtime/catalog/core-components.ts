@@ -8,6 +8,7 @@ export const CORE_COMPONENT_CATALOG: readonly TemplateComponentContract[] = Obje
   { id: "bee-ui-app-shell", kind: "shell", contractVersion: 1, propsSchema: "app-shell.props.v1", slots: ["header", "navigation", "content", "overlays"], accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-topbar", kind: "navigation", contractVersion: 1, propsSchema: "topbar.props.v1", slots: ["leading", "actions", "identity"], accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-sidebar", kind: "navigation", contractVersion: 1, propsSchema: "sidebar.props.v1", slots: ["brand", "primary", "secondary", "footer"], accessibility: { keyboard: true, semantic: true } },
+  { id: "bee-ui-navigation-menu", kind: "navigation", contractVersion: 1, propsSchema: "navigation-menu.props.v1", accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-page", kind: "page", contractVersion: 1, propsSchema: "page.props.v1", slots: ["breadcrumb", "header", "toolbar", "default"], accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-page-header", kind: "page-header", contractVersion: 1, propsSchema: "page-header.props.v1", slots: ["default", "actions"], accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-breadcrumbs", kind: "breadcrumb", contractVersion: 1, propsSchema: "breadcrumbs.props.v1", accessibility: { keyboard: true, semantic: true } },
