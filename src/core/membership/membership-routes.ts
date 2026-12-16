@@ -22,6 +22,38 @@ export function registerMemberRoutes(
     }
   };
 
+  app.patch<{ Body: { displayName: string } }>("/account/profile", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["displayName"],
+        additionalProperties: false,
+        properties: { displayName: { type: "string", minLength: 1, maxLength: 120 } }
+      }
+    }
+  }, async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context || context.principal.kind !== "human") {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+    try {
+      const account = await accounts.updateDisplayName(
+        context.principal.id,
+        request.body.displayName
+      );
+      return reply.send({
+        account: {
+          id: account._id,
+          email: account.email,
+          displayName: account.displayName,
+          status: account.status
+        }
+      });
+    } catch {
+      return reply.code(400).send({ error: "Account profile could not be updated" });
+    }
+  });
+
   app.get("/tenant/members", async (request, reply) => {
     const context = await resolveContext(request.headers.authorization);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
