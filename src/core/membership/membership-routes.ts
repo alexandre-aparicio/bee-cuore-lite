@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { MembershipAuthority, MembershipState } from "../membership/membership-authority.js";
+import type { AccountAuthority } from "../identity/account-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
 
 /** Tenant-local member administration. All identity and scope comes from the bearer session. */
 export function registerMemberRoutes(
   app: FastifyInstance,
   memberships: MembershipAuthority,
-  sessions: SessionAuthority
+  sessions: SessionAuthority,
+  accounts: AccountAuthority
 ): void {
   const resolveContext = async (authorization: string | undefined) => {
     if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
@@ -24,7 +26,22 @@ export function registerMemberRoutes(
     const context = await resolveContext(request.headers.authorization);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
-      return reply.send({ items: await memberships.listForCurrentTenant(context) });
+      const items = await memberships.listForCurrentTenant(context);
+      const accountsById = new Map(
+        (await accounts.findManyByIds(items.map(item => item.userId)))
+          .map(account => [account._id, {
+            id: account._id,
+            email: account.email,
+            displayName: account.displayName,
+            status: account.status
+          }])
+      );
+      return reply.send({
+        items: items.map(membership => ({
+          membership,
+          account: accountsById.get(membership.userId) ?? null
+        }))
+      });
     } catch {
       return reply.code(403).send({ error: "Insufficient permission to list Tenant members" });
     }
