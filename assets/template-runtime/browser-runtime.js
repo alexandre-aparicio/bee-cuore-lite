@@ -104,20 +104,28 @@ export class BeeLiteTemplateRuntime {
 
   async select(id) {
     if (!this.#enabledTemplateIds.has(id)) throw new Error("Lite template is not enabled for this Tenant");
+    const previous = this.#activeTemplate;
+    const activated = await this.activate(id);
+    if (!activated) throw new Error("Unable to load the requested Lite template stylesheet");
     if (this.#serverPreferencesAvailable) {
-      const response = await this.#fetch("/tenant/template-preferences/selection", {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ selectedTemplateId: id })
-      });
-      if (!response.ok) throw new Error("Unable to persist the Tenant template selection");
-      const preferences = await response.json();
-      if (!preferences || preferences.selectedTemplateId !== id) {
-        throw new Error("The server did not confirm the requested template selection");
+      try {
+        const response = await this.#fetch("/tenant/template-preferences/selection", {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ selectedTemplateId: id })
+        });
+        if (!response.ok) throw new Error("Unable to persist the Tenant template selection");
+        const preferences = await response.json();
+        if (!preferences || preferences.selectedTemplateId !== id) {
+          throw new Error("The server did not confirm the requested template selection");
+        }
+      } catch (error) {
+        await this.activate(previous);
+        throw error;
       }
     }
-    return this.activate(id);
+    return true;
   }
 
   setTenantScope(scope) {
