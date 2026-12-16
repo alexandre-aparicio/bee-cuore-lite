@@ -173,9 +173,9 @@ export class MembershipAuthority {
     if (options.cursor) {
       try {
         const decoded = Buffer.from(options.cursor, "base64url").toString("utf8");
-        const value = JSON.parse(decoded) as { createdAt?: unknown; id?: unknown };
+        const value = JSON.parse(decoded) as { createdAt?: unknown; id?: unknown; tenantId?: unknown };
         const createdAt = typeof value.createdAt === "string" ? new Date(value.createdAt) : new Date(NaN);
-        if (!value || typeof value.id !== "string" || !value.id.trim() ||
+        if (!value || value.tenantId !== context.tenantId || typeof value.id !== "string" || !value.id.trim() ||
             value.id.length > 128 || !Number.isFinite(createdAt.getTime()) ||
             createdAt.toISOString() !== value.createdAt) throw new Error("Invalid cursor");
         after = { createdAt, id: value.id };
@@ -197,7 +197,7 @@ export class MembershipAuthority {
     const items = hasMore ? rows.slice(0, limit) : rows;
     const last = items[items.length - 1];
     const nextCursor = hasMore && last
-      ? Buffer.from(JSON.stringify({ createdAt: last.createdAt.toISOString(), id: last.id }), "utf8").toString("base64url")
+      ? Buffer.from(JSON.stringify({ tenantId: context.tenantId, createdAt: last.createdAt.toISOString(), id: last.id }), "utf8").toString("base64url")
       : null;
     return { items, nextCursor };
   }
