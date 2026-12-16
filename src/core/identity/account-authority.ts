@@ -113,7 +113,7 @@ export class AccountAuthority {
   async isEnabled(accountId: string): Promise<boolean> {
     if (typeof accountId !== "string" || !accountId.trim()) return false;
     return (await this.accounts.findOne({
-      _id: accountId,
+      _id: accountId.trim(),
       status: "active"
     })) !== null;
   }
