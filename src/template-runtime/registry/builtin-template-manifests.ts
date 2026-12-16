@@ -15,7 +15,12 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     displayName: "Aura",
     runtimeRange: "^1.0.0",
     entrypoints: ["application"],
-    layouts: ["dashboard"],
+    layouts: ["dashboard", "public"],
+    navigation: [
+      { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
+      { id: "catalogue", label: "Catálogo", href: "/dashboard#catalogue", icon: "▦" },
+      { id: "settings", label: "Configuración", href: "/dashboard/settings", icon: "⚙" }
+    ],
     components: CORE_COMPONENT_CATALOG,
     slots: ["header", "navigation", "content", "overlays"]
   },
