@@ -26,7 +26,6 @@ async function start(): Promise<void> {
   app.addHook("onClose", async () => database.close());
 
   try {
-    registerHealthRoutes(app, database);
     registerTemplateRoutes(app, createBuiltinTemplateRegistry());
 
     const editionProfile = getEditionProfile(config.edition);
@@ -48,7 +47,7 @@ async function start(): Promise<void> {
 
     const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority, tenantAuthority);
     await sessionAuthority.ensureIndexes();
-    registerMemberRoutes(app, membershipAuthority, sessionAuthority, accountAuthority);
+    registerMemberRoutes(app, membershipAuthority, sessionAuthority, accountAuthority, tenantAuthority);
 
     const credentialAuthority = new CredentialAuthority(database.db);
     await credentialAuthority.ensureIndexes();
@@ -63,6 +62,28 @@ async function start(): Promise<void> {
     });
 
     registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority);
+
+    registerHealthRoutes(app, {
+      async ping() {
+        await database.ping();
+        if (editionProfile.id !== "lite") return;
+        const [tenantStatus, bootstrapStatus, tenant] = await Promise.all([
+          tenantAuthority.getInstallationTenantStatus(),
+          bootstrapCoordinator.getStatus(),
+          tenantAuthority.getInstallationTenant()
+        ]);
+        if (!tenant || tenantStatus.total !== 1 || tenantStatus.active !== 1 ||
+            bootstrapStatus?.state !== "completed" ||
+            !LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS.every(step => bootstrapStatus.completedSteps.includes(step))) {
+          throw new Error("Lite bootstrap is not complete");
+        }
+        const owner = await membershipAuthority.findActiveOwner(tenant._id);
+        if (!owner || !(await accountAuthority.isEnabled(owner.userId)) ||
+            !(await credentialAuthority.hasCredential(owner.userId))) {
+          throw new Error("Lite Owner readiness invariants are not satisfied");
+        }
+      }
+    });
 
     app.get("/runtime", async () => ({
       name: "bee-cuore-lite",
