@@ -46,6 +46,15 @@ export class TemplateRegistry {
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
     }
+    if (manifest.stylesheet !== undefined && (typeof manifest.stylesheet !== "string" || !/^[a-z0-9][a-z0-9._-]*\\.css$/.test(manifest.stylesheet))) {
+      throw new Error("Template stylesheet must be a safe CSS filename");
+    }
+    if (manifest.rootClass !== undefined && (typeof manifest.rootClass !== "string" || !/^[a-z][a-z0-9-]*$/.test(manifest.rootClass))) {
+      throw new Error("Template rootClass must be a valid CSS class");
+    }
+    if ((manifest.stylesheet === undefined) !== (manifest.rootClass === undefined)) {
+      throw new Error("Template stylesheet and rootClass must be declared together");
+    }
     const isUniqueNonEmptyStringArray = (value: unknown): value is readonly string[] =>
       Array.isArray(value) &&
       value.length > 0 &&
