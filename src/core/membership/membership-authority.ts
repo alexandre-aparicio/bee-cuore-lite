@@ -58,6 +58,10 @@ export class MembershipAuthority {
         { name: "ix_membership_tenant_status_account" }
       ),
       this.memberships.createIndex(
+        { tenantId: 1, createdAt: 1, id: 1 },
+        { name: "ix_membership_tenant_created_id" }
+      ),
+      this.memberships.createIndex(
         { tenantId: 1 },
         {
           unique: true,
