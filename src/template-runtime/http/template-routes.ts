@@ -103,4 +103,40 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       }))
     };
   });
+
+  app.get<{ Querystring: { template?: string } }>("/dashboard", async (request, reply) => {
+    const templateId = request.query.template ?? "aura";
+    const registered = registry.list().find(item => item.manifest.id === templateId && item.manifest.layouts.includes("dashboard"));
+    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
+    if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const html = renderTemplateSurface({
+      surface: "dashboard",
+      manifest: registered.manifest,
+      stylesheet: browserPackage.stylesheet,
+      title: "Dashboard · Bee Cuore Lite",
+      description: "Área de trabajo de Bee Cuore Lite.",
+      content: "<section><h1>Dashboard</h1><p>Área de trabajo de la instalación.</p></section>"
+    });
+    reply.header("Cache-Control", "no-store");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
+  app.get<{ Querystring: { template?: string } }>("/public", async (request, reply) => {
+    const templateId = request.query.template ?? "aura";
+    const registered = registry.list().find(item => item.manifest.id === templateId && item.manifest.layouts.includes("public"));
+    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
+    if (!registered || !browserPackage) return reply.code(404).send("Public template not found");
+    const html = renderTemplateSurface({
+      surface: "public",
+      manifest: registered.manifest,
+      stylesheet: browserPackage.stylesheet,
+      title: "Bee Cuore Lite",
+      description: "Sitio público de Bee Cuore Lite.",
+      canonicalUrl: `${request.protocol}://${request.hostname}/public`,
+      content: "<article><h1>Bee Cuore Lite</h1><p>Sitio público.</p></article>"
+    });
+    reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
 }
