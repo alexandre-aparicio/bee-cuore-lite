@@ -69,10 +69,11 @@ export function renderCompositionToHtml(
         const icon = typeof entry.icon === "string" ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>` : "";
         return [`<a href="${escapeHtml(entry.href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
       });
-      return `<nav data-bee-component="bee-ui-navigation-menu" aria-label="Navegación principal">${links.join("")}</nav>`;
+      return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" aria-label="Navegación principal">${links.join("")}</nav>`;
     }
     const href = node.componentId === "bee-ui-action-button" ? safeHref(props.href) : null;
-    const attributes = ` data-bee-component="${escapeHtml(node.componentId)}"`;
+    const className = node.componentId.replace(/^bee-ui-/, "bee-ui-");
+    const attributes = ` class="${className}" data-bee-component="${escapeHtml(node.componentId)}"`;
     const children = Object.entries(node.slots ?? {}).map(([slot, nodes]) => {
       if (!(component.slots ?? []).includes(slot)) return "";
       return `<div data-bee-slot="${escapeHtml(slot)}">${nodes.map(renderNode).join("")}</div>`;
