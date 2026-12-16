@@ -18,9 +18,6 @@ export class TemplateRegistry {
     this.#validate(manifest);
     const key = `${manifest.id}@${manifest.version}`;
     if (this.#templates.has(key)) throw new Error(`Template already registered: ${key}`);
-    if (manifest.rootClass && [...this.#templates.values()].some(template => template.manifest.rootClass === manifest.rootClass)) {
-      throw new Error(`Template rootClass already registered: ${manifest.rootClass}`);
-    }
     this.#templates.set(key, Object.freeze({
       manifest: freezeDeep(structuredClone(manifest)),
       status: "installed",
@@ -48,15 +45,6 @@ export class TemplateRegistry {
     if (typeof manifest.runtimeRange !== "string" || !manifest.runtimeRange.trim()) throw new Error("Template runtime compatibility is required");
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
-    }
-    if (manifest.stylesheet !== undefined && (typeof manifest.stylesheet !== "string" || !/^[a-z0-9][a-z0-9._-]*\\.css$/.test(manifest.stylesheet))) {
-      throw new Error("Template stylesheet must be a safe CSS filename");
-    }
-    if (manifest.rootClass !== undefined && (typeof manifest.rootClass !== "string" || !/^[a-z][a-z0-9-]*$/.test(manifest.rootClass))) {
-      throw new Error("Template rootClass must be a valid CSS class");
-    }
-    if ((manifest.stylesheet === undefined) !== (manifest.rootClass === undefined)) {
-      throw new Error("Template stylesheet and rootClass must be declared together");
     }
     const isUniqueNonEmptyStringArray = (value: unknown): value is readonly string[] =>
       Array.isArray(value) &&
