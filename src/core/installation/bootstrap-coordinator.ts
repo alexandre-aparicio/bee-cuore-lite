@@ -101,6 +101,7 @@ export class BootstrapCoordinator {
     const result = await this.operations.updateOne(
       {
         _id: operationId,
+        installationId: this.installationId,
         edition: this.edition,
         state: { $nin: ["completed", "failed_terminal"] },
         $or: [
@@ -121,7 +122,12 @@ export class BootstrapCoordinator {
 
     if (result.modifiedCount !== 1) throw new BootstrapLeaseUnavailableError();
 
-    const record = await this.operations.findOne({ _id: operationId, leaseOwner: workerId });
+    const record = await this.operations.findOne({
+      _id: operationId,
+      installationId: this.installationId,
+      edition: this.edition,
+      leaseOwner: workerId
+    });
     if (!record?.leaseUntil) throw new BootstrapLeaseUnavailableError();
 
     return Object.freeze({
