@@ -38,7 +38,7 @@ Una fase solo se cierra cuando:
 5. ambos servicios están desplegados y verificados;
 6. existe acta de cierre y decisión de avanzar.
 
-Auditoría de código del 16-12-2026: bee-cuore-lite/main contiene src/template-runtime/ con manifests built-in, registry, catálogo, validador y rutas HTTP. No contiene frontend, renderer, loader CSS ni assets visuales. Los tests, builds, Actions, workflows, migraciones y despliegues destructivos requieren autorización expresa. El backend parcial no certifica paridad runtime ni cierre de Fase 1.
+Auditoría de código del 16-12-2026: bee-cuore-lite/main contiene backend Template Runtime, tres assets CSS de paquete, endpoint de assets versionados y un módulo de navegador independiente para carga/sustitución CSS y apariencia. No contiene renderer dinámico de componentes ni shell frontend. Los tests, builds, Actions, workflows, migraciones y despliegues requieren autorización expresa; el estado estático no certifica ejecución ni cierre de Fase 1.
 
 
 ## Medición verificable del Template Runtime — 16-12-2026
@@ -58,7 +58,7 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
 
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
