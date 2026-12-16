@@ -2,6 +2,7 @@ export const CORE_COMPONENT_PROP_KEYS: Readonly<Record<string, readonly string[]
   "bee-ui-app-shell": [],
   "bee-ui-topbar": [],
   "bee-ui-sidebar": [],
+  "bee-ui-navigation-menu": ["items"],
   "bee-ui-page": [],
   "bee-ui-page-header": [],
   "bee-ui-breadcrumbs": ["items"],
