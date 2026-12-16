@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { SessionAuthority } from "../../core/session/session-authority.js";
-import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
 import type { TenantTemplateAuthority } from "../registry/tenant-template-authority.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -19,7 +18,6 @@ export function registerTemplateRoutes(
   app: FastifyInstance,
   registry: TemplateRegistry,
   sessions: SessionAuthority,
-  memberships: MembershipAuthority,
   tenantTemplates: TenantTemplateAuthority
 ): void {
   const resolveTenantContext = async (authorization: string | undefined) => {
