@@ -75,6 +75,34 @@ export class TenantAuthority {
     });
   }
 
+  async renameTenant(tenantId: string, name: string): Promise<TenantRecord> {
+    if (typeof tenantId !== "string" || !tenantId.trim()) {
+      throw new EditionPolicyError("A valid Tenant ID is required");
+    }
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 120) {
+      throw new EditionPolicyError("Tenant name must contain between 1 and 120 characters");
+    }
+    const normalizedId = tenantId.trim();
+    const result = await this.tenants.updateOne(
+      {
+        _id: normalizedId,
+        installationId: this.installationId,
+        edition: "lite"
+      },
+      { $set: { name: name.trim(), updatedAt: new Date() } }
+    );
+    if (result.matchedCount !== 1) {
+      throw new EditionPolicyError("Tenant does not belong to this Lite installation");
+    }
+    const tenant = await this.tenants.findOne({
+      _id: normalizedId,
+      installationId: this.installationId,
+      edition: "lite"
+    });
+    if (!tenant) throw new Error("Renamed Tenant could not be reloaded");
+    return tenant;
+  }
+
   async activateTenant(tenantId: string): Promise<TenantRecord> {
     const now = new Date();
     const result = await this.tenants.updateOne(
