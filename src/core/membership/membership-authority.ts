@@ -17,6 +17,15 @@ export interface MembershipRecord {
   readonly updatedAt: Date;
 }
 
+
+export class MembershipCursorError extends Error {
+  readonly code = "MEMBERSHIP_CURSOR_INVALID";
+  constructor() {
+    super("The member-list cursor is invalid");
+    this.name = "MembershipCursorError";
+  }
+}
+
 export class MembershipNotFoundError extends Error {
   readonly code = "MEMBERSHIP_NOT_FOUND";
 
@@ -147,6 +156,50 @@ export class MembershipAuthority {
       .sort({ createdAt: 1, id: 1 })
       .limit(200)
       .toArray();
+  }
+
+
+  /** Stable keyset pagination keeps large Tenant member lists bounded. */
+  async listPageForCurrentTenant(
+    context: ExecutionContext,
+    options: { limit: number; cursor?: string }
+  ): Promise<{ items: MembershipRecord[]; nextCursor: string | null }> {
+    const actor = await this.resolveCurrent(context);
+    if (actor.role !== "owner" && actor.role !== "admin") {
+      throw new Error("Only the Tenant Owner or an authorized Admin can list members");
+    }
+    const limit = Number.isInteger(options.limit) ? Math.min(100, Math.max(1, options.limit)) : 50;
+    let after: { createdAt: Date; id: string } | null = null;
+    if (options.cursor) {
+      try {
+        const decoded = Buffer.from(options.cursor, "base64url").toString("utf8");
+        const value = JSON.parse(decoded) as { createdAt?: unknown; id?: unknown };
+        const createdAt = typeof value.createdAt === "string" ? new Date(value.createdAt) : new Date(NaN);
+        if (!value || typeof value.id !== "string" || !value.id.trim() ||
+            value.id.length > 128 || !Number.isFinite(createdAt.getTime()) ||
+            createdAt.toISOString() !== value.createdAt) throw new Error("Invalid cursor");
+        after = { createdAt, id: value.id };
+      } catch {
+        throw new MembershipCursorError();
+      }
+    }
+    const filter = after
+      ? {
+          tenantId: context.tenantId!,
+          $or: [
+            { createdAt: { $gt: after.createdAt } },
+            { createdAt: after.createdAt, id: { $gt: after.id } }
+          ]
+        }
+      : { tenantId: context.tenantId! };
+    const rows = await this.memberships.find(filter).sort({ createdAt: 1, id: 1 }).limit(limit + 1).toArray();
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    const last = items[items.length - 1];
+    const nextCursor = hasMore && last
+      ? Buffer.from(JSON.stringify({ createdAt: last.createdAt.toISOString(), id: last.id }), "utf8").toString("base64url")
+      : null;
+    return { items, nextCursor };
   }
 
   /**
