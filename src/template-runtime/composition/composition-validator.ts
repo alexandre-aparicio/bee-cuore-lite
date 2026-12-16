@@ -11,6 +11,30 @@ const MAX_COMPOSITION_DEPTH = 32;
 const MAX_COMPOSITION_NODES = 1000;
 const UNSAFE_PROP_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
+const MAX_PROP_DEPTH = 16;
+const MAX_ARRAY_ITEMS = 1000;
+const MAX_OBJECT_KEYS = 100;
+const MAX_STRING_LENGTH = 10000;
+
+function isBoundedJson(value: unknown, depth = 0): boolean {
+  if (depth > MAX_PROP_DEPTH) return false;
+  if (value === null || typeof value === "boolean") return true;
+  if (typeof value === "string") return value.length <= MAX_STRING_LENGTH;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) {
+    return value.length <= MAX_ARRAY_ITEMS && value.every(item => isBoundedJson(item, depth + 1));
+  }
+  if (typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    const entries = Object.entries(value as Record<string, unknown>);
+    return entries.length <= MAX_OBJECT_KEYS && entries.every(([key, item]) =>
+      !UNSAFE_PROP_KEYS.has(key) && isBoundedJson(item, depth + 1)
+    );
+  }
+  return false;
+}
+
 export function validateComposition(
   root: ComponentCompositionNode,
   manifest: TemplateManifest
@@ -36,6 +60,14 @@ export function validateComposition(
       return;
     }
 
+    const unexpectedNodeKeys = Object.keys(node).filter(key => !["componentId", "props", "slots"].includes(key));
+    if (unexpectedNodeKeys.length) {
+      issues.push({ path, message: `Composition node contains undeclared keys: ${unexpectedNodeKeys.join(", ")}` });
+    }
+    if (typeof node.componentId !== "string" || !/^[a-z][a-z0-9-]*$/.test(node.componentId)) {
+      issues.push({ path, message: "Composition componentId must be a valid component identifier" });
+      return;
+    }
     const component = components.get(node.componentId);
     if (!component) {
       issues.push({ path, message: `Component is not declared by template: ${node.componentId}` });
@@ -50,6 +82,10 @@ export function validateComposition(
       const prototype = Object.getPrototypeOf(node.props);
       if (prototype !== Object.prototype && prototype !== null) {
         issues.push({ path, message: "Component props must be a plain object" });
+        return;
+      }
+      if (!isBoundedJson(node.props)) {
+        issues.push({ path, message: "Component props must contain bounded JSON values" });
       }
       for (const key of Object.keys(node.props)) {
         if (UNSAFE_PROP_KEYS.has(key)) issues.push({ path, message: `Unsafe component prop key: ${key}` });
@@ -72,7 +108,12 @@ export function validateComposition(
         return;
       }
     }
-    for (const [slotName, children] of Object.entries(node.slots ?? {})) {
+    const slotEntries = Object.entries(node.slots ?? {});
+    if (slotEntries.length > 64) {
+      issues.push({ path, message: "Component exposes too many populated slots" });
+      return;
+    }
+    for (const [slotName, children] of slotEntries) {
       if (UNSAFE_PROP_KEYS.has(slotName)) {
         issues.push({ path, message: `Unsafe component slot key: ${slotName}` });
         continue;
@@ -81,8 +122,8 @@ export function validateComposition(
         issues.push({ path, message: `Slot '${slotName}' is not exposed by ${component.id}` });
         continue;
       }
-      if (!Array.isArray(children)) {
-        issues.push({ path, message: `Slot '${slotName}' children must be an array` });
+      if (!Array.isArray(children) || children.length > MAX_COMPOSITION_NODES) {
+        issues.push({ path, message: `Slot '${slotName}' children must be a bounded array` });
         continue;
       }
       const slotContract = component.slotContracts?.find(slot => slot.name === slotName);
