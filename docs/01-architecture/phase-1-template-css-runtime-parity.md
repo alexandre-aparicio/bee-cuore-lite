@@ -2,11 +2,11 @@
 
 - Rama: `main`.
 - Autoridad normativa: [Bee Cuore V2 — fase 1, paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
-- Alcance: auditoría de la capa CSS/visual Lite. El repositorio sí contiene un Template Runtime backend independiente; no contiene frontend, renderer ni loader CSS, por lo que no se declara implementación visual.
+- Alcance: auditoría de la capa CSS/visual Lite. El repositorio contiene backend, assets CSS y un módulo JS de navegador servido por HTTP; no contiene shell/frontend que cargue ese módulo ni renderer, por lo que no se declara implementación visual integrada.
 
 ## 1. Decisión arquitectónica
 
-Bee Cuore Lite mantiene una implementación backend independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core ni código con Cuore. La capa frontend/loader CSS aún no existe en este repositorio; cuando se implemente deberá respetar el contrato CSS descrito aquí, sin afirmar que ya se comparte el runtime de UI.
+Bee Cuore Lite mantiene una implementación backend independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core ni código con Cuore. Se ha añadido un módulo JS de navegador y entrega de CSS, pero aún no existe una aplicación frontend que lo importe/ejecute. La integración deberá respetar el contrato CSS descrito aquí, sin afirmar que ya se comparte el runtime de UI.
 
 La diferencia Lite se expresa mediante Edition Profile, capabilities, entitlements y topología de instalación. No modifica los contratos de componentes, manifests, estilos ni ciclo de vida del runtime.
 
@@ -30,16 +30,16 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 
 ## 4. Responsabilidades Lite
 
-Cuando se incorpore el runtime compartido en el repositorio de software Lite correcto, la integración deberá:
+Al integrar el módulo de navegador en una shell/frontend propia de Lite, la implementación deberá:
 
 1. Consumir los mismos contratos y versiones compatibles de Template Runtime y Bee UI.
 2. Registrar los mismos paquetes soportados, sujetos únicamente a capabilities/entitlements.
-3. Servir los CSS como assets separados y aplicar el mismo ciclo de vida y cache-busting.
+3. Completar la integración de los CSS como assets separados, aplicando el ciclo de vida y cache-busting; la entrega HTTP y los assets ya están incorporados, pero falta un consumidor frontend.
 4. Mantener el aislamiento de cada instalación Lite; no compartir estado, cachés privadas, configuración ni datos entre instalaciones.
 5. Conservar el Tenant único por instalación y no confundir Tenant con localizaciones ni con el scope público de plataforma.
 6. No bifurcar componentes ni hojas CSS para simular diferencias de edición.
 
-La implementación Lite está localizada en `src/template-runtime/` y ahora incluye manifests, registry, catálogo, validador, rutas HTTP, tres skins CSS y un módulo de navegador independiente. No hay `apps/web` ni renderer Angular; la capa de navegador se mantiene desacoplada y se alinea por contrato, sin compartir core con Cuore.
+La implementación Lite está localizada en `src/template-runtime/` y `assets/`: incluye manifests, registry, catálogo, validador, rutas HTTP, tres skins CSS y un módulo de navegador independiente. No hay `apps/web`, shell/frontend que importe el módulo ni renderer Angular; la capa visual sigue sin integración de producto y se alinea por contrato, sin compartir core con Cuore.
 
 ## 5. Criterios de aceptación y evidencia
 
