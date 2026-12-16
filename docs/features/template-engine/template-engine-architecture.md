@@ -320,7 +320,7 @@ Los SHA identifican los blobs leídos en la auditoría. No se ejecutaron tests n
 
 ## Alineación normativa con el motor nuevo de Bee Cuore V2
 
-Lite utiliza el mismo Template Runtime, manifiestos, registro, validación, resolución de superficies, composición, tokens, persistencia de preferencias y lifecycle que Bee Cuore V2. Esta especificación solo concreta el perfil de distribución y las superficies habilitadas en Lite; no autoriza un renderer, registry o sistema de templates alternativo.
+Lite implementa su propio backend de Template Runtime en el repositorio independiente bee-cuore-lite; se alinea conceptualmente y por contratos con Bee Cuore V2, pero no comparte core ni código. El frontend, renderer visual, loader CSS, selección persistente y lifecycle completo aún no están implementados en Lite. Esta especificación define la dirección de compatibilidad, no afirma paridad ejecutable.
 
 - [Alineación arquitectónica V2](../../01-architecture/v2-architecture-alignment.md).
 - [Ecosistema universal de módulos](../../01-architecture/module-ecosystem.md).
@@ -334,4 +334,4 @@ Reglas de aislamiento:
 5. El motor de templates consume APIs/SDK y capacidades del host; no accede a Query Runtime ni MCP directamente desde la capa visual.
 6. Lite no incluye Platform Admin, Super Organization ni layouts de Control Plane.
 
-**Estado:** alineación documental del motor de templates con V2; implementación y conformidad runtime no acreditadas.
+**Estado al 16-12-2026:** alineación documental con V2; backend Lite parcialmente implementado en src/template-runtime/ (registry, manifests, catálogo, validador y rutas HTTP). No hay frontend/renderer/CSS runtime ni lifecycle persistente; la conformidad visual y la paridad runtime no están acreditadas.
