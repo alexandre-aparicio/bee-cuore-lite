@@ -46,7 +46,8 @@ export class BeeLiteTemplateRuntime {
         || !/^[a-z0-9][a-z0-9._-]*\\.css$/.test(descriptor.stylesheet)
         || typeof descriptor.rootClass !== "string"
         || !/^[a-z][a-z0-9-]*$/.test(descriptor.rootClass)
-        || (descriptor.defaultMode !== "light" && descriptor.defaultMode !== "dark")) {
+        || (descriptor.defaultMode !== "light" && descriptor.defaultMode !== "dark")
+        || !["sidebar", "horizontal", "compact"].includes(descriptor.navigationVariant)) {
         throw new Error("Invalid Lite template package descriptor");
       }
       if ([...next.values()].some(entry => entry.rootClass === descriptor.rootClass)) {
@@ -57,7 +58,8 @@ export class BeeLiteTemplateRuntime {
         version: descriptor.version,
         stylesheet: descriptor.stylesheet,
         rootClass: descriptor.rootClass,
-        defaultMode: descriptor.defaultMode
+        defaultMode: descriptor.defaultMode,
+        navigationVariant: descriptor.navigationVariant
       }));
     }
     this.#packages = next;
@@ -197,6 +199,7 @@ export class BeeLiteTemplateRuntime {
     this.#mode = this.#readMode(template.defaultMode);
     this.#applyRootClass(template);
     this.#syncNavigationMenu();
+    this.#syncNavigationLayout(template.navigationVariant);
     this.#syncAppearance();
   }
 
@@ -253,6 +256,33 @@ export class BeeLiteTemplateRuntime {
       return [link];
     });
     nav.replaceChildren(...links);
+  }
+
+  #syncNavigationLayout(variant) {
+    const nav = this.#document.querySelector(".bee-ui-navigation-menu");
+    const topbar = this.#document.querySelector(".bee-ui-topbar");
+    const shell = this.#document.querySelector(".bee-ui-app-shell");
+    if (!nav || !topbar || !shell) return;
+    const currentSidebar = this.#document.querySelector(".bee-ui-sidebar");
+    const currentHorizontal = this.#document.querySelector(".bee-ui-horizontal-navigation");
+    if (variant === "horizontal") {
+      currentSidebar?.remove();
+      const region = currentHorizontal ?? this.#document.createElement("div");
+      region.className = "bee-ui-horizontal-navigation";
+      if (nav.parentElement !== region) region.append(nav);
+      const selector = topbar.querySelector("#bee-template-choice")?.parentElement;
+      topbar.insertBefore(region, selector ?? null);
+      shell.classList.add("bee-ui-app-shell--horizontal");
+      nav.dataset.navigationVariant = "horizontal";
+      return;
+    }
+    currentHorizontal?.remove();
+    const sidebar = currentSidebar ?? this.#document.createElement("aside");
+    sidebar.className = "bee-ui-sidebar";
+    if (nav.parentElement !== sidebar) sidebar.append(nav);
+    shell.insertBefore(sidebar, shell.firstChild);
+    shell.classList.remove("bee-ui-app-shell--horizontal");
+    nav.dataset.navigationVariant = variant;
   }
 
   #syncAppearance() {
