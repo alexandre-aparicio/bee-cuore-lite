@@ -27,6 +27,8 @@ export function registerAuthenticationRoutes(
       const token = authorization.slice(7).trim();
       if (token && token.length <= 256) await sessions.revoke(token);
     }
+    reply.header("Set-Cookie", "bee_lite_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
+      (request.protocol === "https" ? "; Secure" : ""));
     return reply.code(204).send();
   });
 
@@ -89,6 +91,14 @@ export function registerAuthenticationRoutes(
       throw error;
     }
     failures.delete(key);
+    reply.header("Set-Cookie", [
+      `bee_lite_session=${session.token}`,
+      "Path=/",
+      "HttpOnly",
+      "SameSite=Lax",
+      "Max-Age=3600",
+      ...(request.protocol === "https" ? ["Secure"] : [])
+    ].join("; "));
     return reply.send({
       accessToken: session.token,
       tokenType: "Bearer",
