@@ -1,4 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import type { SessionAuthority } from "../../core/session/session-authority.js";
+import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
+import type { TenantTemplateAuthority } from "../registry/tenant-template-authority.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
@@ -11,7 +15,55 @@ import { renderTemplateSurface } from "../rendering/surface-renderer.js";
 import { renderCompositionToHtml } from "../rendering/composition-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
-export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateRegistry): void {
+export function registerTemplateRoutes(
+  app: FastifyInstance,
+  registry: TemplateRegistry,
+  sessions: SessionAuthority,
+  memberships: MembershipAuthority,
+  tenantTemplates: TenantTemplateAuthority
+): void {
+  const resolveTenantContext = async (authorization: string | undefined) => {
+    if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
+    const token = authorization.slice(7).trim();
+    if (!token || token.length > 256) return null;
+    try {
+      const context = await sessions.resolve(token, randomUUID());
+      return context.scope === "tenant" ? context : null;
+    } catch {
+      return null;
+    }
+  };
+
+  app.get("/tenant/template-preferences", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try { return reply.send(await tenantTemplates.get(context)); }
+    catch { return reply.code(403).send({ error: "Lite template preferences are unavailable" }); }
+  });
+
+  app.put<{ Body: { selectedTemplateId: string } }>("/tenant/template-preferences/selection", {
+    schema: { body: { type: "object", required: ["selectedTemplateId"], additionalProperties: false,
+      properties: { selectedTemplateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
+  }, async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try { return reply.send(await tenantTemplates.select(context, request.body.selectedTemplateId)); }
+    catch { return reply.code(403).send({ error: "Template selection was not authorized or is unavailable" }); }
+  });
+
+  app.patch<{ Params: { templateId: string }; Body: { enabled: boolean } }>("/tenant/template-preferences/:templateId", {
+    schema: {
+      params: { type: "object", required: ["templateId"], additionalProperties: false,
+        properties: { templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } },
+      body: { type: "object", required: ["enabled"], additionalProperties: false,
+        properties: { enabled: { type: "boolean" } } }
+    }
+  }, async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try { return reply.send(await tenantTemplates.setEnabled(context, request.params.templateId, request.body.enabled)); }
+    catch { return reply.code(403).send({ error: "Template lifecycle change was not authorized or is invalid" }); }
+  });
   app.post<{ Body: { templateId: string; version: string; composition: ComponentCompositionNode } }>("/template-runtime/validate-composition", {
     bodyLimit: 262144,
     schema: {
