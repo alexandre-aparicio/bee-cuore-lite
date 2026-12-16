@@ -185,11 +185,14 @@ export class MembershipAuthority {
          !["member", "guest"].includes(role as never))) {
       throw new Error("Admins may manage only non-administrative member roles");
     }
+    const targetRoleFilter = actor.role === "admin"
+      ? { $in: ["member", "guest"] }
+      : { $ne: "owner" };
     const result = await this.memberships.updateOne(
       {
         userId: targetId,
         tenantId: context.tenantId!,
-        role: { $ne: "owner" }
+        role: targetRoleFilter
       },
       {
         $set: { role, updatedAt: new Date() },
@@ -240,11 +243,14 @@ export class MembershipAuthority {
     if (actor.role === "admin" && !["member", "guest"].includes(target.role as never)) {
       throw new Error("Admins may manage only non-administrative member memberships");
     }
+    const targetRoleFilter = actor.role === "admin"
+      ? { $in: ["member", "guest"] }
+      : { $ne: "owner" };
     const result = await this.memberships.updateOne(
       {
         userId: targetId,
         tenantId: context.tenantId!,
-        role: { $ne: "owner" }
+        role: targetRoleFilter
       },
       { $set: { status, updatedAt: new Date() } }
     );
