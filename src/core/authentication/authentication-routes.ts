@@ -21,6 +21,15 @@ export function registerAuthenticationRoutes(
   sessions: SessionAuthority,
   tenants: TenantAuthority
 ): void {
+  app.post("/auth/logout", async (request, reply) => {
+    const authorization = request.headers.authorization;
+    if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+      const token = authorization.slice(7).trim();
+      if (token && token.length <= 256) await sessions.revoke(token);
+    }
+    return reply.code(204).send();
+  });
+
   app.post<{ Body: LoginBody }>("/auth/login", {
     schema: {
       body: {
