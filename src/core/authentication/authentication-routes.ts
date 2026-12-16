@@ -23,6 +23,17 @@ export function registerAuthenticationRoutes(
 ): void {
   app.post("/auth/logout", async (request, reply) => {
     const authorization = request.headers.authorization;
+    const hasBearer = typeof authorization === "string" && authorization.startsWith("Bearer ");
+    const hasSessionCookie = typeof request.headers.cookie === "string" && request.headers.cookie.split(";").some(part => part.trim().startsWith("bee_lite_session="));
+    if (!hasBearer && hasSessionCookie) {
+      const origin = request.headers.origin;
+      const host = request.headers.host;
+      let sameOrigin = false;
+      if (typeof origin === "string" && typeof host === "string") {
+        try { sameOrigin = new URL(origin).origin === `${request.protocol}://${host}`; } catch { sameOrigin = false; }
+      }
+      if (!sameOrigin) return reply.code(403).send({ error: "Same-origin request required" });
+    }
     const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
       ? authorization.slice(7).trim()
       : "";
