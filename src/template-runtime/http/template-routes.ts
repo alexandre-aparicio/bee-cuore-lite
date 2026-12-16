@@ -177,12 +177,17 @@ export function registerTemplateRoutes(
 
   app.get<{ Querystring: { template?: string } }>("/dashboard", async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
-    const preferences = context ? await tenantTemplates.get(context).catch(() => null) : null;
-    const requestedTemplateId = request.query.template;
-    const templateId = preferences?.selectedTemplateId || requestedTemplateId || "aura";
+    if (!context) return reply.code(401).send("Tenant authentication required");
+    let preferences;
+    try {
+      preferences = await tenantTemplates.get(context);
+    } catch {
+      return reply.code(503).send("Tenant template preferences are unavailable");
+    }
+    const templateId = preferences.selectedTemplateId;
     const registered = registry.list().find(item => item.manifest.id === templateId
       && item.manifest.layouts.includes("dashboard")
-      && (!preferences || preferences.enabledTemplateIds.includes(item.manifest.id)));
+      && preferences.enabledTemplateIds.includes(item.manifest.id));
     const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const html = renderTemplateSurface({
