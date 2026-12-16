@@ -199,8 +199,8 @@ export class MembershipAuthority {
         $unset: { customRoleId: "" }
       }
     );
-    if (result.modifiedCount !== 1) {
-      throw new Error("Membership changed concurrently; reload and retry");
+    if (result.matchedCount !== 1) {
+      throw new Error("Membership no longer matches the requested change; reload and retry");
     }
     const updated = await this.memberships.findOne({
       userId: targetId,
@@ -254,8 +254,8 @@ export class MembershipAuthority {
       },
       { $set: { status, updatedAt: new Date() } }
     );
-    if (result.modifiedCount !== 1) {
-      throw new Error("Membership changed concurrently; reload and retry");
+    if (result.matchedCount !== 1) {
+      throw new Error("Membership no longer matches the requested change; reload and retry");
     }
     const updated = await this.memberships.findOne({
       userId: targetId,
