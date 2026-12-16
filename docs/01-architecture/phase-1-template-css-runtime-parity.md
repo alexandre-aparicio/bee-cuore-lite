@@ -2,11 +2,11 @@
 
 - Rama: `main`.
 - Autoridad normativa: [Bee Cuore V2 — fase 1, paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
-- Alcance de este documento: adopción Lite del contrato compartido; no declara un runtime Lite implementado.
+- Alcance: auditoría de la capa CSS/visual Lite. El repositorio sí contiene un Template Runtime backend independiente; no contiene frontend, renderer ni loader CSS, por lo que no se declara implementación visual.
 
 ## 1. Decisión arquitectónica
 
-Bee Cuore Lite utiliza exactamente el mismo Template Runtime, los mismos contratos de paquete y el mismo mecanismo de carga CSS que Bee Cuore V2. No se crea un segundo loader, otro registro de templates, una nomenclatura propia ni hojas CSS duplicadas por edición.
+Bee Cuore Lite mantiene una implementación backend independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core ni código con Cuore. La capa frontend/loader CSS aún no existe en este repositorio; cuando se implemente deberá respetar el contrato CSS descrito aquí, sin afirmar que ya se comparte el runtime de UI.
 
 La diferencia Lite se expresa mediante Edition Profile, capabilities, entitlements y topología de instalación. No modifica los contratos de componentes, manifests, estilos ni ciclo de vida del runtime.
 
@@ -24,7 +24,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 - Los controles `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` exponen `id`, `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
-- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión normativa actual del paquete Aura en V2 es `1.0.4`; Lite debe consumir esa misma versión, no la referencia histórica `1.0.2`. V2 incorpora ahora `BeeUiAppearanceService`, conectado al Template Runtime, que sincroniza los atributos dashboard de modo y paquete siguiendo el contrato V1. Tailwind `dark:` responde al modo seleccionado mediante `@custom-variant`. Aura/Aura Unstyled incluyen paleta oscura y Obsidian paleta clara. Versiones actuales: Aura `1.0.5`, Aura Unstyled `1.0.1`, Obsidian `1.0.1`. La última auditoría también corrigió los selectores de tabla oscura: la clase de paquete vive en `html` y el atributo de modo en `body`, por lo que las reglas ahora respetan esa jerarquía DOM. La persistencia por paquete requiere conectar el scope de Tenant desde la sesión autenticada. La última auditoría de renderers también ajustó `bee-ui-badge` a `rounded-md` y corrigió los anuncios accesibles de `bee-ui-notice` (`status` polite / `alert` assertive); Lite debe consumir esas correcciones del Core compartido.
+- Aura conserva las reglas personalizadas migradas desde V1, adaptadas a selectores `bee-ui-*` y aisladas bajo su scope, incluidos los overrides de contraste de la tabla para el modo oscuro. La versión actual del paquete Aura en V2 es `1.0.6`; Aura Unstyled `1.0.2` y Obsidian `1.0.2`. La inspección estática de V2 confirma defaultMode light en los tres paquetes. V2 incorpora ahora `BeeUiAppearanceService`, conectado al Template Runtime, que sincroniza los atributos dashboard de modo y paquete siguiendo el contrato V1. Tailwind `dark:` responde al modo seleccionado mediante `@custom-variant`. Aura/Aura Unstyled incluyen paleta oscura y Obsidian paleta clara. Versiones actuales confirmadas en V2: Aura `1.0.6`, Aura Unstyled `1.0.2`, Obsidian `1.0.2`. La última auditoría también corrigió los selectores de tabla oscura: la clase de paquete vive en `html` y el atributo de modo en `body`, por lo que las reglas ahora respetan esa jerarquía DOM. La persistencia por paquete requiere conectar el scope de Tenant desde la sesión autenticada. La última auditoría de renderers también ajustó `bee-ui-badge` a `rounded-md` y corrigió los anuncios accesibles de `bee-ui-notice` (`status` polite / `alert` assertive); Lite debe consumir esas correcciones del Core compartido.
 - Tailwind/PostCSS conserva el baseline V1: Tailwind CSS y `@tailwindcss/postcss` 4.3.5, prefijo `tw:`, capas `theme, base, utilities`, sin Preflight.
 - Lite no puede introducir estilos globales que contaminen otras superficies o templates.
 
@@ -39,7 +39,7 @@ Cuando se incorpore el runtime compartido en el repositorio de software Lite cor
 5. Conservar el Tenant único por instalación y no confundir Tenant con localizaciones ni con el scope público de plataforma.
 6. No bifurcar componentes ni hojas CSS para simular diferencias de edición.
 
-La ausencia de un runtime ejecutable en este repositorio documental no autoriza a crear una implementación alternativa. La adopción de código requiere identificar primero el repositorio, rama y commit que contienen el runtime Lite real.
+La implementación backend ya está localizada en src/template-runtime/ de bee-cuore-lite/main (HEAD 277fab74c73820c477439b09ff264be79c90a9e3). Incluye manifests built-in, registry, catálogo, validador de composición y rutas HTTP. No hay apps/web, renderer Angular, loader CSS, CSS de paquetes ni assets visuales. La siguiente capa visual debe desarrollarse en este repositorio de forma independiente, alineada por contrato; no se debe importar ni fingir que comparte el core de Cuore.
 
 ## 5. Criterios de aceptación y evidencia
 
@@ -64,7 +64,7 @@ La ausencia de un runtime ejecutable en este repositorio documental no autoriza 
 
 ## 6. Estado
 
-**Adopción documental de Fase 1: completada. Implementación y conformidad runtime Lite: bloqueadas por la ausencia de fuentes ejecutables identificadas en este repositorio.**
+**Estado al 16-12-2026:** backend Template Runtime Lite parcialmente implementado y localizado; paridad CSS/visual no implementada. No se ha ejecutado build, check Tailwind ni navegador. La Fase 1 permanece abierta.
 
 La evidencia estática de V2 no se hereda como evidencia de ejecución Lite. No se han ejecutado builds, tests, GitHub Actions, workflows, migraciones ni despliegues. Esas comprobaciones requieren autorización expresa.
 
@@ -79,3 +79,17 @@ Lite adopta el mismo contrato compartido; no debe implementar su propio default 
 ## 8. Paridad de metadatos backend/frontend
 
 V2 ha alineado también los manifests publicados por el Core con los paquetes frontend: version y `defaultMode` coinciden para Aura (`1.0.6`, light), Aura Unstyled (`1.0.2`, light) y Obsidian (`1.0.2`, light). El contrato backend valida el modo por defecto. Lite debe consumir este mismo descriptor; no debe mantener versiones ni defaults independientes. La evidencia es inspección estática, no prueba de endpoint en ejecución.
+
+## 9. Estado real de implementación Lite — 16-12-2026
+
+El árbol de bee-cuore-lite/main contiene una implementación backend propia del Template Runtime:
+
+- src/template-runtime/registry/template-registry.ts: registry de manifests y estado de registro.
+- src/template-runtime/registry/builtin-template-manifests.ts: manifests built-in Aura, Aura Unstyled y Obsidian.
+- src/template-runtime/catalog/core-components.ts y contratos de componente/manifest.
+- src/template-runtime/composition/composition-validator.ts: validación recursiva y acotada de composición declarativa, slots y props.
+- src/template-runtime/http/template-routes.ts: GET /template-runtime/catalog, GET /template-runtime/templates y POST /template-runtime/validate-composition; el POST limita el cuerpo a 262144 bytes.
+
+Este backend no dibuja componentes ni entrega una hoja CSS al navegador. No se localizan frontend, renderer, loader, assets de templates, persistencia de selección, enable/disable ni preferencias de apariencia. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
+
+**Resultado:** backend Lite implementado parcialmente; runtime visual/CSS pendiente. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
