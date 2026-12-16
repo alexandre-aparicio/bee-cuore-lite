@@ -35,6 +35,18 @@ export class CredentialAuthority {
     );
   }
 
+  private isSupportedCredential(credential: LitePasswordCredential): boolean {
+    return credential.algorithm === "scrypt" &&
+      credential.version === 1 &&
+      credential.parameters?.N === SCRYPT_OPTIONS.N &&
+      credential.parameters?.r === SCRYPT_OPTIONS.r &&
+      credential.parameters?.p === SCRYPT_OPTIONS.p &&
+      typeof credential.salt === "string" &&
+      /^[a-f0-9]{32}$/i.test(credential.salt) &&
+      typeof credential.hash === "string" &&
+      /^[a-f0-9]{128}$/i.test(credential.hash);
+  }
+
   async ensureInitialPassword(accountId: string, password: string): Promise<void> {
     if (!accountId.trim()) throw new Error("A valid account is required for initial credentials");
     if (password.length < 12 || password.length > 1024) {
@@ -42,7 +54,12 @@ export class CredentialAuthority {
     }
 
     const existing = await this.credentials.findOne({ accountId });
-    if (existing) return;
+    if (existing) {
+      if (!this.isSupportedCredential(existing)) {
+        throw new Error("Existing Owner credential is malformed or unsupported; operator recovery is required");
+      }
+      return;
+    }
 
     const salt = randomBytes(16).toString("hex");
     const derived = await scrypt(password, salt, KEY_LENGTH, SCRYPT_OPTIONS) as Buffer;
@@ -60,12 +77,17 @@ export class CredentialAuthority {
       await this.credentials.insertOne(credential);
     } catch (error) {
       if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
+      const concurrent = await this.credentials.findOne({ accountId });
+      if (!concurrent || !this.isSupportedCredential(concurrent)) {
+        throw new Error("Concurrent Owner credential creation produced an invalid record");
+      }
     }
   }
 
   async hasCredential(accountId: string): Promise<boolean> {
     if (!accountId.trim()) return false;
-    return (await this.credentials.findOne({ accountId })) !== null;
+    const credential = await this.credentials.findOne({ accountId });
+    return credential !== null && this.isSupportedCredential(credential);
   }
 
   async verifyPassword(accountId: string | null, password: string): Promise<boolean> {
@@ -84,13 +106,7 @@ export class CredentialAuthority {
       return false;
     }
 
-    const parametersValid = credential.algorithm === "scrypt" && credential.version === 1 &&
-      credential.parameters?.N === SCRYPT_OPTIONS.N &&
-      credential.parameters?.r === SCRYPT_OPTIONS.r &&
-      credential.parameters?.p === SCRYPT_OPTIONS.p;
-    const saltValid = typeof credential.salt === "string" && /^[a-f0-9]{32}$/i.test(credential.salt);
-    const hashValid = typeof credential.hash === "string" && /^[a-f0-9]{128}$/i.test(credential.hash);
-    if (!parametersValid || !saltValid || !hashValid) return false;
+    if (!this.isSupportedCredential(credential)) return false;
 
     const derived = await scrypt(password, credential.salt, KEY_LENGTH, SCRYPT_OPTIONS) as Buffer;
     const expected = Buffer.from(credential.hash, "hex");
