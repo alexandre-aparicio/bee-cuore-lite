@@ -72,7 +72,22 @@ export function registerMemberRoutes(
         limit: request.query.limit ?? 50,
         cursor: request.query.cursor
       });
-      return reply.send(page);
+      const accountsById = new Map(
+        (await accounts.findManyByIds(page.items.map(item => item.userId)))
+          .map(account => [account._id, {
+            id: account._id,
+            email: account.email,
+            displayName: account.displayName,
+            status: account.status
+          }])
+      );
+      return reply.send({
+        items: page.items.map(membership => ({
+          membership,
+          account: accountsById.get(membership.userId) ?? null
+        })),
+        nextCursor: page.nextCursor
+      });
     } catch (error) {
       if (error instanceof Error && error.name === "MembershipCursorError") {
         return reply.code(400).send({ error: "Invalid member-list cursor" });
