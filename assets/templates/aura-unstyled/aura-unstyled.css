@@ -1,0 +1,13 @@
+.bee-template-aura-unstyled {
+  --bee-ui-page: #fff; --bee-ui-surface: #fff; --bee-ui-input: #fff;
+  --bee-ui-text: #111827; --bee-ui-muted: #4b5563; --bee-ui-border: #9ca3af;
+  --bee-ui-accent: #374151; --bee-ui-focus: #6b7280; --bee-ui-nav-active: #f3f4f6;
+  --bee-ui-radius-card: 0; --bee-ui-radius-control: 0;
+  --bee-ui-card-padding: 1rem; --bee-ui-shadow-card: none;
+}
+
+html[data-bee-active-mode="dark"].bee-template-aura-unstyled {
+  --bee-ui-page: #111827; --bee-ui-surface: #1f2937; --bee-ui-input: #111827;
+  --bee-ui-text: #f9fafb; --bee-ui-muted: #9ca3af; --bee-ui-border: #4b5563;
+  --bee-ui-accent: #d1d5db; --bee-ui-focus: #9ca3af; --bee-ui-nav-active: #374151;
+}
