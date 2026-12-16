@@ -7,10 +7,6 @@ export interface TemplateManifest {
   readonly displayName: string;
   readonly runtimeRange: string;
   readonly defaultMode?: "light" | "dark";
-  /** Single versioned CSS skin served for the dashboard surface. */
-  readonly stylesheet?: string;
-  /** Root class applied by the independent Lite browser runtime. */
-  readonly rootClass?: string;
   readonly entrypoints: readonly string[];
   readonly layouts: readonly string[];
   readonly components: readonly TemplateComponentContract[];
