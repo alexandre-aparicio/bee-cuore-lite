@@ -139,6 +139,7 @@ export class BootstrapCoordinator {
   }
 
   async bindSubject(lease: BootstrapLease, subject: string): Promise<void> {
+    if (typeof subject !== "string") throw new Error("A valid bootstrap subject is required");
     const normalized = subject.trim().toLowerCase();
     if (!normalized || normalized.length > 320) {
       throw new Error("A valid bootstrap subject is required");
@@ -211,6 +212,7 @@ export class BootstrapCoordinator {
   }
 
   async recordStep(lease: BootstrapLease, step: string): Promise<void> {
+    if (typeof step !== "string") throw new Error("A valid bootstrap step is required");
     const normalized = step.trim();
     if (!normalized || normalized.length > 100) throw new Error("A valid bootstrap step is required");
     const result = await this.operations.updateOne(
@@ -232,7 +234,9 @@ export class BootstrapCoordinator {
   }
 
   async complete(lease: BootstrapLease, requiredSteps: readonly string[]): Promise<void> {
-    if (requiredSteps.length === 0 || requiredSteps.some(step => !step.trim())) {
+    if (!Array.isArray(requiredSteps) || requiredSteps.length === 0 ||
+        requiredSteps.length > 100 ||
+        requiredSteps.some(step => typeof step !== "string" || !step.trim() || step.trim().length > 100)) {
       throw new Error("At least one valid required bootstrap step must be declared");
     }
     const current = await this.operations.findOne({
