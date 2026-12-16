@@ -9,6 +9,9 @@ export class BeeLiteTemplateRuntime {
   #packages = new Map();
   #activeTemplate = "aura";
   #requestedStylesheetHref = null;
+  #pendingResolve = null;
+  #pendingPromise = null;
+  #pendingActivation = false;
   #tenantScope = null;
   #mode = "light";
   #sessionModes = new Map();
@@ -95,43 +98,51 @@ export class BeeLiteTemplateRuntime {
   async activate(id) {
     const template = this.#packages.get(id);
     if (!template) throw new Error("Lite template is not registered: " + id);
-    this.#activeTemplate = id;
-    this.#mode = this.#readMode(template.defaultMode);
-    this.#syncAppearance();
-    await this.syncActiveSurface();
+    if (!this.#isDashboardSurface()) {
+      this.#clearStylesheet();
+      this.#commitTemplate(template);
+      return true;
+    }
+    return this.#syncTemplateStylesheet(template, true);
   }
 
   async syncActiveSurface() {
     const template = this.#packages.get(this.#activeTemplate);
-    if (!template) return;
-    this.#syncAppearance();
-    const pathname = this.#document.defaultView?.location.pathname ?? "/";
-    const isDashboard = pathname === DASHBOARD_PATH || pathname.startsWith(DASHBOARD_PATH + "/");
-    const current = this.#document.getElementById(STYLE_ID);
-    const pending = this.#document.getElementById(PENDING_STYLE_ID);
-
-    if (!isDashboard) {
-      current?.remove();
-      pending?.remove();
-      this.#requestedStylesheetHref = null;
-      for (const registered of this.#packages.values()) {
-        this.#document.documentElement.classList.remove(registered.rootClass);
-      }
-      return;
+    if (!template) return false;
+    if (!this.#isDashboardSurface()) {
+      this.#clearStylesheet();
+      this.#syncAppearance();
+      return true;
     }
+    return this.#syncTemplateStylesheet(template, false);
+  }
 
+  #isDashboardSurface() {
+    const pathname = this.#document.defaultView?.location.pathname ?? "/";
+    return pathname === DASHBOARD_PATH || pathname.startsWith(DASHBOARD_PATH + "/");
+  }
+
+  #syncTemplateStylesheet(template, activateAfterLoad) {
     const href = "/assets/templates/" + encodeURIComponent(template.id) + "/"
       + encodeURIComponent(template.stylesheet) + "?v=" + encodeURIComponent(template.version);
+    const current = this.#document.getElementById(STYLE_ID);
     if (current?.getAttribute("href") === href) {
-      this.#applyRootClass(template);
-      return;
+      if (activateAfterLoad) this.#commitTemplate(template);
+      return Promise.resolve(true);
     }
-    if (this.#requestedStylesheetHref === href) return;
+    if (this.#requestedStylesheetHref === href && this.#pendingPromise) {
+      this.#pendingActivation = this.#pendingActivation || activateAfterLoad;
+      return this.#pendingPromise;
+    }
+
+    this.#resolvePending(false);
+    this.#document.getElementById(PENDING_STYLE_ID)?.remove();
     const head = this.#document.head;
-    if (!head) return;
+    if (!head) return Promise.resolve(false);
 
     this.#requestedStylesheetHref = href;
-    pending?.remove();
+    this.#pendingActivation = activateAfterLoad;
+    this.#pendingPromise = new Promise(resolve => { this.#pendingResolve = resolve; });
     const link = this.#document.createElement("link");
     link.id = PENDING_STYLE_ID;
     link.rel = "stylesheet";
@@ -145,23 +156,52 @@ export class BeeLiteTemplateRuntime {
       link.id = STYLE_ID;
       this.#requestedStylesheetHref = null;
       previous?.remove();
-      this.#applyRootClass(template);
+      if (this.#pendingActivation) this.#commitTemplate(template);
+      else this.#applyRootClass(this.#packages.get(this.#activeTemplate));
+      this.#resolvePending(true);
     };
     link.onerror = () => {
       link.remove();
       if (this.#requestedStylesheetHref === href) this.#requestedStylesheetHref = null;
+      this.#resolvePending(false);
     };
     head.appendChild(link);
+    return this.#pendingPromise;
+  }
+
+  #resolvePending(result) {
+    const resolve = this.#pendingResolve;
+    this.#pendingResolve = null;
+    this.#pendingPromise = null;
+    this.#pendingActivation = false;
+    resolve?.(result);
+  }
+
+  #clearStylesheet() {
+    this.#resolvePending(false);
+    this.#document.getElementById(STYLE_ID)?.remove();
+    this.#document.getElementById(PENDING_STYLE_ID)?.remove();
+    this.#requestedStylesheetHref = null;
+    for (const registered of this.#packages.values()) {
+      this.#document.documentElement.classList.remove(registered.rootClass);
+    }
+  }
+
+  #commitTemplate(template) {
+    this.#activeTemplate = template.id;
+    this.#mode = this.#readMode(template.defaultMode);
+    this.#applyRootClass(template);
+    this.#syncAppearance();
   }
 
   #applyRootClass(template) {
+    if (!template) return;
     for (const registered of this.#packages.values()) {
       if (registered.id !== template.id) {
         this.#document.documentElement.classList.remove(registered.rootClass);
       }
     }
     this.#document.documentElement.classList.add(template.rootClass);
-    this.#syncAppearance();
   }
 
   #sessionKey() {
