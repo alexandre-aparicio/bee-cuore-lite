@@ -116,7 +116,25 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       stylesheet: browserPackage.stylesheet,
       title: "Dashboard · Bee Cuore Lite",
       description: "Área de trabajo de Bee Cuore Lite.",
-      content: "<section><h1>Dashboard</h1><p>Área de trabajo de la instalación.</p></section>"
+      content: renderCompositionToHtml({
+        componentId: "bee-ui-app-shell",
+        slots: {
+          header: [{ componentId: "bee-ui-topbar", slots: {
+            leading: [{ componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } }]
+          }}],
+          navigation: [{ componentId: "bee-ui-sidebar", slots: {
+            primary: [{ componentId: "bee-ui-navigation-menu", props: { items: registered.manifest.navigation } }]
+          }}],
+          content: [{ componentId: "bee-ui-page", slots: {
+            header: [{ componentId: "bee-ui-page-header", slots: {
+              default: [
+                { componentId: "bee-ui-page-title", props: { title: "Dashboard" } },
+                { componentId: "bee-ui-page-description", props: { description: "Área de trabajo de la instalación." } }
+              ]
+            }}]
+          }}]
+        }
+      }, registered.manifest)
     });
     reply.header("Cache-Control", "no-store");
     return reply.type("text/html; charset=utf-8").send(html);
