@@ -90,7 +90,7 @@ export class AccountAuthority {
   async findEnabledByEmail(emailInput: string): Promise<LiteAccountRecord | null> {
     if (typeof emailInput !== "string") return null;
     const normalizedEmail = emailInput.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) return null;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) return null;
     return this.accounts.findOne({
       emailNormalized: normalizedEmail,
       status: "active"
