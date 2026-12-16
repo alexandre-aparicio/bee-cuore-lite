@@ -93,3 +93,26 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 Este backend no dibuja componentes ni entrega una hoja CSS al navegador. No se localizan frontend, renderer, loader, assets de templates, persistencia de selección, enable/disable ni preferencias de apariencia. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
 
 **Resultado:** backend Lite implementado parcialmente; runtime visual/CSS pendiente. La implementación es independiente de Bee Cuore y solo se alinea mediante contratos. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
+
+## Medición verificable del Template Runtime — 16-12-2026
+
+Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igual peso, comprobados por inspección estática de los árboles fuente y de la integración en src/index.ts:
+
+1. Contrato de manifest.
+2. Registry con copia y congelación profunda.
+3. Manifests built-in.
+4. Catálogo Core de componentes.
+5. Validador acotado de composición y slots.
+6. Endpoints HTTP montados en el servidor.
+7. Paquetes frontend de templates.
+8. Carga/sustitución controlada de CSS.
+9. Servicio de apariencia.
+10. Renderer dinámico recursivo de composición.
+11. Lifecycle y selección persistente.
+12. Verificación de ejecución/build/navegador.
+
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 6/12 (50%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia de 25 puntos porcentuales corresponde a los tres hitos de frontend presentes en V2 y ausentes en Lite.
+
+**No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
+
+**Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Desarrollar en el repositorio Lite sus propios paquetes/rendering y servicios de apariencia alineados por contrato; después cerrar renderer, lifecycle y verificación en ambas ediciones.
