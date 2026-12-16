@@ -18,6 +18,9 @@ export class TemplateRegistry {
     this.#validate(manifest);
     const key = `${manifest.id}@${manifest.version}`;
     if (this.#templates.has(key)) throw new Error(`Template already registered: ${key}`);
+    if (manifest.rootClass && [...this.#templates.values()].some(template => template.manifest.rootClass === manifest.rootClass)) {
+      throw new Error(`Template rootClass already registered: ${manifest.rootClass}`);
+    }
     this.#templates.set(key, Object.freeze({
       manifest: freezeDeep(structuredClone(manifest)),
       status: "installed",
