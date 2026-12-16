@@ -2,6 +2,7 @@ const DASHBOARD_PATH = "/dashboard";
 const STYLE_ID = "bee-lite-template-styles";
 const PENDING_STYLE_ID = "bee-lite-template-styles-pending";
 const MODE_STORAGE_PREFIX = "bee-template-mode:dashboard";
+const ACTIVE_TEMPLATE_STORAGE_KEY = "bee-lite-template:dashboard:active";
 
 export class BeeLiteTemplateRuntime {
   #document;
@@ -68,8 +69,12 @@ export class BeeLiteTemplateRuntime {
     const templatesPayload = await templatesResponse.json();
     if (!templatesPayload || !Array.isArray(templatesPayload.items)) throw new Error("Invalid Lite template manifests");
     this.#navigation = new Map(templatesPayload.items.map(item => [item.manifest.id, item.manifest.navigation ?? []]));
-    if (!this.#packages.has(templateId)) throw new Error("Requested Lite template is not registered");
-    await this.activate(templateId);
+    const storedTemplateId = this.#readActiveTemplate();
+    const initialTemplateId = storedTemplateId && this.#packages.has(storedTemplateId)
+      ? storedTemplateId
+      : templateId;
+    if (!this.#packages.has(initialTemplateId)) throw new Error("Requested Lite template is not registered");
+    await this.activate(initialTemplateId);
     return this.list();
   }
 
@@ -196,6 +201,11 @@ export class BeeLiteTemplateRuntime {
 
   #commitTemplate(template) {
     this.#activeTemplate = template.id;
+    try {
+      this.#document.defaultView?.localStorage.setItem(ACTIVE_TEMPLATE_STORAGE_KEY, template.id);
+    } catch {
+      // Keep the active selection for this page when browser storage is unavailable.
+    }
     this.#mode = this.#readMode(template.defaultMode);
     this.#applyRootClass(template);
     this.#syncNavigationMenu();
@@ -211,6 +221,15 @@ export class BeeLiteTemplateRuntime {
       }
     }
     this.#document.documentElement.classList.add(template.rootClass);
+  }
+
+  #readActiveTemplate() {
+    try {
+      const value = this.#document.defaultView?.localStorage.getItem(ACTIVE_TEMPLATE_STORAGE_KEY);
+      return typeof value === "string" && /^[a-z][a-z0-9-]*$/.test(value) ? value : null;
+    } catch {
+      return null;
+    }
   }
 
   #sessionKey() {
