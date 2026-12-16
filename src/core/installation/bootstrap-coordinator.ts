@@ -279,7 +279,8 @@ export class BootstrapCoordinator {
         edition: this.edition,
         leaseOwner: lease.owner,
         fencingToken: lease.fencingToken,
-        leaseUntil: { $gt: now }
+        leaseUntil: { $gt: now },
+        state: "in_progress"
       },
       {
         $set: {
