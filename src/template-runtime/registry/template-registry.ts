@@ -60,6 +60,16 @@ export class TemplateRegistry {
     if (!Array.isArray(manifest.slots) || manifest.slots.some(slot => typeof slot !== "string" || !slot.trim()) || new Set(manifest.slots).size !== manifest.slots.length) {
       throw new Error("Template slots must be an array without duplicates");
     }
+    const validateOptionalStringList = (value: unknown, field: string): void => {
+      if (value === undefined) return;
+      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !item.trim())
+        || new Set(value).size !== value.length) {
+        throw new Error(`Template ${field} must be an array of non-empty unique strings`);
+      }
+    };
+    validateOptionalStringList(manifest.tokens, "tokens");
+    validateOptionalStringList(manifest.stylesheets, "stylesheets");
+    validateOptionalStringList(manifest.assets, "assets");
     const ids = new Set<string>();
     for (const component of manifest.components) {
       if (!component || typeof component !== "object" || Array.isArray(component)) {
