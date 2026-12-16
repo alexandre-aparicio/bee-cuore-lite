@@ -18,6 +18,7 @@ import { connectMongo } from "./core/persistence/mongo-connection.js";
 import { registerHealthRoutes } from "./core/health/health-routes.js";
 import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
 import { registerTemplateRoutes } from "./template-runtime/http/template-routes.js";
+import { TenantTemplateAuthority } from "./template-runtime/registry/tenant-template-authority.js";
 
 async function start(): Promise<void> {
   const config = loadRuntimeConfig(process.env);
@@ -26,8 +27,6 @@ async function start(): Promise<void> {
   app.addHook("onClose", async () => database.close());
 
   try {
-    registerTemplateRoutes(app, createBuiltinTemplateRegistry());
-
     const editionProfile = getEditionProfile(config.edition);
     const installationAuthority = new InstallationAuthority(database.db, config.installationId);
     const installationId = await installationAuthority.resolveInstallationId();
@@ -62,6 +61,11 @@ async function start(): Promise<void> {
     });
 
     registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority);
+
+    const templateRegistry = createBuiltinTemplateRegistry();
+    const tenantTemplateAuthority = new TenantTemplateAuthority(database.db, templateRegistry, membershipAuthority);
+    await tenantTemplateAuthority.ensureIndexes();
+    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority);
 
     registerHealthRoutes(app, {
       async ping() {
