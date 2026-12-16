@@ -63,6 +63,29 @@ export class AccountAuthority {
     return account;
   }
 
+  async updateDisplayName(accountId: string, displayNameInput: string): Promise<LiteAccountRecord> {
+    if (typeof accountId !== "string" || !accountId.trim()) {
+      throw new Error("A valid account ID is required");
+    }
+    if (typeof displayNameInput !== "string") {
+      throw new Error("A display name is required");
+    }
+    const displayName = displayNameInput.trim();
+    if (!displayName || displayName.length > 120) {
+      throw new Error("Display name must contain between 1 and 120 characters");
+    }
+    const result = await this.accounts.updateOne(
+      { _id: accountId.trim(), status: "active" },
+      { $set: { displayName, updatedAt: new Date() } }
+    );
+    if (result.matchedCount !== 1) {
+      throw new Error("An active account was not found");
+    }
+    const account = await this.accounts.findOne({ _id: accountId.trim(), status: "active" });
+    if (!account) throw new Error("Updated account could not be reloaded");
+    return account;
+  }
+
   async findEnabledByEmail(emailInput: string): Promise<LiteAccountRecord | null> {
     return this.accounts.findOne({
       emailNormalized: emailInput.trim().toLowerCase(),
