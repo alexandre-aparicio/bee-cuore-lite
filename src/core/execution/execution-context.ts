@@ -45,6 +45,9 @@ export function createExecutionContext(input: ExecutionContextInput): ExecutionC
   if (input.scope === "platform" && (input.tenantId || input.locationId)) {
     throw new Error("Platform execution context cannot carry Tenant or Location scope");
   }
+  if (input.locationId !== undefined && !input.locationId.trim()) {
+    throw new Error("Location execution context requires a valid Location ID");
+  }
   if (input.locationId && input.scope !== "tenant") {
     throw new Error("Location scope requires Tenant scope");
   }
