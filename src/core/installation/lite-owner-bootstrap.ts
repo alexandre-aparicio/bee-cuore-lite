@@ -4,7 +4,7 @@ import type { MembershipAuthority } from "../membership/membership-authority.js"
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "../authentication/credential-authority.js";
 
-const REQUIRED_STEPS = [
+export const LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS = [
   "tenant_created",
   "owner_account_created",
   "owner_membership_created",
@@ -38,7 +38,7 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
       : null;
     const ownerAccountId = ownerMembership?.userId ?? "";
     const completedSteps = new Set(status.completedSteps);
-    const bootstrapStepsComplete = REQUIRED_STEPS.every(step => completedSteps.has(step));
+    const bootstrapStepsComplete = LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS.every(step => completedSteps.has(step));
     const ownerReady =
       tenantStatus.total === 1 &&
       tenantStatus.active === 1 &&
@@ -89,7 +89,7 @@ export async function ensureLiteOwnerBootstrap(input: LiteOwnerBootstrapInput): 
     await input.coordinator.recordStep(lease, "tenant_activated");
 
     lease = await input.coordinator.renewLease(lease);
-    await input.coordinator.complete(lease, REQUIRED_STEPS);
+    await input.coordinator.complete(lease, LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS);
   } catch (error) {
     try {
       await input.coordinator.releaseLease(lease, "recovery_required");

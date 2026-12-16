@@ -8,7 +8,10 @@ import { MembershipAuthority } from "./core/membership/membership-authority.js";
 import { SessionAuthority } from "./core/session/session-authority.js";
 import { AccountAuthority } from "./core/identity/account-authority.js";
 import { CredentialAuthority } from "./core/authentication/credential-authority.js";
-import { ensureLiteOwnerBootstrap } from "./core/installation/lite-owner-bootstrap.js";
+import {
+  ensureLiteOwnerBootstrap,
+  LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS
+} from "./core/installation/lite-owner-bootstrap.js";
 import { registerAuthenticationRoutes } from "./core/authentication/authentication-routes.js";
 import { connectMongo } from "./core/persistence/mongo-connection.js";
 import { registerHealthRoutes } from "./core/health/health-routes.js";
@@ -78,11 +81,14 @@ async function start(): Promise<void> {
         ? await accountAuthority.isEnabled(ownerMembership.userId) &&
           await credentialAuthority.hasCredential(ownerMembership.userId)
         : false;
+      const completedSteps = new Set(bootstrapStatus?.completedSteps ?? []);
+      const bootstrapStepsComplete = LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS.every(step => completedSteps.has(step));
       const liteTenantReady =
         editionProfile.id === "lite"
           ? tenantStatus.total === 1 &&
             tenantStatus.active === 1 &&
             bootstrapState === "completed" &&
+            bootstrapStepsComplete &&
             ownerAccountReady
           : null;
       return {
