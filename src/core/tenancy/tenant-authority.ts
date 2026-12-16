@@ -87,7 +87,7 @@ export class TenantAuthority {
       {
         _id: normalizedId,
         installationId: this.installationId,
-        edition: "lite"
+        edition: this.profile.id
       },
       { $set: { name: name.trim(), updatedAt: new Date() } }
     );
@@ -97,17 +97,21 @@ export class TenantAuthority {
     const tenant = await this.tenants.findOne({
       _id: normalizedId,
       installationId: this.installationId,
-      edition: "lite"
+      edition: this.profile.id
     });
     if (!tenant) throw new Error("Renamed Tenant could not be reloaded");
     return tenant;
   }
 
   async activateTenant(tenantId: string): Promise<TenantRecord> {
+    if (typeof tenantId !== "string" || !tenantId.trim()) {
+      throw new EditionPolicyError("A valid Tenant ID is required");
+    }
+    const normalizedId = tenantId.trim();
     const now = new Date();
     const result = await this.tenants.updateOne(
       {
-        _id: tenantId,
+        _id: normalizedId,
         installationId: this.installationId,
         edition: this.profile.id,
         state: { $in: ["provisioning", "active"] }
@@ -117,13 +121,20 @@ export class TenantAuthority {
     if (result.matchedCount !== 1) {
       throw new EditionPolicyError("Tenant cannot be activated for this installation");
     }
-    const tenant = await this.tenants.findOne({ _id: tenantId });
+    const tenant = await this.tenants.findOne({
+      _id: normalizedId,
+      installationId: this.installationId,
+      edition: this.profile.id
+    });
     if (!tenant) throw new Error("Activated Tenant could not be reloaded");
     return tenant;
   }
 
   async createTenant(command: TenantCreationCommand): Promise<TenantRecord> {
-    if (!command.name.trim()) throw new EditionPolicyError("Tenant name is required");
+    if (!command || typeof command !== "object" || typeof command.name !== "string" ||
+        !command.name.trim() || command.name.trim().length > 120) {
+      throw new EditionPolicyError("Tenant name must contain between 1 and 120 characters");
+    }
 
     if (this.profile.id === "lite" && command.authority !== "installation-bootstrap") {
       throw new EditionPolicyError("Lite Tenant creation is reserved for installation bootstrap");
