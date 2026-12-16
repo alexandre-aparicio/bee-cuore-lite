@@ -48,7 +48,7 @@ async function start(): Promise<void> {
 
     const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority, tenantAuthority);
     await sessionAuthority.ensureIndexes();
-    registerMemberRoutes(app, membershipAuthority, sessionAuthority);
+    registerMemberRoutes(app, membershipAuthority, sessionAuthority, accountAuthority);
 
     const credentialAuthority = new CredentialAuthority(database.db);
     await credentialAuthority.ensureIndexes();
