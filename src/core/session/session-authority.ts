@@ -118,9 +118,6 @@ export class SessionAuthority {
     if (command.scope === "tenant" && !command.tenantId?.trim()) {
       throw new Error("Tenant sessions require an authorized Tenant");
     }
-    if (command.locationId && command.scope !== "tenant") {
-      throw new Error("Location scope requires Tenant scope");
-    }
     // Lite has no Location Authority yet. A caller-supplied Location ID is
     // not proof of membership in that Location, so do not mint scoped sessions.
     if (command.locationId !== undefined) throw new InvalidSessionError();
@@ -187,9 +184,7 @@ export class SessionAuthority {
       typeof session.principal.id !== "string" ||
       !session.principal.id.trim() ||
       session.principal.kind !== "human" ||
-      (session.tenantId !== undefined &&
-        (typeof session.tenantId !== "string" || !session.tenantId.trim())) ||
-      (session.scope === "tenant" && (typeof session.tenantId !== "string" || !session.tenantId.trim())) ||
+      typeof session.tenantId !== "string" || !session.tenantId.trim() ||
       session.locationId !== undefined
     ) {
       // Retire legacy Location-scoped sessions too: Lite cannot validate their
