@@ -7,6 +7,7 @@ import type { TemplateRegistry } from "../registry/template-registry.js";
 import { findBrowserTemplatePackage, listBrowserTemplatePackages } from "../registry/browser-package-catalog.js";
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
+import { renderTemplateSurface } from "../rendering/surface-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
 export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateRegistry): void {
