@@ -99,6 +99,10 @@ export class SessionAuthority {
     if (command.scope !== "platform" && command.scope !== "tenant") {
       throw new Error("Session scope is invalid");
     }
+    const principal: AuthenticatedPrincipal = Object.freeze({
+      kind: command.principal.kind,
+      id: command.principal.id.trim()
+    });
     if (command.tenantId !== undefined && (typeof command.tenantId !== "string" || !command.tenantId.trim())) {
       throw new Error("A valid Tenant ID is required");
     }
@@ -138,7 +142,7 @@ export class SessionAuthority {
     }
     if (command.scope === "tenant" && command.tenantId) {
       const authorizationContext = createExecutionContext({
-        principal: command.principal,
+        principal,
         installationId: this.installationId,
         scope: "tenant",
         tenantId: command.tenantId,
@@ -153,7 +157,7 @@ export class SessionAuthority {
     const record: SessionRecord = {
       id: randomUUID(),
       tokenHash: createHash("sha256").update(token).digest("hex"),
-      principal: Object.freeze({ ...command.principal }),
+      principal,
       scope: command.scope,
       ...(command.tenantId ? { tenantId: command.tenantId.trim() } : {}),
       ...(command.locationId ? { locationId: command.locationId.trim() } : {}),
