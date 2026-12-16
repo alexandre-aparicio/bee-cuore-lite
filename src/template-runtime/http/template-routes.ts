@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
 import { CORE_COMPONENT_PROP_KEYS } from "../contracts/core-component-props.validator.js";
 import type { TemplateRegistry } from "../registry/template-registry.js";
+import { findBrowserTemplatePackage, listBrowserTemplatePackages } from "../registry/browser-package-catalog.js";
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 
@@ -28,6 +29,11 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
     if (!template) return reply.code(404).send({ valid: false, issues: [{ path: "template", message: "Template version is not registered" }] });
     const issues = validateComposition(request.body.composition, template.manifest);
     return reply.code(issues.length ? 422 : 200).send({ valid: issues.length === 0, issues });
+  });
+
+  app.get("/template-runtime/packages", async (_request, reply) => {
+    reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return { schemaVersion: 1, items: listBrowserTemplatePackages(registry) };
   });
 
   app.get("/template-runtime/browser-runtime.js", async (_request, reply) => {
@@ -58,16 +64,17 @@ export function registerTemplateRoutes(app: FastifyInstance, registry: TemplateR
       }
     }
   }, async (request, reply) => {
-    const template = registry.list().find(item =>
-      item.manifest.id === request.params.templateId &&
-      item.manifest.stylesheet === request.params.stylesheet &&
-      item.manifest.version === request.query.v
+    const browserPackage = findBrowserTemplatePackage(
+      registry,
+      request.params.templateId,
+      request.params.stylesheet,
+      request.query.v
     );
-    if (!template) return reply.code(404).send({ error: "Template stylesheet version is not registered" });
+    if (!browserPackage) return reply.code(404).send({ error: "Template stylesheet version is not registered" });
 
     try {
       const css = await readFile(
-        resolve(process.cwd(), "assets", "templates", template.manifest.id, template.manifest.stylesheet!),
+        resolve(process.cwd(), "assets", "templates", browserPackage.id, browserPackage.stylesheet),
         "utf8"
       );
       reply.header("Cache-Control", "public, max-age=31536000, immutable");
