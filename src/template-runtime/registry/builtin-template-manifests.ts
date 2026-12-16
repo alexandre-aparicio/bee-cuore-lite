@@ -16,6 +16,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     runtimeRange: "^1.0.0",
     entrypoints: ["application"],
     layouts: ["dashboard", "public"],
+    navigationVariant: "sidebar",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
       { id: "catalogue", label: "Catálogo", href: "/dashboard#catalogue", icon: "▦" },
@@ -33,6 +34,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     runtimeRange: "^1.0.0",
     entrypoints: ["application"],
     layouts: ["dashboard", "public"],
+    navigationVariant: "horizontal",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
       { id: "catalogue", label: "Catálogo", href: "/dashboard#catalogue", icon: "▦" },
@@ -50,6 +52,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     runtimeRange: "^1.0.0",
     entrypoints: ["application"],
     layouts: ["dashboard", "public"],
+    navigationVariant: "compact",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
       { id: "catalogue", label: "Catálogo", href: "/dashboard#catalogue", icon: "▦" },
