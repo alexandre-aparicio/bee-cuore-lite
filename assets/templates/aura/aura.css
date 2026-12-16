@@ -1,0 +1,119 @@
+/* Aura skin: template-scoped custom CSS, migrated from the V1 Aura stylesheet. */
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap");
+
+.bee-template-aura {
+  --bee-ui-page: #f7f7fc;
+  --bee-ui-surface: #fff;
+  --bee-ui-input: #fff;
+  --bee-ui-text: #24233a;
+  --bee-ui-muted: #77758d;
+  --bee-ui-border: #e7e5f0;
+  --bee-ui-accent: #6d5dfc;
+  --bee-ui-focus: #a5a0ff;
+  --bee-ui-nav-active: #efedff;
+  --bee-ui-radius-card: 1rem;
+  --bee-ui-radius-control: .65rem;
+  --bee-ui-card-padding: 1.5rem;
+  --bee-ui-shadow-card: 0 8px 28px rgb(34 30 75 / 5%);
+}
+
+.bee-template-aura .bee-ui-page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .7rem;
+  min-width: 0;
+  margin: 0 0 2rem;
+  font-family: "Lexend", sans-serif;
+}
+
+.bee-template-aura .bee-ui-page-header__identity,
+.bee-template-aura .bee-ui-page-header__actions {
+  min-width: 0;
+  font-family: "Lexend", sans-serif;
+}
+
+.bee-template-aura .bee-ui-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  color: #64748b;
+  font-family: "Lexend", sans-serif;
+  font-size: .875rem;
+  line-height: 1.5rem;
+}
+
+.bee-template-aura .bee-ui-breadcrumbs a {
+  color: #64748b;
+  font: 500 .875rem/1.5rem "Lexend", sans-serif;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.bee-template-aura .bee-ui-breadcrumbs a:hover { color: #334e86; }
+.bee-template-aura .bee-ui-breadcrumbs a:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid #7188b8;
+  outline-offset: 3px;
+}
+.bee-template-aura .bee-ui-breadcrumbs > span[aria-hidden="true"] { color: #a3adbd; }
+.bee-template-aura .bee-ui-breadcrumbs > span:not([aria-hidden="true"]) {
+  color: #172033;
+  font-weight: 500;
+}
+
+.bee-template-aura .bee-ui-page-title {
+  display: block;
+  min-width: 0;
+  margin: 1.15rem 0 0;
+  color: #172033;
+  font: 500 clamp(1.65rem, 2.4vw, 2rem)/1.3 "Lexend", sans-serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.bee-template-aura .bee-ui-page-description {
+  display: block;
+  min-width: 0;
+  max-width: 54rem;
+  margin: .05rem 0 0;
+  color: #475569;
+  font: 400 1rem/1.55 "Lexend", sans-serif;
+}
+
+.bee-template-aura bee-ui-catalog-table { display: block; width: 100%; min-width: 0; }
+.bee-template-aura .bee-ui-catalog-table__scroll { width: 100%; overflow-x: auto; }
+.bee-template-aura bee-ui-catalog-table table {
+  width: 100%; min-width: 650px; border-collapse: collapse; text-align: left; font-size: .875rem;
+}
+.bee-template-aura bee-ui-catalog-table thead {
+  background-color: #fff7ed; color: #9a3412; font-size: .75rem; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase;
+}
+.bee-template-aura bee-ui-catalog-table th,
+.bee-template-aura bee-ui-catalog-table td { padding: .75rem 1rem; }
+.bee-template-aura bee-ui-catalog-table tbody tr {
+  border-top: 1px solid #ffedd5; transition: background-color 140ms ease;
+}
+.bee-template-aura bee-ui-catalog-table tbody tr:hover { background-color: #fff7ed; }
+.bee-template-aura bee-ui-catalog-table tbody td { color: #334155; }
+
+@media (max-width: 640px) {
+  .bee-template-aura .bee-ui-page-header { gap: .55rem; margin-bottom: 1.5rem; }
+  .bee-template-aura .bee-ui-page-title { margin-top: .75rem; font-size: 1.55rem; }
+  .bee-template-aura .bee-ui-page-description { font-size: .9rem; }
+}
+
+html[data-bee-active-mode="dark"].bee-template-aura {
+  --bee-ui-page: #11121a; --bee-ui-surface: #191b24; --bee-ui-input: #141620;
+  --bee-ui-text: #f2f1f8; --bee-ui-muted: #a5a3b4; --bee-ui-border: #303341;
+  --bee-ui-accent: #a78bfa; --bee-ui-focus: #c4b5fd; --bee-ui-nav-active: #292438;
+}
+html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table thead {
+  background-color: rgb(124 45 18 / 0.2); color: #fed7aa;
+}
+html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody tr { border-top-color: #334155; }
+html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody tr:hover { background-color: rgb(30 41 59 / 0.6); }
+html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody td { color: #cbd5e1; }
