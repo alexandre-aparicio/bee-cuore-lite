@@ -16,6 +16,7 @@ const ELEMENTS: Readonly<Record<string, string>> = Object.freeze({
   "bee-ui-app-shell": "div",
   "bee-ui-topbar": "header",
   "bee-ui-sidebar": "aside",
+  "bee-ui-navigation-menu": "nav",
   "bee-ui-page": "main",
   "bee-ui-page-header": "header",
   "bee-ui-breadcrumbs": "nav",
@@ -58,6 +59,18 @@ export function renderCompositionToHtml(
     const tag = ELEMENTS[node.componentId] ?? "div";
     const props = node.props ?? {};
     const text = textFor(node.componentId, props);
+    if (node.componentId === "bee-ui-navigation-menu") {
+      const items = Array.isArray(props.items) ? props.items : [];
+      const links = items.flatMap(item => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+        const entry = item as Record<string, unknown>;
+        if (typeof entry.id !== "string" || typeof entry.label !== "string"
+          || typeof entry.href !== "string" || !entry.href.startsWith("/") || entry.href.startsWith("//")) return [];
+        const icon = typeof entry.icon === "string" ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>` : "";
+        return [`<a href="${escapeHtml(entry.href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
+      });
+      return `<nav data-bee-component="bee-ui-navigation-menu" aria-label="Navegación principal">${links.join("")}</nav>`;
+    }
     const href = node.componentId === "bee-ui-action-button" ? safeHref(props.href) : null;
     const attributes = ` data-bee-component="${escapeHtml(node.componentId)}"`;
     const children = Object.entries(node.slots ?? {}).map(([slot, nodes]) => {
