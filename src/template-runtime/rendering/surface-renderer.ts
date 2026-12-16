@@ -1,4 +1,5 @@
 import type { TemplateManifest } from "../contracts/manifest.contract.js";
+import { renderCompositionToHtml } from "./composition-renderer.js";
 
 export interface SurfaceRenderOptions {
   readonly surface: "dashboard" | "public";
@@ -28,11 +29,12 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   const canonical = options.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}">` : "";
   const navigationVariant = manifest.navigationVariant ?? "sidebar";
   const stylesheet = `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
-  const navigation = manifest.navigation.map(item =>
-    `<a class="bee-ui-navigation-menu__item" href="${escapeHtml(safePath(item.href))}" data-menu-item="${escapeHtml(item.id)}">${item.icon ? `<span aria-hidden="true">${escapeHtml(item.icon)}</span>` : ""}<span>${escapeHtml(item.label)}</span></a>`
-  ).join("");
+  const navigation = renderCompositionToHtml({
+    componentId: "bee-ui-navigation-menu",
+    props: { items: manifest.navigation, variant: navigationVariant }
+  }, manifest);
   const shell = surface === "dashboard"
-    ? `<header class="bee-ui-topbar"><a href="/dashboard" class="bee-ui-brand">Bee Cuore Lite</a><label>Plantilla <select id="bee-template-choice" aria-label="Cambiar plantilla"></select></label></header><div class="bee-ui-app-shell"><aside class="bee-ui-sidebar"><nav class="bee-ui-navigation-menu" data-navigation-variant="${navigationVariant}" aria-label="Navegación principal">${navigation}</nav></aside><main id="bee-ui-content" class="bee-ui-content">${options.content}</main></div><script type="module">import { BeeLiteTemplateRuntime } from "/template-runtime/browser-runtime.js";const runtime=new BeeLiteTemplateRuntime();const select=document.getElementById("bee-template-choice");runtime.initialize({templateId:"${escapeHtml(manifest.id)}"}).then(items=>{select.replaceChildren(...items.map(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.id;option.selected=item.id==="${escapeHtml(manifest.id)}";return option;}));});select.addEventListener("change",()=>runtime.activate(select.value));</script>`
+    ? `<header class="bee-ui-topbar"><a href="/dashboard" class="bee-ui-brand">Bee Cuore Lite</a><label>Plantilla <select id="bee-template-choice" aria-label="Cambiar plantilla"></select></label></header><div class="bee-ui-app-shell"><aside class="bee-ui-sidebar">${navigation}</aside><main id="bee-ui-content" class="bee-ui-content">${options.content}</main></div><script type="module">import { BeeLiteTemplateRuntime } from "/template-runtime/browser-runtime.js";const runtime=new BeeLiteTemplateRuntime();const select=document.getElementById("bee-template-choice");runtime.initialize({templateId:"${escapeHtml(manifest.id)}"}).then(items=>{select.replaceChildren(...items.map(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.id;option.selected=item.id==="${escapeHtml(manifest.id)}";return option;}));});select.addEventListener("change",()=>runtime.activate(select.value));</script>`
     : `<main id="bee-public-content" class="bee-ui-public-content">${options.content}</main>`;
   const seo = surface === "public"
     ? `<meta name="description" content="${description}"><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${canonical}`
