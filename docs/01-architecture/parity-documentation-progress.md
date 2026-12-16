@@ -58,7 +58,7 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 11. Lifecycle y selección persistente.
 12. Verificación de ejecución/build/navegador.
 
-**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados y los siete ficheros centrales comparados tienen SHA idéntico. Por tanto, la paridad del backend del Template Runtime es 100%. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
+**Resultado estático:** Bee Cuore V2 cumple 9/12 hitos (75%); Bee Cuore Lite cumple 8/12 (66,7%). En ambos, los hitos backend 1–6 están implementados. Seis de los siete ficheros centrales comparados conservan SHA idéntico; `template-routes.ts` es una extensión Lite que añade el catálogo visual y la entrega segura de CSS. Los contratos y validadores comunes permanecen alineados. La diferencia actual es de 8,3 puntos porcentuales. Lite ya sirve skins CSS versionadas y dispone de un módulo de navegador propio para activar/sustituir la hoja y gestionar apariencia; no acredita todavía renderer dinámico ni integración con sesión.
 
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
