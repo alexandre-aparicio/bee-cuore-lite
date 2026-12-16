@@ -5,6 +5,7 @@ import { InstallationAuthority } from "./core/installation/installation-authorit
 import { BootstrapCoordinator } from "./core/installation/bootstrap-coordinator.js";
 import { TenantAuthority } from "./core/tenancy/tenant-authority.js";
 import { MembershipAuthority } from "./core/membership/membership-authority.js";
+import { registerMemberRoutes } from "./core/membership/membership-routes.js";
 import { SessionAuthority } from "./core/session/session-authority.js";
 import { AccountAuthority } from "./core/identity/account-authority.js";
 import { CredentialAuthority } from "./core/authentication/credential-authority.js";
@@ -47,6 +48,7 @@ async function start(): Promise<void> {
 
     const sessionAuthority = new SessionAuthority(database.db, installationId, membershipAuthority, accountAuthority, tenantAuthority);
     await sessionAuthority.ensureIndexes();
+    registerMemberRoutes(app, membershipAuthority, sessionAuthority);
 
     const credentialAuthority = new CredentialAuthority(database.db);
     await credentialAuthority.ensureIndexes();
