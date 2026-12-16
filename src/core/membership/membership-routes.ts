@@ -3,13 +3,15 @@ import type { FastifyInstance } from "fastify";
 import type { MembershipAuthority, MembershipState } from "../membership/membership-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
+import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 
 /** Tenant-local member administration. All identity and scope comes from the bearer session. */
 export function registerMemberRoutes(
   app: FastifyInstance,
   memberships: MembershipAuthority,
   sessions: SessionAuthority,
-  accounts: AccountAuthority
+  accounts: AccountAuthority,
+  tenants: TenantAuthority
 ): void {
   const resolveContext = async (authorization: string | undefined) => {
     if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
@@ -51,6 +53,58 @@ export function registerMemberRoutes(
       });
     } catch {
       return reply.code(400).send({ error: "Account profile could not be updated" });
+    }
+  });
+
+  app.get("/tenant/profile", async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context || context.scope !== "tenant" || !context.tenantId) {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+    try {
+      const membership = await memberships.resolveCurrent(context);
+      const tenant = await tenants.getInstallationTenant();
+      if (!tenant || tenant._id !== context.tenantId) {
+        return reply.code(404).send({ error: "Tenant not found" });
+      }
+      return reply.send({
+        tenant: {
+          id: tenant._id,
+          name: tenant.name,
+          state: tenant.state,
+          role: membership.role
+        }
+      });
+    } catch {
+      return reply.code(403).send({ error: "Tenant access is not authorized" });
+    }
+  });
+
+  app.patch<{ Body: { name: string } }>("/tenant/profile", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["name"],
+        additionalProperties: false,
+        properties: { name: { type: "string", minLength: 1, maxLength: 120 } }
+      }
+    }
+  }, async (request, reply) => {
+    const context = await resolveContext(request.headers.authorization);
+    if (!context || context.scope !== "tenant" || !context.tenantId) {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+    try {
+      const membership = await memberships.resolveCurrent(context);
+      if (membership.role !== "owner") {
+        return reply.code(403).send({ error: "Only the Tenant Owner can rename this Tenant" });
+      }
+      const tenant = await tenants.renameTenant(context.tenantId, request.body.name);
+      return reply.send({
+        tenant: { id: tenant._id, name: tenant.name, state: tenant.state }
+      });
+    } catch {
+      return reply.code(400).send({ error: "Tenant profile could not be updated" });
     }
   });
 
