@@ -54,6 +54,22 @@ export class TemplateRegistry {
     if (!isUniqueNonEmptyStringArray(manifest.entrypoints) || !isUniqueNonEmptyStringArray(manifest.layouts)) {
       throw new Error("Template entrypoints and layouts must be non-empty arrays of unique strings");
     }
+    if (manifest.layouts.some(layout => layout !== "dashboard" && layout !== "public")) {
+      throw new Error("Template layouts must use supported dashboard or public surfaces");
+    }
+    if (!Array.isArray(manifest.navigation) || manifest.navigation.length > 100) {
+      throw new Error("Template navigation must be a bounded array");
+    }
+    const navigationIds = new Set<string>();
+    for (const item of manifest.navigation) {
+      if (!item || typeof item.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(item.id)
+        || navigationIds.has(item.id) || typeof item.label !== "string" || !item.label.trim()
+        || typeof item.href !== "string" || !item.href.startsWith("/") || item.href.startsWith("//")
+        || (item.icon !== undefined && typeof item.icon !== "string")) {
+        throw new Error("Template navigation contains an invalid or duplicate item");
+      }
+      navigationIds.add(item.id);
+    }
     if (!Array.isArray(manifest.components) || !manifest.components.length) {
       throw new Error("Template must declare at least one component");
     }
