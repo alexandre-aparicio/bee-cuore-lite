@@ -122,3 +122,10 @@ Object.defineProperty(window, "BeeTemplateIntentRegistry", {
   writable: false,
   value: Object.freeze({ register: registerIntentHandlers })
 });
+
+if (document.body?.getAttribute("data-bee-page-id") === "dashboard") {
+  registerIntentHandlers("dashboard", {
+    "navigate-public-site": () => window.location.assign("/dashboard/public"),
+    "navigate-template-settings": () => window.location.assign("/dashboard/settings")
+  });
+}
