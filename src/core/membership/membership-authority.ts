@@ -308,7 +308,7 @@ export class MembershipAuthority {
       throw new Error("Admins may manage only non-administrative member memberships");
     }
     const targetRoleFilter = actor.role === "admin"
-      ? { $in: ["member", "guest"] }
+      ? { $in: ["manager", "member", "guest"] }
       : { $ne: "owner" };
     const result = await this.memberships.updateOne(
       {
