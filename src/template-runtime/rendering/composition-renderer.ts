@@ -333,7 +333,8 @@ function renderSpecial(
       const entry = item as Record<string, unknown>;
       if (typeof entry.id !== "string" || typeof entry.label !== "string") return [];
       const active = entry.active === true || entry.id === props.activeId;
-      return [`<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}" data-tab-id="${escapeHtml(entry.id)}">${escapeHtml(entry.label)}</button>`];
+      const prefix = typeof props.idPrefix === "string" && /^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(props.idPrefix) ? props.idPrefix : "bee-tab";
+      return [`<button type="button" id="${escapeHtml(prefix)}-${escapeHtml(entry.id)}" role="tab" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}" data-tab-id="${escapeHtml(entry.id)}">${escapeHtml(entry.label)}</button>`];
     }).join("");
     return `<nav class="bee-ui-tabs" data-bee-component="bee-ui-tabs" aria-label="${textValue(props.ariaLabel ?? "Pestañas")}"${attributes}><div role="tablist" data-tab-prefix="${escapeHtml(String(props.idPrefix ?? "bee-tab"))}">${buttons}</div></nav>`;
   }
