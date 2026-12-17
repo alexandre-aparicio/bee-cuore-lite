@@ -169,7 +169,7 @@
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | SEC-01 | Manifest/template no puede decidir autorización ni Tenant. | PARCIAL — auditoría completa pendiente | PARCIAL — auditoría completa pendiente | La autorización permanece en backend/página. |
-| SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | PARCIAL — binding runtime pendiente | PARCIAL — renderer visual pendiente | Solo props y referencias declarativas permitidas. |
+| SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | PARCIAL — binding runtime pendiente | HECHO estáticamente — renderer recibe composición y datos de página acotados, sin DB/servicios/autoridad | Lite: `CompositionRenderContext` solo admite `pageData`, `pageId` y `componentData`; las colecciones se filtran por allowlist y JSON bounded. Auditoría estática. |
 | SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | PARCIAL — revisar runtime navegador | No usar eval ni scripts no confiables. |
 | SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | PARCIAL; ejecución NO VERIFICADA | Verificar colisiones y salida de superficie. |
 | SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | PARCIAL | No dejar aplicación en estado visual roto. |
@@ -196,9 +196,9 @@
 
 ## 11. Bloqueos y decisiones explícitas
 
-1. **Renderer dinámico:** es el bloqueo funcional principal. Cuore tiene componentes Angular, pero no el renderer recursivo que los materialice desde composición. Lite tiene renderer HTML genérico, pero no componentes visuales funcionales.
-2. **Lite UI:** el catálogo de IDs no cuenta como Bee UI implementada. Debe existir una capa visual real independiente, con componentes, estados, interacción y accesibilidad equivalentes por contrato.
-3. **Slots y bindings:** los metadatos tipados existentes cubren solo componentes especiales concretos. No declarar listo el catálogo entero.
+1. **Renderer dinámico Cuore:** sigue pendiente el outlet/renderer Angular recursivo en Cuore. Lite ya tiene renderer SSR independiente, registro exacto de 41 componentes, slots, datos de página y bridge de intents; su verificación de ejecución en navegador sigue pendiente.
+2. **Lite UI:** la capa SSR/HTML independiente está implementada y conectada en Dashboard/Public, con página de referencia de 41 componentes, handlers allowlisted y catálogo de iconos alineado con Cuore. Quedan sin verificar la ejecución en navegador, accesibilidad efectiva y fidelidad visual de los tres skins.
+3. **Slots y bindings:** en Lite, projection/template/part, pageData y componentData están conectados estáticamente; en Cuore el outlet y la resolución dinámica continúan pendientes. No extrapolar el estado de una edición a la otra.
 4. **Lifecycle:** un registry que registra manifests no equivale a instalar, habilitar, seleccionar, actualizar, deshabilitar, desinstalar y hacer rollback.
 5. **CSS Lite:** el repositorio contiene CSS y `browser-runtime.js`; no describirlo como ausente. La integración con un shell UI completo y la selección persistente siguen pendientes.
 6. **40/41 componentes:** el código actual contiene 41 IDs/componentes según la inspección de árbol; hay documentación que aún dice 40. Reconciliar inventario y manifests antes de declarar cobertura.
