@@ -1,24 +1,22 @@
 # Usuarios, roles y permisos en Bee Cuore Lite
 
 - **Rama:** `main` (documentación consolidada).
-- **Autoridad compartida:** Bee Cuore V2 — Bee Access, Membership Authority, Execution Context y Resource Authorization.
-- **Estado:** perfil Lite documentado; implementación y conformidad runtime no acreditadas.
+- **Referencia de contratos:** Bee Cuore V2 — Bee Access, Membership Authority, Execution Context y Resource Authorization. Lite mantiene authorities y runtime propios.
+- **Estado:** membership y roles básicos implementados parcialmente; autorización universal y conformidad runtime pendientes. Ver [FIX Lite](fix-lite-parity.md).
 
 ## 1. Objetivo
 
-Definir un modelo inicial de autorización sencillo para una instalación Lite, sin crear un sistema de permisos independiente del utilizado por Bee Cuore.
-
-Lite reduce el catálogo de roles visibles y administrables, pero conserva la compatibilidad técnica con el modelo de permisos y con los permisos declarados por los módulos.
+Definir un modelo de roles para una instalación Lite, alineado por contrato con Bee Cuore pero implementado en el runtime independiente de Lite. Lite no importa Bee Access ni Resource Authorization de Cuore.
 
 ## 2. Organización y usuarios
 
-Una instalación Lite tiene exactamente un Tenant operativo, una organización vinculada y puede gestionar varias localizaciones dentro del Tenant. Puede contener múltiples Global Accounts, cada una con una TenantMembership que determina su pertenencia y rol.
+Una instalación Lite tiene exactamente un Tenant operativo, que es su única organización conceptual; no existe entidad Organization/CustomerCompany separada. Puede contener varias cuentas locales, cada una con una membership en el Tenant. Locations físicas están pendientes de aprobación.
 
-El contexto Tenant se fija por instalación y se valida en backend mediante Session Authority y Membership Authority. No existe selector de Tenant en Lite. `locationId` es un scope adicional cuando un dominio lo requiere; no sustituye `tenantId`. Véase [Modelo Tenant y localizaciones](tenant-model.md).
+El contexto Tenant se fija por instalación y se valida en backend mediante `SessionAuthority` y `MembershipAuthority`. No existe selector de Tenant. No hay `locationId` en el runtime Lite hasta aprobar el modelo Location. Véase [Modelo Tenant](tenant-model.md).
 
 ## 3. Roles iniciales
 
-El catálogo de Lite se limita inicialmente a cuatro roles predefinidos:
+El catálogo implementado de Lite contempla cinco roles predefinidos:
 
 | Rol | Responsabilidad |
 |---|---|
@@ -27,7 +25,7 @@ El catálogo de Lite se limita inicialmente a cuatro roles predefinidos:
 | Member | Utiliza la aplicación y los módulos para los que tenga permisos. |
 | Guest | Acceso restringido a las funcionalidades que se le permitan expresamente. |
 
-Lite no expone inicialmente los roles `Super Admin`, `Manager` ni los roles personalizados de Bee Cuore.
+Lite no expone `Super Admin` ni roles personalizados asignables. `Manager` sí existe y puede asignarse desde la API. `Custom` permanece sin asignación hasta disponer de catálogo y policy engine.
 
 Esta reducción afecta al catálogo de roles del producto y a las opciones de administración. No implica eliminar del motor común la capacidad de interpretar permisos ni crear un motor de autorización alternativo.
 
@@ -35,7 +33,7 @@ Esta reducción afecta al catálogo de roles del producto y a las opciones de ad
 
 Estos roles no son equivalentes.
 
-- **Owner** es el propietario de la única organización de una instalación Lite. Tiene autoridad sobre esa organización, sus usuarios y su configuración, dentro de los límites de la edición.
+- **Owner** es el propietario del Tenant único de una instalación Lite. Tiene autoridad sobre el Tenant y sus memberships, dentro de los límites de la edición.
 - **Super Admin** es una identidad privilegiada de la plataforma Bee Cuore, utilizada para operar y administrar la plataforma multi-tenant. No forma parte del modelo de roles de Lite.
 
 La cuenta inicial creada durante la instalación Lite recibe el rol `Owner`, no una identidad de Super Admin.
@@ -47,7 +45,7 @@ La cuenta inicial creada durante la instalación Lite recibe el rol `Owner`, no 
 - Se establece durante la instalación inicial.
 - Es la máxima autoridad de la organización.
 - Puede administrar usuarios, configuración y módulos.
-- Puede transferir la propiedad a otro usuario.
+- La transferencia de propiedad no está implementada; requiere flujo explícito y auditable.
 - La instalación debe conservar siempre al menos un Owner activo.
 - No puede eliminarse a sí mismo si es el último Owner.
 
@@ -75,26 +73,22 @@ Los detalles de cada permiso deben definirse mediante claves estables, no median
 
 ## 5.1 Autoridades y ownership
 
-Lite utiliza el mismo modelo de autorización de Bee Cuore V2. La distribución de una interfaz más sencilla no crea un motor alternativo.
+Lite implementa comprobaciones básicas de rol en `MembershipAuthority`. El modelo de Bee Cuore V2 es referencia de contrato; el pipeline universal de autorización aún no está implementado en Lite.
 
-- **Global Account / Bee Accounts:** identifica la cuenta y su estado global.
-- **Bee Authentication / Session Authority:** autentica y mantiene la sesión.
-- **Membership Authority:** crea, suspende, reactiva y revoca TenantMembership.
-- **Bee Access / Tenant Authorization Authority:** publica el catálogo de permisos, compone grants por rol y administra las políticas de alcance permitidas.
-- **Resource Authorization Authority + owner del recurso:** evalúan ACL, ownership, estado y relación con el objeto concreto.
-- **Entitlements:** determinan disponibilidad comercial/operativa; no son permisos ni ACL.
+- **`AccountAuthority`:** identifica la cuenta local y su estado.
+- **`CredentialAuthority`:** verifica credenciales y cambia contraseña.
+- **`SessionAuthority`:** autentica el contexto y revoca sesiones.
+- **`MembershipAuthority`:** crea y resuelve membership, roles básicos y estados.
+- **Bee Access/Resource Authorization equivalentes:** pendientes; los checks actuales de Owner/Admin no sustituyen un policy engine ni ACL por recurso.
+- **Entitlements:** no implementados como pipeline universal Lite; no son permisos ni ACL.
 
-Los módulos no leen colecciones privadas de memberships o políticas, no calculan un segundo catálogo de permisos y no deciden autorización por el mero nombre del rol.
+Cuando se incorpore Module Runtime, los módulos no deberán leer colecciones privadas de memberships ni decidir autorización por el mero nombre del rol.
 
 ## 6. Modelo de permisos
 
 El motor debe trabajar con permisos explícitos.
 
-- El núcleo define el catálogo de permisos propios.
-- Cada módulo puede declarar sus propios permisos.
-- Los roles Lite reciben grants predeterminados controlados y versionados desde el catálogo común de permisos.
-- Las APIs verifican permisos en el servidor mediante el contexto tipado y la autoridad correspondiente.
-- La interfaz puede ocultar acciones no disponibles, pero nunca sustituye la autorización del servidor.
+- El objetivo futuro es un catálogo de permisos y policies versionado, con permisos por módulo y evaluación server-side. El runtime actual aún no dispone de ese catálogo universal; las rutas implementadas aplican checks explícitos de rol y membership. La interfaz nunca sustituirá la autorización del servidor.
 
 La reducción del catálogo de roles no debe impedir que los módulos declaren permisos nuevos ni que el motor los evalúe.
 
@@ -102,27 +96,27 @@ Los permisos sensibles de administración —por ejemplo, gestión de membership
 
 ## 7. Compatibilidad con Bee Cuore
 
-En la rama de referencia `agente-dos`, Bee Cuore dispone de los roles `super_admin`, `owner`, `admin`, `manager`, `member`, `guest` y `custom`. También dispone de políticas de permisos personalizados y restricciones de permisos.
+En Bee Cuore V2, los roles de Tenant incluyen Owner, Admin, Manager, Member, Guest y Custom; Super Admin pertenece a Platform Identity y no es un rol Tenant. La implementación de Lite replica las reglas básicas compatibles, sin importar el core.
 
 Lite no necesita exponer todas esas opciones en su experiencia inicial.
 
-La implementación debe reutilizar Bee Access y el motor común de Tenant Authorization, y definir un perfil de roles Lite que limite qué roles pueden asignarse en esa edición. Lite expone inicialmente Owner, Admin, Member y Guest; no habilita la administración de custom roles en el perfil inicial. Esta restricción de producto no crea otro motor ni impide que el catálogo común evalúe permisos declarados por módulos.
+La implementación Lite debe mantener las reglas de asignación compatibles con Bee Cuore mediante su propia autoridad. Owner puede gestionar roles no-Owner; Admin solo puede gestionar Manager/Member/Guest. `Custom` no se asigna hasta implementar su registro y políticas.
 
-La evolución Lite → Bee Cuore conserva la Global Account y mapea la TenantMembership/roles mediante un procedimiento explícito. No se debe asignar automáticamente PlatformMembership ni un rol de plataforma a un Owner de Lite.
+La migración Lite → Cuore requiere proceso explícito para cuentas, credenciales y memberships. No debe asignar automáticamente PlatformMembership ni un rol de plataforma al Owner Lite.
 
 ## 8. Seguridad e integridad
 
 - La autorización se valida en backend.
-- Los permisos se resuelven a partir de Global Account, Session Authority, TenantMembership activa y el contexto de ejecución validado.
+- Los permisos básicos actuales se resuelven a partir de cuenta local, sesión, membership activa y contexto de ejecución validado.
 - No se confía en el rol enviado por el cliente.
 - El Owner está protegido frente a operaciones que puedan dejar la organización sin propietario.
 - Los módulos no pueden concederse a sí mismos permisos administrativos.
 - La instalación debe registrar los cambios relevantes de usuarios, roles y permisos.
-- Las sesiones/contextos y cachés de autorización deben quedar invalidados o reevaluados mediante Revocation Coordinator y eventos durables cuando cambien cuenta, membership, Tenant, permisos o ACL.
+- Las sesiones se revalidan contra cuenta y membership en cada resolución. Revocation Coordinator, eventos durables y caché universal de autorización siguen pendientes.
 
 ## 9. Estado y cuestiones abiertas
 
-La definición de cuatro roles es el modelo inicial de producto para Lite. Antes de considerarlo implementado deben verificarse el flujo de instalación, la creación del Owner, las invitaciones, la asignación de roles, las comprobaciones de permisos y la protección del último Owner.
+La implementación básica de roles existe, pero no se considera cerrada: faltan invitaciones/alta de miembros, matriz completa de permisos, policy engine, ACL, auditoría durable y verificación de runtime.
 
 Queda por concretar:
 
@@ -144,4 +138,4 @@ Queda por concretar:
 
 **Regla de alcance:** una TenantMembership activa es necesaria, pero no suficiente, para acceder a un recurso. La autorización efectiva compone grants, policies, ACL, estado del recurso, entitlement y contexto según corresponda. Ninguna relación de negocio, rol visible, localización o referencia opaca concede acceso por sí sola.
 
-**Estado:** adopción documental del modelo Bee Access V2; matriz exacta de grants Lite, schemas, policies y conformidad runtime pendientes.
+**Estado:** roles básicos alineados parcialmente con Cuore. Bee Access equivalente, catálogo de grants, schemas, policies y conformidad runtime siguen pendientes.
