@@ -51,7 +51,11 @@ function handleDelegatedEvent(domEventName, event) {
     return;
   }
   for (const [eventName, intent] of Object.entries(intents)) {
-    if (EVENT_TO_DOM[eventName] !== domEventName || !intent || typeof intent.actionId !== "string") continue;
+    const componentId = component.getAttribute("data-bee-component");
+    const expectedDomEvent = eventName === "valueChange" && ["bee-ui-select", "bee-ui-filter-select"].includes(componentId)
+      ? "change"
+      : EVENT_TO_DOM[eventName];
+    if (expectedDomEvent !== domEventName || !intent || typeof intent.actionId !== "string") continue;
     const payload = intent.forwardEventPayload === true
       ? eventPayload(eventName, event, component)
       : undefined;
