@@ -74,3 +74,51 @@ function handleDelegatedEvent(domEventName, event) {
 for (const eventName of ["click", "input", "change", "close"]) {
   document.addEventListener(eventName, event => handleDelegatedEvent(eventName, event), true);
 }
+
+
+const intentRegistries = new Map();
+
+function registerIntentHandlers(pageId, handlers) {
+  if (typeof pageId !== "string" || !/^[a-z][a-z0-9-]{0,79}$/.test(pageId)
+    || !handlers || typeof handlers !== "object" || Array.isArray(handlers)) {
+    throw new TypeError("Invalid Bee UI intent registry");
+  }
+  const registered = new Map();
+  for (const [actionId, handler] of Object.entries(handlers)) {
+    if (!/^[a-z][a-z0-9-]{0,79}$/.test(actionId) || typeof handler !== "function") {
+      throw new TypeError("Intent handlers must be named functions");
+    }
+    registered.set(actionId, handler);
+  }
+  intentRegistries.set(pageId, registered);
+  return () => {
+    if (intentRegistries.get(pageId) === registered) intentRegistries.delete(pageId);
+  };
+}
+
+document.addEventListener("bee:template-intent", event => {
+  const detail = event instanceof CustomEvent ? event.detail : null;
+  if (!detail || typeof detail.actionId !== "string" || typeof detail.eventName !== "string") return;
+  const pageId = document.body?.getAttribute("data-bee-page-id") || "default";
+  const handler = intentRegistries.get(pageId)?.get(detail.actionId);
+  if (!handler) return;
+  try {
+    const result = handler(Object.freeze({
+      actionId: detail.actionId,
+      eventName: detail.eventName,
+      eventPayload: detail.eventPayload
+    }), event.target);
+    if (result && typeof result.then === "function") {
+      result.catch(() => {});
+    }
+  } catch {
+    // A page handler failure must not break the surrounding surface.
+  }
+});
+
+Object.defineProperty(window, "BeeTemplateIntentRegistry", {
+  configurable: false,
+  enumerable: false,
+  writable: false,
+  value: Object.freeze({ register: registerIntentHandlers })
+});
