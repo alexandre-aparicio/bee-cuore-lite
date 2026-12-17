@@ -276,11 +276,14 @@ form.addEventListener("submit",async event=>{
       && preferences.enabledTemplateIds.includes(item.manifest.id));
     const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
-    const dashboardContent = renderCompositionToHtml({
+    const dashboardComposition: ComponentCompositionNode = {
       componentId: "bee-ui-page",
       slots: {
         header: [{ componentId: "bee-ui-page-header", slots: {
-          default: [{ componentId: "bee-ui-page-title", props: { title: "Dashboard" } }],
+          default: [{ componentId: "bee-ui-page-identity", props: {
+            title: "Dashboard",
+            description: "Área de trabajo de la instalación."
+          }}],
           actions: [{ componentId: "bee-ui-page-actions", slots: {
             end: [
               { componentId: "bee-ui-action-button", props: { label: "Sitio público" }, bindings: { actions: {
@@ -291,10 +294,15 @@ form.addEventListener("submit",async event=>{
               }}}
             ]
           }}]
-        }}],
-        default: [{ componentId: "bee-ui-page-description", props: { description: "Área de trabajo de la instalación." } }]
+        }}]
       }
-    }, registered.manifest, { pageId: "dashboard", pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } } });
+    };
+    const dashboardIssues = validateComposition(dashboardComposition, registered.manifest);
+    if (dashboardIssues.length) return reply.code(500).send({ error: "Dashboard composition is invalid", issues: dashboardIssues });
+    const dashboardContent = renderCompositionToHtml(dashboardComposition, registered.manifest, {
+      pageId: "dashboard",
+      pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } }
+    });
     const html = renderTemplateSurface({
       surface: "dashboard",
       pageId: "dashboard",
