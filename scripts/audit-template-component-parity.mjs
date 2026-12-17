@@ -59,8 +59,8 @@ if (cuoreRoot) {
     read(cuoreRoot, "src/template-runtime/catalog/core-components.ts"),
     read(cuoreRoot, "src/template-runtime/contracts/core-component-props.validator.ts")
   ]);
-  const cuoreCatalogIds = collect(cuoreCatalog, /\\bid:\\s*"(bee-ui-[a-z0-9-]+)"/g);
-  const cuorePropIds = collect(cuoreProps, /^\\s*"(bee-ui-[a-z0-9-]+)":/gm);
+  const cuoreCatalogIds = collect(cuoreCatalog, /\bid:\\s*"(bee-ui-[a-z0-9-]+)"/g);
+  const cuorePropIds = collect(cuoreProps, /^\s*"(bee-ui-[a-z0-9-]+)":/gm);
   assertUnique("Cuore CORE_COMPONENT_CATALOG", cuoreCatalogIds);
   assertUnique("Cuore CORE_COMPONENT_PROP_KEYS", cuorePropIds);
   assertSameSet("Lite vs Cuore catalog", cuoreCatalogIds, catalogIds);
