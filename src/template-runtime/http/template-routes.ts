@@ -182,6 +182,71 @@ export function registerTemplateRoutes(
     };
   });
 
+
+  app.get<{ Querystring: { next?: string } }>("/login", {
+    schema: {
+      querystring: {
+        type: "object",
+        additionalProperties: false,
+        properties: { next: { type: "string", minLength: 1, maxLength: 512 } }
+      }
+    }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const requested = request.query.next ?? "/dashboard";
+    const nextPath = requested.startsWith("/") && !requested.startsWith("//") &&
+      !requested.includes("\\") && !/[\u0000-\u001f]/.test(requested)
+      ? requested
+      : "/dashboard";
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (context) return reply.redirect(303, nextPath);
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Iniciar sesión · Bee Cuore Lite</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#20242c;background:#f8fafc}
+main{width:min(100%,26rem);padding:2rem;border:1px solid #e5e7eb;border-radius:1rem;background:#fff;box-shadow:0 12px 40px #0f172a0d}
+h1{margin:0 0 .5rem;font-size:1.5rem}p{margin:.25rem 0 1.5rem;color:#64748b}
+label{display:grid;gap:.4rem;margin:1rem 0;font-size:.9rem;font-weight:600}
+input{width:100%;min-height:2.8rem;padding:.65rem .75rem;border:1px solid #cbd5e1;border-radius:.5rem;font:inherit}
+button{width:100%;min-height:2.9rem;margin-top:.75rem;border:0;border-radius:.5rem;background:#20242c;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}#login-error{min-height:1.25rem;color:#b42318;font-size:.9rem}
+</style>
+</head>
+<body>
+<main data-next="${nextPath.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}">
+<h1>Iniciar sesión</h1>
+<p>Accede a tu instalación de Bee Cuore Lite.</p>
+<form id="bee-lite-login">
+<label for="email">Correo electrónico<input id="email" name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<label for="password">Contraseña<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+<div id="login-error" role="status" aria-live="polite"></div>
+<button id="login-submit" type="submit">Entrar</button>
+</form>
+</main>
+<script>
+const form=document.getElementById("bee-lite-login");
+const error=document.getElementById("login-error");
+const button=document.getElementById("login-submit");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();error.textContent="";button.disabled=true;
+ try{
+  const response=await fetch("/auth/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({email:form.elements.email.value,password:form.elements.password.value})});
+  if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"No se pudo iniciar sesión");}
+  const next=document.querySelector("main").dataset.next||"/dashboard";
+  window.location.assign(next);
+ }catch(reason){error.textContent=reason instanceof Error?reason.message:"No se pudo iniciar sesión";button.disabled=false;}
+});
+</script>
+</body>
+</html>`;
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
   app.get<{ Querystring: { template?: string } }>("/dashboard", async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send("Tenant authentication required");
