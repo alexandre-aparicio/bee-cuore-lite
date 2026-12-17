@@ -5,7 +5,7 @@
 
 - Rama: `main`.
 - Autoridad normativa: [Bee Cuore V2 — fase 1, paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
-- Alcance: auditoría de la capa CSS/visual Lite. El repositorio contiene backend, assets CSS y un módulo JS de navegador servido por HTTP; no contiene shell/frontend que cargue ese módulo ni renderer, por lo que no se declara implementación visual integrada.
+- Alcance: auditoría de la capa CSS/visual Lite. Lite no contiene Angular ni comparte el frontend de Cuore, pero sí dispone de shell SSR, renderer HTML recursivo con registry de 41 componentes, rutas Dashboard/Public conectadas y browser runtime de CSS/eventos. La interactividad y la verificación visual siguen incompletas.
 
 ## 1. Decisión arquitectónica
 
@@ -42,7 +42,7 @@ Al integrar el módulo de navegador en una shell/frontend propia de Lite, la imp
 5. Conservar el Tenant único por instalación y no confundir Tenant con localizaciones ni con el scope público de plataforma.
 6. No bifurcar componentes ni hojas CSS para simular diferencias de edición.
 
-La implementación Lite está localizada en `src/template-runtime/` y `assets/`: incluye manifests, registry, catálogo, validador, rutas HTTP, tres skins CSS y un módulo de navegador independiente. No hay `apps/web`, shell/frontend que importe el módulo ni renderer Angular; la capa visual sigue sin integración de producto y se alinea por contrato, sin compartir core con Cuore.
+La implementación Lite está localizada en `src/template-runtime/` y `assets/`: incluye manifests, registry, catálogo, validador, rutas HTTP, renderer SSR recursivo, shell de superficie, tres skins CSS y runtimes de navegador independientes. No hay `apps/web` ni renderer Angular; la integración visual de Lite es SSR/HTML propia y no comparte Core ni renderer con Cuore. El Dashboard y Public ya consumen el renderer; falta conectar los eventos emitidos a allowlists/handlers de página y completar slots template/part.
 
 ## 5. Criterios de aceptación y evidencia
 
@@ -95,7 +95,7 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 
 El runtime Lite entrega CSS versionado mediante `/assets/templates/:templateId/:stylesheet?v=...` y publica `/template-runtime/packages` más `/template-runtime/browser-runtime.js`. El módulo de navegador carga/sustituye la hoja activa solo en dashboard, conserva la hoja anterior hasta la carga de la nueva, descarta cargas obsoletas y sincroniza modo claro/oscuro. Los metadatos visuales están separados del manifest backend compartido. No dibuja todavía componentes de composición ni implementa selección persistente o enable/disable. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
 
-**Resultado de auditoría:** Lite cumple 6/12 hitos completos (50%). Los tres CSS, el catálogo visual, los endpoints de entrega y el módulo de navegador son avances parciales de los hitos 7–9, pero no se cuentan como completos: no existe shell/frontend que cargue el módulo, ni integración con sesión autenticada. El renderer dinámico, lifecycle persistente y verificación siguen pendientes. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
+**Resultado histórico de la auditoría inicial:** el porcentaje 6/12 (50%) y la afirmación de ausencia de renderer describían un estado anterior y han quedado superados por la implementación SSR independiente. No deben utilizarse como porcentaje actual. El renderer, sus límites y el wiring real se auditan en `lite-bee-ui-renderer-audit.md`; lifecycle persistente, interactividad completa y verificación visual/ejecución siguen pendientes. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
 
 ## Medición verificable del Template Runtime — 16-12-2026
 
@@ -119,3 +119,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. En Lite, los hitos 7–9 tienen código parcial pero no integración funcional. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
 **Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Integrar primero un shell/frontend Lite real que cargue el módulo de navegador y conecte el scope de sesión autenticada; después implementar el renderer dinámico, lifecycle persistente y verificación.
+
+
+## Reauditoría de renderer Lite (17-12-2026)
+
+La auditoría inicial de este documento quedó desactualizada: Lite sí dispone de renderer SSR recursivo. Se incorporó el registro explícito de los 41 IDs, renderizado semántico SSR, y bridge cliente que emite `bee:template-intent`. Dashboard y Public utilizan el renderer; los handlers de página, slots template/part, interactividad completa y verificación de navegador permanecen pendientes. Ver `lite-bee-ui-renderer-audit.md` y el TODO maestro.
