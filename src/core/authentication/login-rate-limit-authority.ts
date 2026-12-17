@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Collection, Db } from "mongodb";
+import { MongoServerError, type Collection, type Db } from "mongodb";
 
 interface LoginRateLimitRecord {
   readonly ipHash: string;
@@ -35,22 +35,34 @@ export class LoginRateLimitAuthority {
     const ipHash = createHash("sha256").update(ipAddress.trim()).digest("hex");
     const nextExpiry = new Date(now.getTime() + 15 * 60 * 1000);
     const activeWindow = { $gt: ["$expiresAt", now] };
-    const record = await this.buckets.findOneAndUpdate(
-      { ipHash },
-      [{
-        $set: {
-          count: {
-            $cond: [
-              activeWindow,
-              { $add: [{ $ifNull: ["$count", 0] }, 1] },
-              1
-            ]
-          },
-          expiresAt: { $cond: [activeWindow, "$expiresAt", nextExpiry] }
-        }
-      }],
-      { upsert: true, returnDocument: "after" }
-    );
+    const update = [{
+      $set: {
+        count: {
+          $cond: [
+            activeWindow,
+            { $add: [{ $ifNull: ["$count", 0] }, 1] },
+            1
+          ]
+        },
+        expiresAt: { $cond: [activeWindow, "$expiresAt", nextExpiry] }
+      }
+    }];
+    let record;
+    try {
+      record = await this.buckets.findOneAndUpdate(
+        { ipHash },
+        update,
+        { upsert: true, returnDocument: "after" }
+      );
+    } catch (error) {
+      if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
+      // Another process created the first bucket concurrently; retry atomically.
+      record = await this.buckets.findOneAndUpdate(
+        { ipHash },
+        update,
+        { returnDocument: "after" }
+      );
+    }
     if (!record) throw new Error("Login throttling bucket could not be persisted");
     return { count: record.count, expiresAt: record.expiresAt };
   }
