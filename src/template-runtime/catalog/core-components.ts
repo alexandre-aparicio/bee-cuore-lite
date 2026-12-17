@@ -53,6 +53,6 @@ export const CORE_COMPONENT_CATALOG: readonly TemplateComponentContract[] = Obje
     { name: "size", mode: "part", input: "componentOrder", value: "size", cardinality: "one" },
     { name: "info", mode: "part", input: "componentOrder", value: "info", cardinality: "one" },
     { name: "controls", mode: "part", input: "componentOrder", value: "controls", cardinality: "one" }
-  ], accessibility: { keyboard: true, semantic: true } },
+  ], events: [{ name: "pageChange", payloadType: "number" }, { name: "pageSizeChange", payloadType: "number" }], accessibility: { keyboard: true, semantic: true } },
   { id: "bee-ui-notification-center", kind: "notification", contractVersion: 1, propsSchema: "notification-center.props.v1", slots: ["footer"], slotContracts: [{ name: "footer", mode: "projection", selector: "[beeUiNotificationFooter]", cardinality: "many" }], events: [{ name: "selected", payloadType: "string" }, { name: "markRead", payloadType: "string" }, { name: "showAll", payloadType: "none" }, { name: "markAllRead", payloadType: "none" }], accessibility: { keyboard: true, semantic: true } }
 ]);
