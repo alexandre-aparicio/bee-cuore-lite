@@ -23,7 +23,12 @@ import { TenantTemplateAuthority } from "./template-runtime/registry/tenant-temp
 async function start(): Promise<void> {
   const config = loadRuntimeConfig(process.env);
   const database = await connectMongo(config.mongoUri, config.mongoDatabase);
-  const app = Fastify({ logger: { level: config.logLevel }, trustProxy: false });
+  const app = Fastify({
+    logger: { level: config.logLevel },
+    // Forwarded protocol/host/client IP are trusted only from explicitly
+    // configured reverse-proxy addresses. Direct deployments trust none.
+    trustProxy: config.trustedProxies.length > 0 ? [...config.trustedProxies] : false
+  });
   app.addHook("onClose", async () => database.close());
 
   try {
