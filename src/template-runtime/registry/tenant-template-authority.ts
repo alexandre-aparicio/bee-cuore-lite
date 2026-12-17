@@ -101,6 +101,10 @@ export class TenantTemplateAuthority {
     return this.get(context);
   }
 
+  async assertCanManage(context: ExecutionContext): Promise<void> {
+    await this.#assertManager(context);
+  }
+
   #tenantId(context: ExecutionContext): string {
     if (!context || context.scope !== "tenant" || typeof context.tenantId !== "string" || !context.tenantId.trim()) {
       throw new Error("A verified Lite Tenant session is required");
