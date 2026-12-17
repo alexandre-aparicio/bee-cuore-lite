@@ -250,10 +250,10 @@ Auditoría inicial realizada sobre la rama `agente-dos`:
 
 En la rama auditada, Auth crea el administrador configurado con `AUTH_ADMIN_EMAIL` y `AUTH_ADMIN_PASSWORD`, asignando inicialmente `roles: ["admin"]`. El plugin de organizaciones migra usuarios heredados a memberships y puede convertir el primer admin en Owner si aún no hay un Owner activo.
 
-Lite no debe copiar esa secuencia de Auth + Platform Admin ni el tenant técnico `default`. Su bootstrap de cliente sí debe crear un Tenant real y la organización de la instalación. Debe coordinar:
-1. Tenant único.
-2. Organización asociada.
-3. Cuenta inicial.
+Lite no debe copiar esa secuencia de Auth + Platform Admin ni el tenant técnico `default`. Su bootstrap independiente coordina:
+1. Tenant único, que es la única organización conceptual.
+2. Cuenta local inicial.
+3. Credencial inicial.
 4. Membership activa con rol `owner`.
 5. Estado de bootstrap completado.
 
