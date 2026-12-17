@@ -312,6 +312,94 @@ form.addEventListener("submit",async event=>{
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
+  app.get("/dashboard/ui-reference", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/ui-reference")}`);
+    const preferences = await tenantTemplates.get(context);
+    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
+      && item.manifest.layouts.includes("dashboard")
+      && preferences.enabledTemplateIds.includes(item.manifest.id));
+    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+
+    const sampleProps: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+      "bee-ui-navigation-menu": { items: [{ id: "home", label: "Inicio", href: "/dashboard" }], variant: "compact" },
+      "bee-ui-breadcrumbs": { items: [{ label: "Dashboard", href: "/dashboard" }, { label: "Bee UI", current: true }] },
+      "bee-ui-page-identity": { eyebrow: "REFERENCIA", title: "Componentes Bee UI", description: "Muestra de los componentes del catálogo neutral." },
+      "bee-ui-search-field": { label: "Buscar", placeholder: "Buscar componentes", value: "" },
+      "bee-ui-filter-select": { label: "Filtrar", value: "all", options: [{ value: "all", label: "Todos" }, { value: "forms", label: "Formularios" }] },
+      "bee-ui-action-button": { label: "Acción de muestra", type: "button" },
+      "bee-ui-text-input": { id: "sample-name", type: "text", value: "Ejemplo", placeholder: "Nombre", required: true },
+      "bee-ui-textarea": { id: "sample-description", rows: 3, value: "Texto de ejemplo", placeholder: "Descripción" },
+      "bee-ui-select": { id: "sample-select", value: "one", options: [{ value: "one", label: "Opción uno" }, { value: "two", label: "Opción dos" }] },
+      "bee-ui-checkbox": { id: "sample-check", checked: true },
+      "bee-ui-form-field": { label: "Campo de ejemplo", hint: "Texto de ayuda", forId: "sample-name" },
+      "bee-ui-form-section": { title: "Sección de formulario", description: "Descripción de sección" },
+      "bee-ui-form-layout": { rows: 1 },
+      "bee-ui-catalog": { view: "cards" },
+      "bee-ui-catalog-table": { emptyLabel: "Sin registros" },
+      "bee-ui-data-list": { emptyLabel: "Sin elementos", trackKey: "trackKey" },
+      "bee-ui-tabs": { ariaLabel: "Pestañas de muestra", idPrefix: "sample" },
+      "bee-ui-avatar-stack": { maxVisible: 3, ariaLabel: "Equipo de muestra" },
+      "bee-ui-catalog-card-identity": { title: "Módulo de ejemplo", subtitle: "Descripción breve", version: "1.0.0" },
+      "bee-ui-icon": { name: "settings", size: "md", strokeWidth: 2 },
+      "bee-ui-empty-state": { title: "Sin resultados", description: "No hay elementos que mostrar." },
+      "bee-ui-loading-state": { label: "Cargando datos…" },
+      "bee-ui-error-state": { title: "No se pudo cargar", description: "Estado de error de ejemplo." },
+      "bee-ui-notice": { tone: "info", role: "status" },
+      "bee-ui-badge": { tone: "success" },
+      "bee-ui-dialog": { open: true, ariaLabel: "Diálogo de ejemplo", closeOnEscape: true, closeOnBackdrop: true },
+      "bee-ui-pagination": { showSize: true, showInfo: true, showControls: true, componentOrder: ["size", "info", "controls"], pageSizeOptions: [10, 25, 50] },
+      "bee-ui-notification-center": { emptyLabel: "Sin notificaciones", maxVisible: 5, showAllLabel: "Ver todas", markAllReadLabel: "Marcar todas como leídas" },
+      "bee-ui-read-only-field": { label: "Solo lectura" }
+    };
+    const sampleSlots: Readonly<Record<string, Readonly<Record<string, readonly ComponentCompositionNode[]>>>> = {
+      "bee-ui-form-layout": { field: [{ componentId: "bee-ui-form-field", props: { label: "Campo repetido" }, slots: {
+        default: [{ componentId: "bee-ui-text-input", props: { id: "repeated-field", value: "Valor" } }]
+      }}] },
+      "bee-ui-data-list": { item: [{ componentId: "bee-ui-page-identity", props: { title: "Elemento de lista", description: "Renderizado desde un template slot." } }] },
+      "bee-ui-pagination": {
+        size: [{ componentId: "bee-ui-badge", props: { tone: "info" } }],
+        info: [{ componentId: "bee-ui-badge", props: { tone: "neutral" } }],
+        controls: [{ componentId: "bee-ui-badge", props: { tone: "success" } }]
+      }
+    };
+    const samples: ComponentCompositionNode[] = CORE_COMPONENT_CATALOG.map(component => ({
+      componentId: component.id,
+      ...(sampleProps[component.id] ? { props: sampleProps[component.id] } : {}),
+      ...(sampleSlots[component.id] ? { slots: sampleSlots[component.id] } : {})
+    }));
+    const componentData: NonNullable<Parameters<typeof renderCompositionToHtml>[2]>["componentData"] = {};
+    const addData = (id: string, value: Readonly<Record<string, unknown>>) => {
+      const index = CORE_COMPONENT_CATALOG.findIndex(component => component.id === id);
+      if (index >= 0) (componentData as Record<string, Readonly<Record<string, unknown>>>)[`root.slots.default[${index}]`] = value;
+    };
+    addData("bee-ui-catalog-table", {
+      columns: [{ key: "name", label: "Nombre" }, { key: "status", label: "Estado" }],
+      rows: [{ name: "Contacts", status: "Activo" }, { name: "Documents", status: "Disponible" }]
+    });
+    addData("bee-ui-tabs", { items: [{ id: "general", label: "General", active: true }, { id: "advanced", label: "Avanzado" }], activeId: "general" });
+    addData("bee-ui-avatar-stack", { items: [{ label: "Ada Lovelace" }, { label: "Grace Hopper" }, { label: "Alan Turing" }] });
+    addData("bee-ui-notification-center", { items: [{ id: "notice-1", title: "Bienvenido", description: "La instalación está preparada." }] });
+    const pageData = {
+      templates: [{ field: "name" }, { field: "email" }],
+      itemTemplate: [{ trackKey: "one", label: "Uno" }, { trackKey: "two", label: "Dos" }]
+    };
+    const composition: ComponentCompositionNode = {
+      componentId: "bee-ui-page",
+      slots: { default: samples }
+    };
+    const content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData });
+    const html = renderTemplateSurface({
+      surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
+      manifest: template.manifest, stylesheet: browserPackage.stylesheet,
+      title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
+      brand: "Bee Cuore Lite", templateSelector: true, content
+    });
+    reply.header("Cache-Control", "no-store");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
   app.get("/dashboard/settings", async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/settings")}`);
