@@ -2,7 +2,7 @@
 
 Fecha: 17-12-2026  
 Rama: `main`  
-HEAD de referencia al sincronizar checklist: `59d8bfbae0e7b845e8eaa851ccc62f8448c43f96`  
+HEAD de código al cierre de esta auditoría: `6dcd57b14d3366caae52d63f3ed546d2e87441cb`  
 Referencia Cuore V2 consultada: `ff1a352ab4c96987756c704987dd04e8dc966d1e` (solo lectura).
 
 ## Resultado de la inspección
@@ -71,4 +71,6 @@ Por tanto, ya había renderer SSR y wiring a rutas reales. No había evidencia p
 - `afb5c92281091412c300edba1433c684c688735d` — inclusión del bridge en Dashboard y Public.
 - `d6b8739b494f73cad976d3c740065f7a8621233d` — actualización de auditoría.
 - `59d8bfbae0e7b845e8eaa851ccc62f8448c43f96` — checklist actualizado.
+- `acf16f7f7a46b5b3bf81130eb7eedd8a694ed566` — corregir evento change para selects.
+- `6dcd57b14d3366caae52d63f3ed546d2e87441cb` — defaults de inputs y botones loading.
 
