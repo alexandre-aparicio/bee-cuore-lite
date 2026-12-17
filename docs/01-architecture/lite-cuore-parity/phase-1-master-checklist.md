@@ -211,8 +211,8 @@
 2. Cerrar y versionar el contrato completo de composición: slots, modos, cardinalidad, bindings y eventos.
 3. Implementar en Cuore el outlet/renderer Angular recursivo usando los componentes existentes; no crear una segunda familia de componentes.
 4. Completar la cobertura de slots/props del catálogo y corregir el inventario 40/41.
-5. Implementar en Lite su propia capa visual Bee UI y renderer dinámico, consumiendo los mismos contratos pero manteniendo su runtime independiente.
-6. Integrar browser runtime, shell, menú y apariencia de Lite; conectar scope autenticado y persistencia de preferencias.
+5. Completar la cobertura de comportamiento de Lite sobre su renderer SSR independiente, manteniendo el contrato de props alineado con Cuore.
+6. Verificar en navegador el browser runtime, shell, menú, apariencia, responsive y accesibilidad de Lite; conectar cualquier scope autenticado que siga pendiente.
 7. Completar lifecycle persistente y fallback de paquetes en ambas ediciones.
 8. Cerrar aislamiento CSS, Tailwind, responsive, accesibilidad y locale.
 9. Ejecutar verificaciones únicamente con autorización expresa y registrar evidencia.
@@ -287,3 +287,8 @@
 - La cobertura completa de comportamiento de cada prop no queda cerrada: el contrato público de props sigue alineado con Cuore y no declara colecciones públicas en tabla/lista; los datos de muestra se inyectan por `componentData` server-owned. El renderer de icono aún no tiene catálogo gráfico equivalente. UI-14/UI-08/UI-12 permanecen PARCIAL.
 - Estado de navegador/HTTP/build/typecheck/tests: NO VERIFICADO / no ejecutado. No se declara paridad visual ejecutada ni se cambia el estado de VER-05..VER-08.
 - No se modificó Cuore ni se ejecutaron Actions, workflows, builds, tests, typechecks o despliegues.
+
+
+### Nota de vigencia de auditorías históricas
+
+Las auditorías anteriores que describían a Lite como carente de renderer visual, slots template/part o handlers se conservan como historial, pero han quedado superadas por el cierre estático del 17-12-2026. El estado vigente está en las filas UI/CMP/SUR actualizadas y en `lite-bee-ui-renderer-audit.md`. La verificación de navegador continúa NO VERIFICADA.
