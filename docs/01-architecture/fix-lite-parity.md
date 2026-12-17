@@ -98,7 +98,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** implementado en código. `GET /auth/session` resuelve cookie/Bearer, valida sesión, cuenta, Tenant y membership, y devuelve solo el contexto mínimo; no devuelve el token. Pendiente de verificación de ejecución.
 
 ### A07 — Rate limiting real por cliente
-- **Estado:** parcialmente implementado. El límite de login usa `request.ip` resuelta por proxies confiables, ventana de 15 minutos, máximo de 10 fallos y mapa acotado a 10.000 buckets. Sigue siendo memoria local del proceso: falta almacenamiento compartido para varias réplicas y límites específicos de otros endpoints sensibles.
+- **Estado:** login implementado con almacenamiento Mongo compartido entre réplicas. Usa IP cliente resuelta por proxies confiables, hash SHA-256 de la IP (no almacena la IP en claro), ventana de 15 minutos, 10 intentos y contador saturado. Los buckets tienen índice único y TTL. Falta ampliar políticas específicas a otros endpoints sensibles.
 
 ### A08 — Ciclo de credenciales
 - **Estado:** parcialmente implementado. `POST /auth/password` exige sesión y contraseña actual, aplica mínimo de 12 caracteres, compara el cambio atómicamente y revoca todas las sesiones del principal. Falta recuperación segura del Owner y proceso de recuperación sin acceso a la sesión.
