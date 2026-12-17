@@ -387,6 +387,7 @@ form.addEventListener("submit",async event=>{
           pageSizeChange: { kind: "intent", actionId: "reference-page-size", forwardEventPayload: true }
         }
       },
+      "bee-ui-dialog": { actions: { closed: { kind: "intent", actionId: "reference-dialog-closed" } } },
       "bee-ui-notification-center": {
         actions: {
           selected: { kind: "intent", actionId: "reference-notification-select", forwardEventPayload: true },
