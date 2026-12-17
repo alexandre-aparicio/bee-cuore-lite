@@ -2,7 +2,7 @@
 
 Fecha: 17-12-2026  
 Rama: `main`  
-HEAD de Lite al cierre: `f67db1ad9c938734aba2ff28599ea491d21c5620`  
+HEAD de código SSR al cierre: `f67db1ad9c938734aba2ff28599ea491d21c5620`  
 Referencia Cuore V2 consultada: `ff1a352ab4c96987756c704987dd04e8dc966d1e` (solo lectura).
 
 ## Resultado de la inspección
@@ -32,10 +32,15 @@ Por tanto, ya había renderer SSR y wiring a rutas reales. No había evidencia p
    - Escapa texto/atributos, restringe href a rutas locales y rechaza rutas con barras inversas o caracteres de control.
    - Resuelve bindings literales y rutas `page-data` cuando un consumidor interno proporciona explícitamente `pageData`; no toma datos de request bodies ni de manifests.
    - Añade renderers semánticos SSR para navegación, breadcrumbs, inputs, selects, botones, tablas/listas, tabs, paginación, dialog y notification center. La cobertura de comportamiento queda limitada por las props actualmente declaradas y permitidas en el contrato.
+- Serializa en el HTML solo las referencias declarativas de acción cuyo evento existe en el contrato del componente; nunca serializa callbacks.
+
+3. Nuevo `assets/template-runtime/composition-runtime.js`, servido por `/template-runtime/composition-runtime.js` e incluido por `surface-renderer.ts` en Dashboard y Public.
+   - Escucha eventos DOM delegados y emite `bee:template-intent` con `actionId`, evento y payload tipado cuando el contrato pide reenviarlo.
+   - No ejecuta acciones, no resuelve servicios y no sustituye la allowlist del consumidor de página.
 
 ## Qué queda pendiente (no se declara implementado)
 
-- Interactividad cliente completa y despacho de `bindings.actions` hacia allowlists/handlers de cada página.
+- Integración de los eventos `bee:template-intent` con allowlists/handlers concretos de cada página. El bridge emite la intención, pero ninguna acción se ejecuta por sí misma.
 - Cableado de eventos `valueChange`, `requested`, tabs, paginación, notificaciones y cierre de dialog a consumidores de página.
 - Resolución de slots `template` y `part` (incluidos `form-layout.field`, `data-list.item` y partes internas de paginación); solo se materializan slots `projection`.
 - Ampliar de forma coordinada los esquemas de props si se necesitan colecciones de filas, items, estado de tabs/paginación y notificaciones. El allowlist actual de Lite coincide con Cuore y no se amplió unilateralmente para no crear deriva de contrato.
@@ -51,7 +56,7 @@ Por tanto, ya había renderer SSR y wiring a rutas reales. No había evidencia p
 | Renderizador SSR recursivo | HECHO estáticamente | `composition-renderer.ts` consume el registry |
 | Dashboard conectado al renderer | HECHO estáticamente | `template-routes.ts` genera composición Dashboard y llama a `renderCompositionToHtml` |
 | Public conectado al renderer | HECHO estáticamente | Ruta Public valida publicación y llama a `renderCompositionToHtml` |
-| Renderer cliente interactivo | PARCIAL | Browser runtime gestiona CSS; falta despacho general de intents/eventos |
+| Bridge de eventos cliente | HECHO estáticamente | `composition-runtime.js` emite `bee:template-intent`; handlers/allowlists por página pendientes |
 | Slots projection/template/part | PARCIAL | Projection implementado; template/part pendientes |
 | Bindings page-data | PARCIAL | Resolver implementado, falta inyección general desde páginas |
 | Verificación visual/ejecución | NO VERIFICADO | No se ejecutó navegador, build, typecheck, tests ni HTTP |
