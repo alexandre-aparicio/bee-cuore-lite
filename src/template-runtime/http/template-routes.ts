@@ -365,6 +365,7 @@ form.addEventListener("submit",async event=>{
       } } }
   }, async (request, reply) => {
     reply.header("Cache-Control", "no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     try {
       const context = await requireTenantManager(request);
       const template = registry.get(request.body.templateId, request.body.templateVersion);
@@ -380,6 +381,7 @@ form.addEventListener("submit",async event=>{
 
   app.post("/tenant/public-site/publish", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     try {
       const context = await requireTenantManager(request);
       const draft = await publicSite.getDraft();
@@ -398,6 +400,7 @@ form.addEventListener("submit",async event=>{
 
   app.delete("/tenant/public-site/publication", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     try {
       await requireTenantManager(request);
       await publicSite.unpublish();
