@@ -177,6 +177,7 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard-ui-reference"
   const announce = message => { if (status) status.textContent = message; };
   registerIntentHandlers("dashboard-ui-reference", {
     "reference-action": () => announce("La intención del botón llegó al handler de la página."),
+    "reference-dialog-closed": () => announce("El diálogo se ha cerrado y el evento closed llegó a la página."),
     "reference-value-change": (detail, component) => announce(`Valor recibido: ${String(detail.eventPayload ?? "")}`),
     "reference-checked-change": detail => announce(`Checkbox: ${detail.eventPayload ? "marcado" : "desmarcado"}`),
     "reference-active-tab": (detail, component) => {
