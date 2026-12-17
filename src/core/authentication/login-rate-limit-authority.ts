@@ -40,7 +40,7 @@ export class LoginRateLimitAuthority {
         count: {
           $cond: [
             activeWindow,
-            { $add: [{ $ifNull: ["$count", 0] }, 1] },
+            { $min: [11, { $add: [{ $ifNull: ["$count", 0] }, 1] }] },
             1
           ]
         },
