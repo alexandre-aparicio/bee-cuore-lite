@@ -433,9 +433,8 @@ function renderSpecial(
     const label = props.loading === true && typeof props.loadingLabel === "string" ? escapeHtml(props.loadingLabel) : textFor(componentId, props);
     const variant = ["primary", "secondary", "tertiary", "danger", "ghost"].includes(String(props.variant)) ? String(props.variant) : "primary";
     const icon = typeof props.icon === "string" ? renderIcon({ name: props.icon, size: 16 }, "", "") : "";
-    const accessibleLabel = typeof props.ariaLabel === "string" ? ` aria-label="${escapeHtml(props.ariaLabel)}"` : "";
     const content = `${icon}<span${props.iconOnly === true ? ' class="bee-ui-visually-hidden"' : ' class="bee-ui-action-button__label"'}>${label}</span>${children}`;
-    return `<button class="bee-ui-action-button bee-ui-action-button--${variant}" data-bee-component="bee-ui-action-button"${accessibleLabel}${attributes}>${content}</button>`;
+    return `<button class="bee-ui-action-button bee-ui-action-button--${variant}" data-bee-component="bee-ui-action-button"${attributes}>${content}</button>`;
   }
   if (tag === "input") return `<input class="${componentId}" data-bee-component="${componentId}"${attributes}>`;
   if (tag === "textarea") return `<textarea class="${componentId}" data-bee-component="${componentId}"${attributes}>${textValue(props.value)}${children}</textarea>`;
