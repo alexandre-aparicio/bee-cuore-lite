@@ -2,12 +2,12 @@
 
 - Autoridad normativa: Bee Cuore `v2`.
 - Repositorio de adopción: `bee-cuore-lite`, rama `main`.
-- Estado: Tenant Authority inicial implementado en el Core compartido; bootstrap e integración de distribución/ejecución Lite pendientes.
+- Estado: inventario histórico de decisiones y auditorías anteriores. Las referencias a core compartido, entidad Organization de Lite y ausencia de runtime están supersedidas por el addendum normativo del 2026-12-17 y por [FIX Lite](fix-lite-parity.md).
 - Regla: no copiar ni bifurcar el Core para compensar la ausencia de runtime.
 
 ## 1. Perfil Lite no negociable
 
-Una instalación Lite tiene exactamente un Tenant operativo y puede tener varias Locations dentro de ese Tenant. Customer Organization, Tenant y Location son entidades distintas. Super Organization y Platform Identity pertenecen al ámbito de plataforma y no se crean dentro de Lite. No se crea un Tenant técnico, huérfano o ficticio para representar al operador, a la plataforma ni a una localización.
+Una instalación Lite tiene exactamente un Tenant operativo, que es su única organización conceptual. No existe entidad Customer Organization/Organization separada. Locations serían subordinadas al Tenant, pero su modelo físico sigue pendiente de aprobación. Super Organization y Platform Identity no existen en Lite.
 
 La restricción single-tenant se aplica en el servidor y en todos los canales: API, comandos, importación, eventos, jobs, MCP, provisioning y herramientas administrativas. Ocultar un selector en la UI no satisface el requisito.
 
@@ -15,7 +15,7 @@ La restricción single-tenant se aplica en el servidor y en todos los canales: A
 
 | ID maestro | Contrato común adoptado | Restricción/aceptación Lite | Estado Lite |
 |---|---|---|---|
-| INV-001/002 | Un Core y contratos compartidos; diferencias por Edition Profile/capabilities/topología. | Sin runtime, SDK ni renderer alternativo. | DOC / runtime BLOQUEADO |
+| INV-001/002 | Contratos comunes y runtimes independientes; diferencias por Edition Profile/capabilities/topología. | Lite mantiene su runtime, SDK y renderer propios, alineados por contrato. | DECISIÓN VIGENTE |
 | INV-003 | Cuore multi-tenant; Lite single-tenant por instalación. | Rechazar segundo Tenant por cualquier canal. | DOC / implementación BLOQUEADA |
 | INV-004 | Location subordinada a Tenant. | Varias Locations dentro del Tenant único. | DOC / implementación BLOQUEADA |
 | INV-005 / IDN-008 | Super Organization y Platform Identity fuera de Tenant cliente. | Sin Super Organization, PlatformMembership o Platform Context global en Lite. | DOC / implementación BLOQUEADA |
@@ -33,7 +33,7 @@ La restricción single-tenant se aplica en el servidor y en todos los canales: A
 
 ## 3. Bootstrap seguro y recuperable
 
-El bootstrap inicial debe ser una operación de servidor idempotente, protegida frente a repetición, concurrencia y takeover. La transacción lógica provisiona el Tenant único, Customer Organization vinculada, owner inicial, identidad/membership y readiness mediante contratos de sus owners. No debe crear Super Organization ni un Tenant temporal para la cuenta de plataforma.
+El bootstrap inicial debe ser una operación de servidor idempotente, protegida frente a repetición, concurrencia y takeover. La operación de bootstrap de Lite provisiona el Tenant único (sin entidad Organization separada), Owner inicial, cuenta/credencial local, membership y readiness mediante authorities propias. No debe crear Super Organization ni un Tenant temporal para la cuenta de plataforma.
 
 Los flujos de invitación, aceptación, recuperación de cuenta, login, refresh rotation, logout, suspensión y revocación mantienen los mismos contratos de Cuore. Las credenciales iniciales no se registran en logs. Los procesos que atraviesan owners deben ser durables, idempotentes, recuperables y auditables; no se presupone atomicidad distribuida por compartir una instalación.
 
@@ -55,7 +55,7 @@ Toda acción privada sale del fast path público y pasa por Auth, Execution Cont
 
 La migración debe seguir las decisiones de la auditoría normativa V2:
 - El registro residual `default` no se borra ni se promueve automáticamente.
-- CustomerCompany, Tenant y Location no se fusionan.
+- Lite no incorpora CustomerCompany. Tenant es la única organización conceptual; Location física no se implementa hasta aprobar su contrato.
 - La reasignación de Location conserva actor, origen, destino, fecha y motivo.
 - Global Account/Account Identity Link se mantiene separado de Party y del Tenant Business-Identity Bridge.
 - Federated identity es global; Membership es tenant-scoped; no se auto-vincula por email.
@@ -68,7 +68,7 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 
 ## 6. Gaps y decisiones pendientes
 
-- Fuente normativa del Core compartido identificada: `alexandre-aparicio/bee-cuore`, rama `v2`, HEAD `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`. El artefacto versionado/distribuible y el mecanismo de consumo por Lite siguen sin definirse.
+- Cuore V2 es la referencia normativa de contratos. No existe un Core compartido ni artefacto que Lite consuma en runtime.
 - Owner físico y contratos definitivos de Customer Organization, Tenant, Location y sus bridges: requieren reconciliación de fuentes/código antes de implementar.
 - Política de unicidad global vs tenant para colecciones mixtas e índices: ADR pendiente.
 - Política completa de suspensión de Tenant sobre sesiones, streams, workers y dispositivos: ADR/evidencia pendiente.
@@ -80,8 +80,9 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 
 - [x] Adoptar documentalmente la cardinalidad de Lite y la separación Platform/Tenant/Location.
 - [x] Adoptar documentalmente los contratos maestros IDN/SEC/PERF.
-- [x] Identificar la fuente normativa del Core compartido (`bee-cuore/v2`, commit `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`).
-- [ ] Definir y materializar el artefacto versionado/distribuible del Core compartido y su consumo por Lite.
+- [x] Identificar Bee Cuore V2 como referencia de contratos.
+- [x] Ratificar runtimes y repositorios independientes.
+- [ ] Completar paridad funcional conforme a `fix-lite-parity.md`.
 - [ ] Verificar implementación de bootstrap idempotente y rechazo de segundo Tenant en todos los canales.
 - [ ] Verificar Execution Context y autorización owner-side.
 - [ ] Verificar cuentas, Parties, Relationships, Memberships, sesiones, MFA y federación.
@@ -98,7 +99,7 @@ La rama normativa `bee-cuore/v2` contiene ahora el primer contrato ejecutable de
 
 - Fuente: `src/core/edition/edition-profile.ts`.
 - Perfiles estructurales `cuore` y `lite`, resueltos por el servidor desde `BEE_EDITION`.
-- Lite declara máximo un Tenant operativo, múltiples Locations por Tenant, sin Platform Identity ni Super Organization y resolución pública single-tenant.
+- Lite declara exactamente un Tenant operativo, sin Organization separada ni Platform Identity/Super Organization. Locations físicas y publicación pública administrable siguen pendientes.
 - Guard reutilizable `assertTenantCapacity` para que Tenant Authority rechace una segunda alta en Lite.
 - Guard `assertPlatformProvisioningAllowed` para impedir provisionar identidad de plataforma en Lite.
 - Endpoint informativo `GET /runtime/edition-profile` expone el perfil efectivo sin aceptar overrides del cliente.
@@ -126,7 +127,7 @@ La rama normativa `bee-cuore/v2` ya incorpora `src/core/tenancy/tenant-authority
 - El registro nace como `provisioning`; no se considera activo antes de completar los owners y el bootstrap.
 - El Core inicializa los índices al arrancar.
 
-Esto inicia la implementación de la autoridad, pero **no completa todavía el bootstrap**: faltan Auth/Execution Context, Customer Organization Authority, Membership Authority, protección de takeover, workflow durable y activación final. No hay todavía API de creación expuesta. El repo Lite sigue siendo la superficie documental/distribución pendiente; no se ha creado un segundo runtime.
+Este párrafo es un registro histórico de una etapa anterior. El código Lite actual sí contiene bootstrap, Execution Context, Account/Credential/Session/Membership Authorities y runtime propio. El estado vigente está en `fix-lite-parity.md`.
 
 
 ## 9. Tercer incremento — identidad persistida de instalación
@@ -140,22 +141,22 @@ La rama normativa `bee-cuore/v2` incorpora ahora `src/core/installation/installa
 - Se elimina la derivación de Installation ID desde el nombre de la base MongoDB.
 - El startup resuelve Installation Authority antes de inicializar Tenant Authority.
 
-Este incremento mejora la estabilidad de la frontera de instalación, pero no completa el bootstrap de Lite. Siguen pendientes Owner inicial, Account/Party/Relationship, Customer Organization Authority, bootstrap completo, protección anti-takeover, saga durable y transición del Tenant de `provisioning` a `active`. Membership, Session Authority y Execution Context ya tienen una primera implementación compartida, pero sus capacidades siguen incompletas según el incremento 10.
+Registro histórico supersedido: Lite ya contiene Owner inicial, cuenta local, membership, sesiones y bootstrap idempotente. Party/Relationships, Query/MCP/Module Runtime, Outbox y otras capacidades siguen pendientes según `fix-lite-parity.md`.
 
-**Estado:** identidad de instalación implementada estáticamente en el Core compartido; adopción documental Lite actualizada. Sin build, tests, Actions, migraciones ni despliegue. El repositorio Lite sigue sin runtime ejecutable propio; la integración se realizará mediante distribución versionada del Core compartido.
+**Estado histórico supersedido:** Lite mantiene runtime ejecutable propio e independiente. No consume una distribución del Core de Cuore. No se han ejecutado builds/tests/Actions ni despliegues.
 
 
 ## 10. Cuarto incremento — Execution Context, Membership y Sessions
 
 **Corte de referencia:** 15-12-2026. **Fuente:** `alexandre-aparicio/bee-cuore`, rama `v2`, HEAD `8775d56a8baa554e1a2dc44d5c365f1eba9147cd`.
 
-El Core compartido añade tres autoridades/contratos iniciales que aplican a ambas ediciones:
+La implementación autónoma de Lite añadió authorities locales equivalentes por contrato a las de Cuore:
 
 - `src/core/execution/execution-context.ts`: contrato de contexto con principal human/service/system, instalación, scope platform/tenant, Tenant, Location, correlation ID y fecha de emisión. La factoría valida coherencia estructural; no autentica ni autoriza por sí misma.
 - `src/core/membership/membership-authority.ts`: lectura owner-side de memberships tenant-scoped y resolución de membership activa del principal humano usando el Tenant del contexto. Mantiene separado el vínculo Party ↔ Business Organization.
 - `src/core/session/session-authority.ts`: emite tokens opacos aleatorios, persiste su hash, valida expiración y revocación y resuelve Execution Context desde la sesión almacenada. Para sesiones humanas tenant-scoped exige membership activa.
 
-`src/index.ts` inicializa los índices de Membership y Sessions en el Core compartido. No se ha copiado esta lógica a `bee-cuore-lite`.
+`src/index.ts` de Lite inicializa sus propios índices de Membership, Sessions y autoridades de instalación. No existe dependencia runtime del repositorio Cuore.
 
 **Límites de seguridad y paridad que siguen abiertos:**
 
