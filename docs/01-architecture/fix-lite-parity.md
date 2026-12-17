@@ -88,7 +88,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 ### A03–A10
 - **Estado:** pendiente. No se marcan como realizados por existir parcialmente en código.
 
-## 4. Reglas de implementación
+### Configuración de proxy para despliegues\n\n`BEE_TRUSTED_PROXIES` acepta una lista separada por comas de IP o CIDR del proxy inmediato (por ejemplo `127.0.0.1,10.0.0.0/8`). Deben declararse las direcciones reales observadas por el proceso Lite; no copiar rangos de ejemplo sin verificar la topología. Si no se configura, no se confía en cabeceras reenviadas y una terminación TLS externa debe configurarse de forma coherente con la topología antes de habilitar cookies seguras.\n\n## 4. Reglas de implementación
 
 1. Cada hito se implementa en Lite de forma autónoma; se consulta Cuore V2 como referencia de contrato y comportamiento, no como dependencia de código.
 2. No añadir una capa de abstracción si no elimina duplicación real o no hace cumplir un límite de seguridad.
