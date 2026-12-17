@@ -56,11 +56,8 @@ console.log(`Built-in manifests: ${manifestReferences.length} (all reference can
 console.log("TemplateRegistry: canonical component lookup and prop-schema validation present");
 if (cuoreRoot) {
   const [cuoreCatalog, cuoreProps] = await Promise.all([
-    read(cuoreRoot, "apps/web/src/app/templates/engine/contracts/component.contract.ts").then(async contract => {
-      // The canonical catalog is maintained separately from the contract type.
-      return read(cuoreRoot, "apps/web/src/app/templates/engine/catalog/core-components.ts");
-    }),
-    read(cuoreRoot, "apps/web/src/app/templates/engine/contracts/core-component-props.validator.ts")
+    read(cuoreRoot, "src/template-runtime/catalog/core-components.ts"),
+    read(cuoreRoot, "src/template-runtime/contracts/core-component-props.validator.ts")
   ]);
   const cuoreCatalogIds = collect(cuoreCatalog, /\\bid:\\s*"(bee-ui-[a-z0-9-]+)"/g);
   const cuorePropIds = collect(cuoreProps, /^\\s*"(bee-ui-[a-z0-9-]+)":/gm);
