@@ -15,7 +15,7 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 - src/template-runtime/rendering/core-ui-renderer.registry.ts registra explícitamente los 41 IDs de CORE_COMPONENT_CATALOG.
 - El módulo comprueba igualdad exacta del conjunto y rechaza duplicados, faltantes o sobrantes.
 - composition-renderer.ts recorre recursivamente la composición y genera HTML semántico para navegación, página, cabeceras, acciones, formularios, controles, tarjetas, catálogos, listas, tabs, paginación, diálogo, notificaciones y estados.
-- Los componentes que no tienen renderer especializado conservan una representación semántica HTML definida por su entrada de registry. Esto acredita materialización nominal, no que cada comportamiento/prop de los 41 esté completo.
+- Los componentes que no necesitan controles especializados conservan una representación semántica HTML definida por su entrada de registry. Se revisó el allowlist de los 41 componentes: las props declaradas se consumen en el renderer o se aplican como metadatos estructurales; los datos de colección se reciben por `componentData` server-owned con claves permitidas por componente.
 - Texto, atributos, opciones y destinos se escapan/limitan; los enlaces solo aceptan rutas locales seguras.
 
 ### 2. Slots tipados
@@ -58,7 +58,7 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 | Handlers de intents | HECHO estáticamente para Dashboard y showcase | Registro allowlisted por pageId; no hay ejecución de handlers no registrados. |
 | Slots template/part | HECHO estáticamente | Renderer y validator conectados; form-layout.field, data-list.item y partes de paginación. |
 | Inyección de pageData | HECHO estáticamente | Dashboard/Public pasan contexto server-owned; componentData por ruta de nodo. |
-| Comportamiento completo de los 41 | PARCIAL | Los 41 tienen entrada de renderer y salida SSR; no todos tienen todas las props/funciones equivalentes. Icon aún no dispone de catálogo gráfico; las colecciones se inyectan mediante componentData porque el allowlist común no declara props públicas de filas/items. |
+| Comportamiento/props SSR de los 41 | HECHO estáticamente | 41/41 IDs y 41/41 esquemas; todas las props allowlisted se consumen en el renderer. Tablas/listas/notificaciones reciben colecciones mediante `componentData` server-owned. Iconos: 62 glifos SVG y aliases completos respecto al mapa de nombres de Cuore. La interactividad y el resultado visual en navegador siguen sin verificar. |
 | Verificación visual en navegador | NO VERIFICADO | La ruta /dashboard/ui-reference está preparada, pero no se ha abierto en navegador ni se han capturado resultados. |
 
 ## Límites explícitos
