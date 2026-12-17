@@ -3,14 +3,12 @@ import type { FastifyInstance } from "fastify";
 import { MembershipNotFoundError, type MembershipAuthority } from "../membership/membership-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
+import type { LoginRateLimitAuthority } from "./login-rate-limit-authority.js";
 import { InvalidSessionError, type IssuedSession, type SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
 import type { ExecutionContext } from "../execution/execution-context.js";
 
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 10;
-const MAX_FAILURE_BUCKETS = 10_000;
-const failures = new Map<string, { count: number; expiresAt: number }>();
 
 interface LoginBody {
   readonly email: string;
@@ -39,7 +37,8 @@ export function registerAuthenticationRoutes(
   credentials: CredentialAuthority,
   sessions: SessionAuthority,
   tenants: TenantAuthority,
-  memberships: MembershipAuthority
+  memberships: MembershipAuthority,
+  loginRateLimits: LoginRateLimitAuthority
 ): void {
 
   app.get("/auth/session", async (request, reply) => {
@@ -202,33 +201,17 @@ export function registerAuthenticationRoutes(
     if (!hasSameOriginSource(request)) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
-    const now = Date.now();
-    for (const [key, value] of failures) {
-      if (value.expiresAt <= now) failures.delete(key);
-    }
-
-    const key = request.ip;
-    const attempt = failures.get(key);
-    if (attempt && attempt.count >= MAX_FAILURES && attempt.expiresAt > now) {
+    const attempt = await loginRateLimits.recordAttempt(request.ip);
+    if (attempt.count > MAX_FAILURES) {
       return reply.code(429).send({ error: "Too many login attempts. Try again later." });
     }
 
     const account = await accounts.findEnabledByEmail(request.body.email);
     const passwordValid = await credentials.verifyPassword(account?._id ?? null, request.body.password);
     if (!account || !passwordValid) {
-      const current = failures.get(key);
-      if (!current && failures.size >= MAX_FAILURE_BUCKETS) {
-        const oldestKey = failures.keys().next().value;
-        if (oldestKey !== undefined) failures.delete(oldestKey);
-      }
-      failures.set(key, {
-        count: (current?.count ?? 0) + 1,
-        expiresAt: current?.expiresAt && current.expiresAt > now
-          ? current.expiresAt
-          : now + FAILURE_WINDOW_MS
-      });
       return reply.code(401).send({ error: "Invalid email or password" });
     }
+    await loginRateLimits.clear(request.ip);
 
     const tenant = await tenants.getInstallationTenant();
     if (!tenant || tenant.state !== "active") {
