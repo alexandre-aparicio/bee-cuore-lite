@@ -105,6 +105,9 @@ export class TemplateRegistry {
       if (component.slots && (!Array.isArray(component.slots) || component.slots.some(slot => typeof slot !== "string" || !slot.trim()) || new Set(component.slots).size !== component.slots.length)) {
         throw new Error(`Duplicate component slots: ${component.id}`);
       }
+      if ((component.slots?.length ?? 0) > 0 && component.slotContracts === undefined) {
+        throw new Error(`Typed slot contracts are required for every declared slot: ${component.id}`);
+      }
       if (component.slotContracts !== undefined) {
         if (!Array.isArray(component.slotContracts)) throw new Error(`Invalid typed slot contracts: ${component.id}`);
         const slotNames = new Set<string>();
