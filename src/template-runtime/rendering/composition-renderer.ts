@@ -1,8 +1,6 @@
 import type {
   ComponentCompositionNode,
   TemplateComponentContract,
-  TemplateJsonValue,
-  TemplateValueBinding
 } from "../contracts/component.contract.js";
 import type { TemplateManifest } from "../contracts/manifest.contract.js";
 import { getCoreUiRenderer } from "./core-ui-renderer.registry.js";
@@ -19,7 +17,7 @@ function escapeHtml(value: string): string {
 }
 
 function safeHref(value: unknown): string | null {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")
     || /[\u0000-\u001f]/.test(value)) return null;
   return value;
 }
