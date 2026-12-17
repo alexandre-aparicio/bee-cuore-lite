@@ -1,0 +1,228 @@
+# Fase 1 — TODO LIST MAESTRO Bee Cuore V2 + Bee Cuore Lite
+
+> **Documento operativo obligatorio.** Este fichero es la lista de trabajo que debe consultarse antes de iniciar, continuar, auditar o declarar terminado cualquier hito de la Fase 1. No se debe trabajar desde recuerdos, porcentajes antiguos, listas paralelas ni documentación descriptiva sin reconciliar primero este checklist.
+>
+> **Regla permanente de seguimiento:** cada sesión de trabajo empieza leyendo este fichero y comprobando los HEAD/rutas reales de ambos repositorios. Cada cambio de código actualiza el estado y la evidencia correspondiente en este fichero. Al terminar una sesión se deja el checklist actualizado. Si se descubre que una casilla marcada no tiene código, se desmarca. No se marca HECHO por escribir documentación, crear tipos sin integración, tener un fichero sin uso o por una implementación que solo existe en el otro repositorio.
+>
+> **Formato de estado obligatorio**
+> - **HECHO**: código implementado y conectado estáticamente en el repositorio correspondiente.
+> - **PARCIAL**: existe código, pero falta cobertura, integración o una parte del contrato.
+> - **NO HECHO**: no se encontró implementación funcional en el árbol inspeccionado.
+> - **NO VERIFICADO**: la implementación existe, pero requiere build, tests, navegador, HTTP o despliegue para demostrar su funcionamiento.
+>
+> Una misma tarea puede estar HECHA estáticamente y NO VERIFICADA en ejecución. Nunca se deben confundir ambos estados.
+
+- **Rama de referencia Cuore:** `alexandre-aparicio/bee-cuore:v2`.
+- **Rama de referencia Lite:** `alexandre-aparicio/bee-cuore-lite:main`.
+- **Última base inspeccionada para esta versión:** Cuore `15db68a743ee957abef40cac79eb91ac23448806`; Lite `19b60657e9807adcb9835f241768fd0a2eb752a9`.
+- **Alcance:** Fase 1 — Core mínimo, Bee UI, Template Runtime, paquetes visuales, CSS, composición y primera experiencia ejecutable.
+- **Arquitectura:** repositorios y runtimes independientes. Los contratos y comportamientos comunes deben ser equivalentes; Lite no importa ni comparte la implementación Core de Cuore.
+- **No incluido sin aprobación:** cambios de modelo de Location, ejecución de GitHub Actions/workflows, tests, builds, typechecks, instalaciones, migraciones o despliegues.
+
+## 0. Gobierno del TODO y reglas de avance
+
+| ID | Requisito | Cuore V2 | Lite |
+|---|---|---|---|
+| G01 | Leer este TODO antes de cada sesión de Fase 1. | HECHO como regla documental | HECHO como regla documental |
+| G02 | Mantener una única lista maestra, enlazada desde los documentos de fase. | PENDIENTE de reconciliar enlaces | PENDIENTE de reconciliar enlaces |
+| G03 | Actualizar casillas y evidencia en el mismo cambio que cierre código. | PENDIENTE | PENDIENTE |
+| G04 | No contar documentación, tipos huérfanos ni código no conectado como implementación completa. | HECHO como criterio | HECHO como criterio |
+| G05 | No copiar el runtime ni los componentes de Cuore dentro de Lite; replicar independientemente los contratos. | HECHO como decisión | HECHO como decisión |
+| G06 | Registrar diferencias aprobadas entre las ediciones; no introducir diferencias por accidente. | PENDIENTE | PENDIENTE |
+| G07 | No ejecutar builds/tests/typechecks/Actions/deploys sin autorización explícita. | HECHO como restricción de trabajo | HECHO como restricción de trabajo |
+
+## 1. Core mínimo y arranque
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| CORE-01 | Bootstrap mínimo de servidor y configuración validada. | HECHO | HECHO | `src/index.ts`, configuración y arranque. |
+| CORE-02 | Conexión de persistencia y cierre ordenado. | HECHO | HECHO | Wiring del servidor y MongoDB. |
+| CORE-03 | Contexto de ejecución neutral y edición/instalación. | HECHO | HECHO | `src/core/execution/execution-context.ts`, edition/installation authorities. |
+| CORE-04 | El Core no selecciona templates por nombres ni contiene ramas de presentación por template. | PARCIAL — auditar todas las referencias | PARCIAL — auditar todas las referencias | Buscar referencias Aura/Aura Unstyled/Obsidian en Core y componentes base. |
+| CORE-05 | Separación estricta Template Runtime / Module Runtime. | PARCIAL | PARCIAL | El Template Runtime existe; Module Runtime universal no forma parte del cierre actual del motor visual. |
+| CORE-06 | Configuración visual no concede permisos ni altera identidad/Tenant. | PARCIAL — requiere auditoría completa | PARCIAL — requiere auditoría completa | Comprobar que selección/manifest nunca decide autorización. |
+
+## 2. Contratos y catálogo neutral
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| CTR-01 | Contrato versionado de Template Manifest. | HECHO | HECHO | `src/template-runtime/contracts/manifest.contract.ts`. |
+| CTR-02 | Contrato versionado de componente. | HECHO | HECHO | `src/template-runtime/contracts/component.contract.ts`. |
+| CTR-03 | Contrato de composición. | HECHO | HECHO | Contratos de composición y nodos. |
+| CTR-04 | Catálogo neutral de componentes `bee-ui-*`. | HECHO — 41 IDs localizados | HECHO — catálogo de 41 IDs | `src/template-runtime/catalog/core-components.ts`; contrastar con UI real. |
+| CTR-05 | Validador de manifest, versiones y compatibilidad. | HECHO estáticamente | HECHO estáticamente | Registry y contratos. |
+| CTR-06 | Validación de nodos, profundidad, tamaño y propiedades permitidas. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`; endpoints limitan el body a 256 KiB. |
+| CTR-07 | Contratos tipados para todos los slots reales. | PARCIAL — metadatos especiales para empty-state, form-layout y pagination | PARCIAL — mismo gap de cobertura | Extender los metadatos al catálogo completo y probar cardinalidad/modos. |
+| CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | NO HECHO | NO HECHO | No aceptar funciones arbitrarias, servicios, DB, secretos ni contexto de autorización. |
+| CTR-09 | Contrato de eventos/intenciones de UI. | PARCIAL | PARCIAL | Completar eventos permitidos, payloads, validación y conexión con páginas consumidoras. |
+| CTR-10 | Catálogo, registro Angular y manifests contienen exactamente el mismo conjunto. | PARCIAL — hay 41 IDs/componentes; documentación aún anuncia 40 en algún punto | PARCIAL — catálogo de 41, sin renderers visuales Lite | Resolver discrepancia 40/41 y generar comprobación reproducible. |
+
+## 3. Registry, resolución y lifecycle
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| REG-01 | Registry de templates integrado en servidor. | HECHO | HECHO | `src/template-runtime/registry/template-registry.ts`. |
+| REG-02 | Manifests built-in Aura, Aura Unstyled y Obsidian. | HECHO | HECHO | `builtin-template-manifests.ts`. |
+| REG-03 | Registro defensivo, copia y congelación de manifests. | HECHO estáticamente | HECHO estáticamente | Inspeccionar implementación del registry. |
+| REG-04 | Descubrimiento por manifest/registry, sin lista condicional en Core. | PARCIAL — revisar todas las rutas | PARCIAL — revisar todas las rutas | No acoplar lógica base a nombres de template. |
+| REG-05 | Resolución por ID y versión y compatibilidad runtime/template. | PARCIAL | PARCIAL | Completar validación de compatibilidad y versiones soportadas. |
+| REG-06 | Estados installed/enabled/disabled/error persistentes. | NO HECHO como lifecycle completo | NO HECHO como lifecycle completo | El estado inicial installed no acredita enable/disable persistente. |
+| REG-07 | Selección de template persistente y scoped. | PARCIAL | NO HECHO | Preferencia de usuario/instalación/Tenant, sin colisiones entre tenants. |
+| REG-08 | Fallback determinista si falta, falla o es incompatible un template. | PARCIAL | PARCIAL | Implementar y demostrar fallback controlado. |
+| REG-09 | Instalar, validar, habilitar, seleccionar, actualizar, deshabilitar y desinstalar. | NO HECHO | NO HECHO | Lifecycle de paquetes idempotente y auditable. |
+| REG-10 | Rollback/recuperación de paquete o assets inválidos. | NO HECHO | NO HECHO | Recuperación segura a versión anterior. |
+
+## 4. Paquetes visuales y estilos
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| PKG-01 | Paquete Aura independiente. | HECHO | HECHO — CSS y descriptor de navegador | Cuore `apps/web/src/app/templates/packages/aura`; Lite `assets/templates/aura`. |
+| PKG-02 | Paquete Aura Unstyled independiente y sin herencia de Aura. | HECHO estáticamente | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Probar que no carga ni hereda CSS Aura. |
+| PKG-03 | Paquete Obsidian independiente. | HECHO | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Cuore packages; Lite `assets/templates/obsidian`. |
+| PKG-04 | Los tres manifests declaran el mismo contrato base de componentes. | HECHO estáticamente | PARCIAL — manifiestos/catálogo; falta UI visual | Comparar IDs y slots, no solo nombres de archivos. |
+| PKG-05 | Versiones de paquete sincronizadas entre backend y frontend. | HECHO estáticamente | PARCIAL — falta integración frontend completa | Aura 1.0.6, Aura Unstyled 1.0.2, Obsidian 1.0.2 en baseline auditado. Revalidar HEAD antes de cambiar. |
+| PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | PARCIAL — assets presentes, aislamiento de runtime no probado | No heredar estilos de otro template. |
+| PKG-07 | Añadir un template de prueba sin modificar Core. | NO VERIFICADO | NO VERIFICADO | Prueba de extensibilidad requiere ejecución. |
+| CSS-01 | Cada paquete declara stylesheet como asset versionado. | HECHO | HECHO | Manifests/descriptor de paquetes. |
+| CSS-02 | Cargar stylesheet del paquete activo. | HECHO estáticamente | PARCIAL — browser runtime existe, integración en shell Lite no acreditada | Cuore `template-runtime.service.ts`; Lite `assets/template-runtime/browser-runtime.js`. |
+| CSS-03 | Sustituir hoja sin flash ni retirar la anterior antes de cargar la nueva. | HECHO estáticamente | HECHO en el módulo de navegador; integración NO VERIFICADA | Comprobar errores y cargas obsoletas. |
+| CSS-04 | Retirar stylesheet al salir de la superficie correspondiente. | HECHO estáticamente | PARCIAL | Probar entrada/salida de Dashboard y Public. |
+| CSS-05 | Cache-busting por versión y coherencia de metadata. | HECHO estáticamente | PARCIAL | Verificar URL y HTTP cache real. |
+| CSS-06 | Tokens CSS como fuente única; sin duplicación inline. | HECHO estáticamente | PARCIAL | Revisar renderer y assets reales. |
+| CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | NO HECHO — no existe capa visual/build equivalente Lite | Lite debe decidir e implementar pipeline compatible sin compartir código de Cuore. |
+| CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | PARCIAL | Cuore tiene custom variant; Lite requiere integración/validación equivalente. |
+| CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | PARCIAL — contrato adoptado; integración por verificar | No introducir fallback oscuro distinto. |
+| CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | PARCIAL | NO VERIFICADO | Comprobar CSS de usuario, precedencia, scope y limpieza. |
+
+## 5. Bee UI — componentes visuales funcionales
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| UI-01 | Shell reutilizable: app-shell, topbar, sidebar y navegación. | HECHO en código Angular | NO HECHO como componentes funcionales | Lite tiene SSR/shell de páginas, no el mismo catálogo de componentes interactivos. |
+| UI-02 | Page, page-header, page-title, page-description, page-identity y breadcrumbs. | HECHO en código Angular | NO HECHO como componentes funcionales | Implementación visual propia Lite pendiente. |
+| UI-03 | Page-actions y action-button. | HECHO en código Angular | NO HECHO | Contrato neutral no equivale a renderer. |
+| UI-04 | Search-field y filter-select. | HECHO en código Angular | NO HECHO | Control, eventos, estados y accesibilidad. |
+| UI-05 | Text-input, textarea, select y checkbox. | HECHO en código Angular | NO HECHO | Incluir validación, hints, errores y ARIA. |
+| UI-06 | Form-field, form-layout, form-section y form-actions. | HECHO en código Angular | NO HECHO | Slots tipados y asociación explícita de hints/errors. |
+| UI-07 | Card, panel y catálogo. | HECHO en código Angular | NO HECHO | Variantes y composición. |
+| UI-08 | Catalog-card, catalog-table y data-list. | HECHO en código Angular | NO HECHO | Acciones, selección, vacíos y responsive. |
+| UI-09 | Tabs y paginación. | HECHO en código Angular | NO HECHO | Estado activo, navegación teclado y eventos. |
+| UI-10 | Dialog y notification-center. | HECHO en código Angular | NO HECHO | Focus trap, escape, live regions y ciclo de vida. |
+| UI-11 | Empty-state, loading-state, error-state y notice. | HECHO en código Angular | NO HECHO | Estados y acciones accesibles. |
+| UI-12 | Badge, icon, avatar-stack y read-only-field. | HECHO en código Angular | NO HECHO | Contratos visuales y semántica. |
+| UI-13 | Registro único de renderers visuales. | HECHO — registry Angular | NO HECHO — no hay registry de renderers UI equivalentes | Cuore `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. |
+| UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | PARCIAL — discrepancia de inventario 40/41 pendiente | NO HECHO — solo catálogo neutral | Revisar 41 IDs contra archivos y manifests. |
+| UI-15 | No duplicar componentes por template. | HECHO como arquitectura de Cuore | PENDIENTE de implementación visual | Cada paquete aporta presentación; los componentes son neutrales. |
+| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — requiere auditoría de uso | NO VERIFICADO | Componentes emiten intención; no acceden a repositorios ni permisos. |
+
+**Inventario localizado en Cuore:** `apps/web/src/app/ui/components/` y `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. El inventario `COMPONENTS.md` debe reconciliar el número 40/41.
+
+**Inventario localizado en Lite:** `src/template-runtime/catalog/core-components.ts`. El árbol actual no contiene `apps/web` ni una familia equivalente de componentes visuales interactivos.
+
+## 6. Composition Runtime y renderer dinámico
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| CMP-01 | Composición declarativa versionada. | HECHO | HECHO | Contratos y nodos de composición. |
+| CMP-02 | Validación recursiva de árbol y límites. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`. |
+| CMP-03 | Validar IDs contra catálogo/registry/manifest. | HECHO estáticamente | HECHO estáticamente | Rechazar componentes no registrados. |
+| CMP-04 | Validar props y slots contra contrato canónico. | PARCIAL — cobertura tipada incompleta | PARCIAL — cobertura tipada incompleta | Declarar todos los slots reales, modos y cardinalidades. |
+| CMP-05 | Renderer Angular recursivo de `ComponentCompositionNode`. | NO HECHO | NO APLICA como Angular; renderer visual equivalente NO HECHO | Cuore necesita outlet/renderer Angular; Lite su propia implementación independiente. |
+| CMP-06 | Renderer Lite recursivo que materialice componentes reales. | NO APLICA | NO HECHO | El renderer actual genera HTML genérico; no crea componentes interactivos equivalentes. |
+| CMP-07 | Slots projection/template/part implementados y conectados. | PARCIAL — contratos para tres componentes especiales; outlet no implementado | PARCIAL — contratos; render visual no implementado | No confundir proyección, template tipado y parte interna. |
+| CMP-08 | Bindings declarativos de datos, valores y acciones. | NO HECHO | NO HECHO | Allowlist segura, referencias declarativas y resolución desde la página consumidora. |
+| CMP-09 | Eventos de componentes retornan intención a la página consumidora. | NO HECHO como contrato dinámico general | NO HECHO | Sin callbacks arbitrarios serializados. |
+| CMP-10 | Estados de error/fallback de composición inválida. | PARCIAL | PARCIAL | Error acotado y seguro; nunca romper todo el shell. |
+| CMP-11 | Página de referencia renderizada desde composición dinámica. | NO HECHO — la referencia localizada es estática | NO HECHO | La página de referencia debe consumir el mismo motor que las páginas reales. |
+| CMP-12 | Misma composición funcional en Aura, Aura Unstyled y Obsidian. | NO VERIFICADO | NO HECHO | Cambia presentación, no estructura ni lógica. |
+
+## 7. Dashboard, Public y navegación
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| SUR-01 | Dashboard usa Template Runtime desde su entrada. | PARCIAL — paquetes/runtime Angular existen; composición dinámica no conectada | PARCIAL — SSR y páginas existen; runtime visual de browser no está integrado como UI completa | Verificar flujo real de entrada y selección. |
+| SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | PARCIAL | PARCIAL — navegación SSR derivada de manifests, no renderer UI común | Evitar menú codificado en cada página/template. |
+| SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO como componentes | NO HECHO como componentes UI | Lite debe implementar componentes propios equivalentes. |
+| SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
+| SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | PARCIAL | PARCIAL — editor/public SSR funcional, falta UI dinámica equivalente | No copiar el registry de Super Empresa/Control Plane a Lite. |
+| SUR-06 | Superficies public y dashboard aíslan assets correctamente. | PARCIAL | PARCIAL | CSS de dashboard no debe filtrarse a public. |
+| SUR-07 | Navegación, formularios, catálogos y feedback consumen Bee UI. | PARCIAL | NO HECHO como capa equivalente | Auditar páginas reales y sustituir duplicados locales. |
+
+## 8. Apariencia, accesibilidad, responsive e internacionalización
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — BeeUiAppearanceService | PARCIAL — lógica en browser runtime, integración pendiente | No mantener varios estados de apariencia independientes. |
+| QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente | PARCIAL | Verificar en navegador. |
+| QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | PARCIAL — falta conectar scope autenticado | PARCIAL — falta conectar scope autenticado | Nunca compartir preferencia entre tenants. |
+| QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente | PARCIAL | Defaults actuales built-in son light. |
+| QUA-05 | Formularios con label, hint, error y ARIA. | PARCIAL — contratos implementados, formularios reales y navegador pendientes | NO HECHO visualmente | Checkbox/text-input/textarea/select deben asociar describedBy e invalid. |
+| QUA-06 | Navegación por teclado y gestión de foco. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Dialog, tabs, menú, formularios y notificaciones. |
+| QUA-07 | Lector de pantalla y semántica ARIA. | PARCIAL — algunos contratos presentes, auditoría pendiente | NO HECHO / NO VERIFICADO | Notice status/alert y controles. |
+| QUA-08 | Responsive móvil/tablet/escritorio. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Capturas comparables y tamaños de viewport definidos. |
+| QUA-09 | Locale BCP47 y atributo lang. | PARCIAL — revisar propagación desde contexto | PARCIAL — renderer acepta locale, falta config de instalación | No asumir idioma por navegador sin política explícita. |
+| QUA-10 | Contraste, foco visible y reduced motion. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Auditoría visual y accesibilidad. |
+| QUA-11 | Estados loading/empty/error consistentes. | HECHO como componentes; uso transversal PARCIAL | NO HECHO como componentes UI | Todas las superficies deben usar los estados comunes. |
+
+## 9. Seguridad, aislamiento y rendimiento del renderer
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| SEC-01 | Manifest/template no puede decidir autorización ni Tenant. | PARCIAL — auditoría completa pendiente | PARCIAL — auditoría completa pendiente | La autorización permanece en backend/página. |
+| SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | PARCIAL — binding runtime pendiente | PARCIAL — renderer visual pendiente | Solo props y referencias declarativas permitidas. |
+| SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | PARCIAL — revisar runtime navegador | No usar eval ni scripts no confiables. |
+| SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | PARCIAL; ejecución NO VERIFICADA | Verificar colisiones y salida de superficie. |
+| SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | PARCIAL | No dejar aplicación en estado visual roto. |
+| SEC-06 | Límites de tamaño, profundidad, nodos y props. | HECHO estáticamente | HECHO estáticamente | Confirmar límites efectivos y coherencia entre HTTP/validador. |
+| PERF-01 | Carga diferida de assets cuando proceda. | PARCIAL | PARCIAL | Medir, no asumir. |
+| PERF-02 | Render determinista para misma versión/configuración. | NO VERIFICADO | NO VERIFICADO | Pruebas de repetibilidad. |
+| PERF-03 | Rendimiento de carga/cambio de template medido. | NO VERIFICADO | NO VERIFICADO | Medición de tiempo, bytes y memoria. |
+| PERF-04 | No hay flash de template anterior ni de tema. | NO VERIFICADO | NO VERIFICADO | Comprobación visual con cambio lento y caché fría. |
+
+## 10. Verificación, evidencia y cierre de fase
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| VER-01 | Build de producción. | NO VERIFICADO — no ejecutado | NO VERIFICADO — no ejecutado | Solo tras autorización expresa. |
+| VER-02 | Typecheck/tests relevantes. | NO VERIFICADO — no ejecutados | NO VERIFICADO — no ejecutados | Solo tras autorización expresa. |
+| VER-03 | Verificador Tailwind sobre CSS generado. | NO VERIFICADO — no ejecutado | NO HECHO — falta pipeline UI equivalente | No validar solo CSS fuente. |
+| VER-04 | Pruebas HTTP de catálogo, manifests y assets. | NO VERIFICADO | NO VERIFICADO | Status, cache headers, versiones y errores. |
+| VER-05 | Prueba navegador de carga/cambio/retirada de CSS. | NO VERIFICADO | NO VERIFICADO | Las implementaciones estáticas no son prueba de ejecución. |
+| VER-06 | Prueba de renderer dinámico y slots. | NO HECHO | NO HECHO | Requiere CMP-05 a CMP-09. |
+| VER-07 | Matriz visual de tres templates y dos ediciones. | NO HECHO | NO HECHO | 3 templates × 2 ediciones, misma composición. |
+| VER-08 | Accesibilidad y responsive comprobados. | NO VERIFICADO | NO VERIFICADO | Evidencia de teclado, lector de pantalla y viewports. |
+| VER-09 | Evidencia de despliegue/health. | NO VERIFICADO | NO VERIFICADO | Solo tras autorización expresa. |
+| VER-10 | Auditoría final de paridad contractual y funcional. | NO HECHO | NO HECHO | Comparar requisito a requisito, con excepciones aprobadas. |
+
+## 11. Bloqueos y decisiones explícitas
+
+1. **Renderer dinámico:** es el bloqueo funcional principal. Cuore tiene componentes Angular, pero no el renderer recursivo que los materialice desde composición. Lite tiene renderer HTML genérico, pero no componentes visuales funcionales.
+2. **Lite UI:** el catálogo de IDs no cuenta como Bee UI implementada. Debe existir una capa visual real independiente, con componentes, estados, interacción y accesibilidad equivalentes por contrato.
+3. **Slots y bindings:** los metadatos tipados existentes cubren solo componentes especiales concretos. No declarar listo el catálogo entero.
+4. **Lifecycle:** un registry que registra manifests no equivale a instalar, habilitar, seleccionar, actualizar, deshabilitar, desinstalar y hacer rollback.
+5. **CSS Lite:** el repositorio contiene CSS y `browser-runtime.js`; no describirlo como ausente. La integración con un shell UI completo y la selección persistente siguen pendientes.
+6. **40/41 componentes:** el código actual contiene 41 IDs/componentes según la inspección de árbol; hay documentación que aún dice 40. Reconciliar inventario y manifests antes de declarar cobertura.
+7. **Location:** no implementar ni alterar el modelo de Location durante esta fase sin aprobación explícita.
+8. **Independencia:** Lite es monoinquilino y autónomo; no importar el Core de Cuore ni copiar su implementación Angular como dependencia compartida.
+
+## 12. Orden obligatorio de ejecución
+
+1. Revalidar HEAD y estado real de este checklist en ambos repositorios.
+2. Cerrar y versionar el contrato completo de composición: slots, modos, cardinalidad, bindings y eventos.
+3. Implementar en Cuore el outlet/renderer Angular recursivo usando los componentes existentes; no crear una segunda familia de componentes.
+4. Completar la cobertura de slots/props del catálogo y corregir el inventario 40/41.
+5. Implementar en Lite su propia capa visual Bee UI y renderer dinámico, consumiendo los mismos contratos pero manteniendo su runtime independiente.
+6. Integrar browser runtime, shell, menú y apariencia de Lite; conectar scope autenticado y persistencia de preferencias.
+7. Completar lifecycle persistente y fallback de paquetes en ambas ediciones.
+8. Cerrar aislamiento CSS, Tailwind, responsive, accesibilidad y locale.
+9. Ejecutar verificaciones únicamente con autorización expresa y registrar evidencia.
+10. Auditar paridad final requisito por requisito. No declarar Fase 1 cerrada mientras haya tareas críticas NO HECHAS o verificaciones obligatorias pendientes.
+
+## 13. Historial de auditoría
+
+| Fecha | Cuore V2 | Lite | Resultado |
+|---|---|---|---|
+| 16-12-2026 | HEAD `15db68a743ee957abef40cac79eb91ac23448806` | HEAD `19b60657e9807adcb9835f241768fd0a2eb752a9` | Inspección estática. Backend Template Runtime presente en ambos; Cuore tiene frontend Angular Bee UI y paquetes; Lite tiene backend, assets CSS y browser runtime, pero no shell/capa visual equivalente; renderer dinámico completo ausente en ambos. |
+| 17-12-2026 | Pendiente nueva auditoría tras cambios | Pendiente nueva auditoría tras cambios | Actualizar este registro en cada nueva auditoría. |
+
+**Regla de cierre:** la Fase 1 solo se declara terminada cuando el checklist aplicable esté HECHO en ambos repositorios, las diferencias aprobadas estén identificadas, y las verificaciones autorizadas tengan evidencia. Los estados PARCIAL, NO HECHO y NO VERIFICADO no se convierten en HECHO por antigüedad ni por porcentaje estimado.
