@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { MembershipNotFoundError } from "../membership/membership-authority.js";
+import { MembershipNotFoundError, type MembershipAuthority } from "../membership/membership-authority.js";
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
 import { InvalidSessionError, type IssuedSession, type SessionAuthority } from "../session/session-authority.js";
@@ -35,8 +36,65 @@ export function registerAuthenticationRoutes(
   accounts: AccountAuthority,
   credentials: CredentialAuthority,
   sessions: SessionAuthority,
-  tenants: TenantAuthority
+  tenants: TenantAuthority,
+  memberships: MembershipAuthority
 ): void {
+
+  app.get("/auth/session", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const authorization = request.headers.authorization;
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof request.headers.cookie === "string"
+      ? request.headers.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    const token = bearer || cookie;
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) {
+      return reply.send({ authenticated: false });
+    }
+
+    let context;
+    try {
+      context = await sessions.resolve(token, randomUUID());
+    } catch (error) {
+      if (error instanceof InvalidSessionError || error instanceof MembershipNotFoundError) {
+        return reply.send({ authenticated: false });
+      }
+      throw error;
+    }
+    if (context.scope !== "tenant" || context.principal.kind !== "human" || !context.tenantId) {
+      return reply.send({ authenticated: false });
+    }
+
+    const [account, tenant, membership] = await Promise.all([
+      accounts.findManyByIds([context.principal.id]),
+      tenants.getInstallationTenant(),
+      memberships.resolveCurrent(context)
+    ]);
+    const activeAccount = account.find(item => item._id === context.principal.id && item.status === "active");
+    if (!activeAccount || !tenant || tenant._id !== context.tenantId || tenant.state !== "active") {
+      return reply.send({ authenticated: false });
+    }
+    return reply.send({
+      authenticated: true,
+      account: {
+        id: activeAccount._id,
+        email: activeAccount.email,
+        displayName: activeAccount.displayName
+      },
+      tenant: {
+        id: tenant._id,
+        name: tenant.name
+      },
+      membership: {
+        role: membership.role,
+        status: membership.status
+      }
+    });
+  });
+
   app.post("/auth/logout", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const authorization = request.headers.authorization;
