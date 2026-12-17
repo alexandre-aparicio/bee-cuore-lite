@@ -198,8 +198,9 @@ function renderTable(props: Readonly<Record<string, unknown>>): string {
   return `<div class="bee-ui-catalog-table"><table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>${empty}</div>`;
 }
 
-function renderDataList(props: Readonly<Record<string, unknown>>): string {
+function renderDataList(props: Readonly<Record<string, unknown>>, templateChildren = ""): string {
   const items = Array.isArray(props.items) ? props.items : [];
+  if (!items.length && templateChildren) return `<ul class="bee-ui-data-list">${templateChildren}</ul>`;
   if (!items.length) return `<ul class="bee-ui-data-list"><li>${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
   return `<ul class="bee-ui-data-list">${items.map(item => `<li>${textValue(item && typeof item === "object" && !Array.isArray(item) ? (item as Record<string, unknown>).label ?? (item as Record<string, unknown>).value : item)}</li>`).join("")}</ul>`;
 }
@@ -246,7 +247,7 @@ function renderSpecial(
   if (componentId === "bee-ui-navigation-menu") return renderNavigation(props);
   if (componentId === "bee-ui-breadcrumbs") return renderBreadcrumbs(props);
   if (componentId === "bee-ui-catalog-table") return renderTable(props);
-  if (componentId === "bee-ui-data-list") return renderDataList(props);
+  if (componentId === "bee-ui-data-list") return renderDataList(props, children);
   if (componentId === "bee-ui-avatar-stack") {
     const items = Array.isArray(props.items) ? props.items : [];
     const limit = Number.isInteger(props.maxVisible) && Number(props.maxVisible) > 0 ? Number(props.maxVisible) : 5;
@@ -371,7 +372,8 @@ export function renderCompositionToHtml(
             index
           }) as Readonly<Record<string, unknown>>;
           const html = nodes.map((child, childIndex) => renderNode(child, { ...renderContext, pageData: scopedData }, `${nodePath}.slots.${slot}[${childIndex}].items[${index}]`)).join("");
-          return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</div>`;
+          const templateTag = node.componentId === "bee-ui-data-list" ? "li" : "div";
+          return `<${templateTag} data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</${templateTag}>`;
         }).join("");
         return repeated;
       }
