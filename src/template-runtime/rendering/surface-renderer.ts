@@ -7,6 +7,7 @@ export interface SurfaceRenderOptions {
   readonly stylesheet: string;
   readonly canonicalUrl?: string;
   readonly locale?: string;
+  readonly tenantScope?: string;
   readonly title: string;
   readonly description: string;
   readonly content: string;
@@ -32,6 +33,9 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   const locale = typeof options.locale === "string" && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(options.locale)
     ? escapeHtml(options.locale)
     : "es";
+  const tenantScope = typeof options.tenantScope === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(options.tenantScope)
+    ? JSON.stringify(options.tenantScope)
+    : "null";
   const canonical = options.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}">` : "";
   const navigationVariant = manifest.navigationVariant ?? "sidebar";
   const stylesheet = `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
@@ -48,7 +52,7 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     : `<aside class="bee-ui-sidebar">${navigation}</aside>`;
   const shell = surface === "dashboard"
     ? `<header class="bee-ui-topbar"><a href="/dashboard" class="bee-ui-brand">${brand}</a>${navigationVariant === "horizontal" ? navigationRegion : ""}${templateSelector}</header><div class="bee-ui-app-shell${navigationVariant === "horizontal" ? " bee-ui-app-shell--horizontal" : ""}">${navigationVariant === "horizontal" ? "" : navigationRegion}${options.content}</div>`
-      + (options.templateSelector ? `<script type="module">import { BeeLiteTemplateRuntime } from "/template-runtime/browser-runtime.js";const runtime=new BeeLiteTemplateRuntime();const select=document.getElementById("bee-template-choice");runtime.initialize({templateId:"${escapeHtml(manifest.id)}"}).then(items=>{select.replaceChildren(...items.map(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.id;option.selected=item.id===runtime.activeTemplate;return option;}));});select.addEventListener("change",async()=>{const requested=select.value;try{await runtime.select(requested);select.value=runtime.activeTemplate;}catch{select.value=runtime.activeTemplate;}});const logout=document.getElementById("bee-lite-logout");logout?.addEventListener("click",async()=>{logout.disabled=true;try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});if(!response.ok)throw new Error("logout");window.location.assign("/login");}catch{logout.disabled=false;}});</script>` : "")
+      + (options.templateSelector ? `<script type="module">import { BeeLiteTemplateRuntime } from "/template-runtime/browser-runtime.js";const runtime=new BeeLiteTemplateRuntime({tenantScope:${tenantScope}});const select=document.getElementById("bee-template-choice");runtime.initialize({templateId:"${escapeHtml(manifest.id)}"}).then(items=>{select.replaceChildren(...items.map(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.id;option.selected=item.id===runtime.activeTemplate;return option;}));});select.addEventListener("change",async()=>{const requested=select.value;try{await runtime.select(requested);select.value=runtime.activeTemplate;}catch{select.value=runtime.activeTemplate;}});const logout=document.getElementById("bee-lite-logout");logout?.addEventListener("click",async()=>{logout.disabled=true;try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});if(!response.ok)throw new Error("logout");window.location.assign("/login");}catch{logout.disabled=false;}});</script>` : "")
     : `${options.content}`;
   const seo = surface === "public"
     ? `<meta name="description" content="${description}"><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${canonical}`
