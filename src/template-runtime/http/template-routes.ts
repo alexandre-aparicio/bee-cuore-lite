@@ -20,7 +20,7 @@ export function registerTemplateRoutes(
   sessions: SessionAuthority,
   tenantTemplates: TenantTemplateAuthority
 ): void {
-  const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; host?: string }; protocol: string }): boolean => {
+  const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; referer?: string; host?: string }; protocol: string }): boolean => {
     const authorization = request.headers.authorization;
     if (typeof authorization === "string" && authorization.startsWith("Bearer ")) return true;
     const cookie = request.headers.cookie;
