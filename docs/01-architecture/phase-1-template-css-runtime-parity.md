@@ -1,5 +1,8 @@
 # Fase 1 — adopción del contrato de CSS personalizado y Template Runtime
 
+
+> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Antes de continuar, actualizarlo y no marcar como hecho nada que no tenga código y evidencia.
+
 - Rama: `main`.
 - Autoridad normativa: [Bee Cuore V2 — fase 1, paridad del CSS personalizado con V1](https://github.com/alexandre-aparicio/bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-1-template-css-runtime-parity.md).
 - Alcance: auditoría de la capa CSS/visual Lite. El repositorio contiene backend, assets CSS y un módulo JS de navegador servido por HTTP; no contiene shell/frontend que cargue ese módulo ni renderer, por lo que no se declara implementación visual integrada.
