@@ -92,6 +92,11 @@ function renderAttributes(componentId: string, props: Readonly<Record<string, un
   }
   if (props.invalid === true) attributes.push('aria-invalid="true"');
   if (componentId === "bee-ui-action-button" && props.type === undefined) attributes.push('type="button"');
+  if (componentId === "bee-ui-text-input" && props.type === undefined) attributes.push('type="text"');
+  if (componentId === "bee-ui-checkbox" && props.type === undefined) attributes.push('type="checkbox"');
+  if (componentId === "bee-ui-action-button" && props.loading === true) {
+    attributes.push("disabled", 'aria-busy="true"');
+  }
   if (componentId === "bee-ui-dialog" && props.open === true) attributes.push("open");
   if (typeof props.tone === "string" && ["bee-ui-notice", "bee-ui-badge"].includes(componentId)) {
     attributes.push(`data-tone="${escapeHtml(props.tone)}"`);
@@ -221,7 +226,10 @@ function renderSpecial(
   if (componentId === "bee-ui-search-field") {
     return `<label class="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search" class="bee-ui-search-field__input" data-bee-component="bee-ui-search-field"${attributes}></label>`;
   }
-  if (componentId === "bee-ui-action-button") return `<button class="bee-ui-action-button" data-bee-component="bee-ui-action-button"${attributes}>${textFor(componentId, props)}${children}</button>`;
+  if (componentId === "bee-ui-action-button") {
+    const label = props.loading === true && typeof props.loadingLabel === "string" ? escapeHtml(props.loadingLabel) : textFor(componentId, props);
+    return `<button class="bee-ui-action-button" data-bee-component="bee-ui-action-button"${attributes}>${label}${children}</button>`;
+  }
   if (tag === "input") return `<input class="${componentId}" data-bee-component="${componentId}"${attributes}>`;
   if (tag === "textarea") return `<textarea class="${componentId}" data-bee-component="${componentId}"${attributes}>${textValue(props.value)}${children}</textarea>`;
   return null;
