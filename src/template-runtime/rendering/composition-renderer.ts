@@ -245,9 +245,25 @@ function renderSpecial(
   if (componentId === "bee-ui-navigation-menu") return renderNavigation(props);
   if (componentId === "bee-ui-breadcrumbs") return renderBreadcrumbs(props);
   if (componentId === "bee-ui-catalog-table") return renderTable(props);
-  if (componentId === "bee-ui-data-list" || componentId === "bee-ui-avatar-stack") return renderDataList(props);
+  if (componentId === "bee-ui-data-list") return renderDataList(props);
+  if (componentId === "bee-ui-avatar-stack") {
+    const items = Array.isArray(props.items) ? props.items : [];
+    const limit = Number.isInteger(props.maxVisible) && Number(props.maxVisible) > 0 ? Number(props.maxVisible) : 5;
+    const avatars = items.slice(0, limit).flatMap(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const entry = item as Record<string, unknown>;
+      const label = typeof entry.label === "string" ? entry.label : typeof entry.name === "string" ? entry.name : "";
+      if (!label) return [];
+      const initials = label.trim().split(/\\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase();
+      return [`<span class="bee-ui-avatar-stack__avatar" role="img" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${escapeHtml(initials)}</span>`];
+    }).join("");
+    return `<div class="bee-ui-avatar-stack" data-bee-component="bee-ui-avatar-stack" aria-label="${textValue(props.ariaLabel ?? "Participantes")}"${attributes}>${avatars}</div>`;
+  }
   if (componentId === "bee-ui-filter-select" || componentId === "bee-ui-select") {
-    return `<select${attributes} class="${componentId}" data-bee-component="${componentId}">${renderOptions(props.options, props.value)}${children}</select>`;
+    const select = `<select${attributes} class="${componentId}" data-bee-component="${componentId}">${renderOptions(props.options, props.value)}${children}</select>`;
+    return componentId === "bee-ui-filter-select" && typeof props.label === "string"
+      ? `<label class="bee-ui-filter-select"><span>${textValue(props.label)}</span>${select}</label>`
+      : select;
   }
   if (componentId === "bee-ui-tabs") {
     const items = Array.isArray(props.items) ? props.items : [];
