@@ -65,7 +65,7 @@ async function start(): Promise<void> {
       ownerPassword: config.ownerPassword ?? ""
     });
 
-    registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority);
+    registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority, membershipAuthority);
 
     const templateRegistry = createBuiltinTemplateRegistry();
     const tenantTemplateAuthority = new TenantTemplateAuthority(database.db, templateRegistry, membershipAuthority);
