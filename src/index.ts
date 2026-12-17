@@ -9,6 +9,7 @@ import { registerMemberRoutes } from "./core/membership/membership-routes.js";
 import { SessionAuthority } from "./core/session/session-authority.js";
 import { AccountAuthority } from "./core/identity/account-authority.js";
 import { CredentialAuthority } from "./core/authentication/credential-authority.js";
+import { LoginRateLimitAuthority } from "./core/authentication/login-rate-limit-authority.js";
 import {
   ensureLiteOwnerBootstrap,
   LITE_OWNER_BOOTSTRAP_REQUIRED_STEPS
@@ -65,7 +66,9 @@ async function start(): Promise<void> {
       ownerPassword: config.ownerPassword ?? ""
     });
 
-    registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority, membershipAuthority);
+    const loginRateLimitAuthority = new LoginRateLimitAuthority(database.db);
+    await loginRateLimitAuthority.ensureIndexes();
+    registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority, membershipAuthority, loginRateLimitAuthority);
 
     const templateRegistry = createBuiltinTemplateRegistry();
     const tenantTemplateAuthority = new TenantTemplateAuthority(database.db, templateRegistry, membershipAuthority);
