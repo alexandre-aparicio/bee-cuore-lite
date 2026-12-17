@@ -116,7 +116,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** implementado estáticamente en el modelo actual. Índice único parcial por Tenant para el rol Owner, bootstrap idempotente que no promociona ni sustituye memberships existentes y rutas ordinarias que no permiten degradar, suspender ni revocar al Owner. La transferencia de Owner sigue fuera de alcance hasta definir un flujo explícito y auditable.
 
 ### C02 — Login integrado
-- **Estado:** primera implementación completada estáticamente. Existe `GET /login` con formulario SSR accesible, envío same-origin a `/auth/login`, errores visibles, redirección de retorno limitada a rutas relativas y navegación automática desde Dashboard cuando falta sesión. No se ha verificado en navegador.
+- **Estado:** primera implementación completada estáticamente. Existe `GET /login` con formulario SSR accesible, envío same-origin a `/auth/login`, errores visibles, redirección de retorno limitada a rutas relativas, navegación automática desde Dashboard cuando falta sesión y acción de logout en el shell. No se ha verificado en navegador.
 
 ### Configuración de proxy para despliegues
 
