@@ -9,6 +9,7 @@ import type { ExecutionContext } from "../execution/execution-context.js";
 
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 10;
+const MAX_FAILURE_BUCKETS = 10_000;
 const failures = new Map<string, { count: number; expiresAt: number }>();
 
 interface LoginBody {
@@ -96,6 +97,72 @@ export function registerAuthenticationRoutes(
     });
   });
 
+
+  app.post<{ Body: { currentPassword: string; newPassword: string } }>("/auth/password", {
+    schema: {
+      body: {
+        type: "object",
+        additionalProperties: false,
+        required: ["currentPassword", "newPassword"],
+        properties: {
+          currentPassword: { type: "string", minLength: 1, maxLength: 1024 },
+          newPassword: { type: "string", minLength: 12, maxLength: 1024 }
+        }
+      }
+    }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const authorization = request.headers.authorization;
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof request.headers.cookie === "string"
+      ? request.headers.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    if (!bearer && cookie && !hasSameOriginSource(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const token = bearer || cookie;
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+    let context: ExecutionContext;
+    try {
+      context = await sessions.resolve(token, randomUUID());
+    } catch (error) {
+      if (error instanceof InvalidSessionError || error instanceof MembershipNotFoundError) {
+        return reply.code(401).send({ error: "Authentication required" });
+      }
+      throw error;
+    }
+    if (context.principal.kind !== "human" || context.scope !== "tenant") {
+      return reply.code(403).send({ error: "Password change is not available for this principal" });
+    }
+    try {
+      await credentials.setPassword(context.principal.id, request.body.currentPassword, request.body.newPassword);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "Current password is invalid") {
+        return reply.code(400).send({ error: "Current password is invalid" });
+      }
+      if (message === "New password must contain between 12 and 1024 characters" ||
+          message === "New password must differ from the current password") {
+        return reply.code(400).send({ error: message });
+      }
+      if (message.includes("changed concurrently")) {
+        return reply.code(409).send({ error: "Credential changed concurrently; authenticate again and retry" });
+      }
+      throw error;
+    }
+    await sessions.revokeForPrincipal(context.principal);
+    if (cookie) {
+      reply.header("Set-Cookie", "bee_lite_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
+        (request.protocol === "https" ? "; Secure" : ""));
+    }
+    return reply.code(204).send();
+  });
+
   app.post("/auth/logout", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const authorization = request.headers.authorization;
@@ -150,6 +217,10 @@ export function registerAuthenticationRoutes(
     const passwordValid = await credentials.verifyPassword(account?._id ?? null, request.body.password);
     if (!account || !passwordValid) {
       const current = failures.get(key);
+      if (!current && failures.size >= MAX_FAILURE_BUCKETS) {
+        const oldestKey = failures.keys().next().value;
+        if (oldestKey !== undefined) failures.delete(oldestKey);
+      }
       failures.set(key, {
         count: (current?.count ?? 0) + 1,
         expiresAt: current?.expiresAt && current.expiresAt > now
