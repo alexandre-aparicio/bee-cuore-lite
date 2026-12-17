@@ -20,6 +20,7 @@ import { registerHealthRoutes } from "./core/health/health-routes.js";
 import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
 import { registerTemplateRoutes } from "./template-runtime/http/template-routes.js";
 import { TenantTemplateAuthority } from "./template-runtime/registry/tenant-template-authority.js";
+import { LitePublicSiteAuthority } from "./template-runtime/registry/public-site-authority.js";
 
 async function start(): Promise<void> {
   const config = loadRuntimeConfig(process.env);
@@ -73,7 +74,9 @@ async function start(): Promise<void> {
     const templateRegistry = createBuiltinTemplateRegistry();
     const tenantTemplateAuthority = new TenantTemplateAuthority(database.db, templateRegistry, membershipAuthority);
     await tenantTemplateAuthority.ensureIndexes();
-    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority);
+    const publicSiteAuthority = new LitePublicSiteAuthority(database.db);
+    await publicSiteAuthority.ensureIndexes();
+    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority, publicSiteAuthority);
 
     registerHealthRoutes(app, {
       async ping() {
