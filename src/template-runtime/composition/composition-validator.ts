@@ -218,14 +218,12 @@ export function validateComposition(
         }
         continue;
       }
-      if (slotContract.mode !== "projection") {
-        if (children.length) {
-          issues.push({ path, message: `Slot '${slotName}' on ${component.id} uses ${slotContract.mode} mode and cannot contain composition nodes` });
-        }
-        continue;
-      }
       if (slotContract.cardinality === "one" && children.length > 1) {
         issues.push({ path, message: `Slot '${slotName}' on ${component.id} accepts at most one child` });
+        continue;
+      }
+      if (slotContract.mode === "template" && children.length === 0) {
+        issues.push({ path, message: `Template slot '${slotName}' on ${component.id} requires a template composition` });
         continue;
       }
       for (let index = 0; index < children.length; index += 1) {
