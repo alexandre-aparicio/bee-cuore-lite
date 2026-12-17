@@ -10,6 +10,8 @@ export interface CompositionRenderContext {
   readonly pageData?: Readonly<Record<string, unknown>>;
   /** Optional stable identity for the owning page; never used as authorization. */
   readonly pageId?: string;
+  /** Server-owned data for repeated/structured renderers, keyed by stable composition path. */
+  readonly componentData?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 }
 
 function escapeHtml(value: string): string {
@@ -48,6 +50,22 @@ function resolveBindings(
     }
   }
   return props;
+}
+
+function isSafeRenderData(value: unknown, depth = 0): boolean {
+  if (depth > 12) return false;
+  if (value === null || typeof value === "boolean") return true;
+  if (typeof value === "string") return value.length <= 10000;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.length <= 1000 && value.every(item => isSafeRenderData(item, depth + 1));
+  if (typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    const entries = Object.entries(value as Record<string, unknown>);
+    return entries.length <= 100 && entries.every(([key, item]) =>
+      !["__proto__", "prototype", "constructor"].includes(key) && isSafeRenderData(item, depth + 1));
+  }
+  return false;
 }
 
 function textValue(value: unknown): string {
@@ -275,18 +293,30 @@ export function renderCompositionToHtml(
 ): string {
   const components = new Map<string, TemplateComponentContract>(manifest.components.map(item => [item.id, item]));
 
-  const renderNode = (node: ComponentCompositionNode, renderContext: CompositionRenderContext): string => {
+  const renderNode = (node: ComponentCompositionNode, renderContext: CompositionRenderContext, nodePath: string): string => {
     const component = components.get(node.componentId);
     const renderer = getCoreUiRenderer(node.componentId);
     if (!component || !renderer) return "";
-    const props = resolveBindings(node, renderContext);
+    const supplementalKeys: Readonly<Record<string, readonly string[]>> = {
+      "bee-ui-catalog-table": ["columns", "rows"],
+      "bee-ui-data-list": ["items"],
+      "bee-ui-avatar-stack": ["items"],
+      "bee-ui-notification-center": ["items"],
+      "bee-ui-tabs": ["items", "activeId"],
+      "bee-ui-pagination": ["page", "totalPages", "pageSize"]
+    };
+    const supplemental = renderContext.componentData?.[nodePath] ?? {};
+    const allowedSupplemental = new Set(supplementalKeys[node.componentId] ?? []);
+    const safeSupplemental = Object.fromEntries(Object.entries(supplemental)
+      .filter(([key, value]) => allowedSupplemental.has(key) && isSafeRenderData(value)));
+    const props = { ...resolveBindings(node, renderContext), ...safeSupplemental };
     const attributes = renderAttributes(node.componentId, props, node, component);
     const slots = Object.entries(node.slots ?? {});
     const children = slots.map(([slot, nodes]) => {
       const contract = component.slotContracts?.find(item => item.name === slot);
       if (!contract || !Array.isArray(nodes)) return "";
       if (contract.mode === "projection") {
-        const projected = nodes.map(child => renderNode(child, renderContext)).join("");
+        const projected = nodes.map((child, index) => renderNode(child, renderContext, `${nodePath}.slots.${slot}[${index}]`)).join("");
         return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="projection">${projected}</div>`;
       }
       if (contract.mode === "template") {
@@ -301,7 +331,7 @@ export function renderCompositionToHtml(
             item,
             index
           }) as Readonly<Record<string, unknown>>;
-          const html = nodes.map(child => renderNode(child, { ...renderContext, pageData: scopedData })).join("");
+          const html = nodes.map((child, childIndex) => renderNode(child, { ...renderContext, pageData: scopedData }, `${nodePath}.slots.${slot}[${childIndex}].items[${index}]`)).join("");
           return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</div>`;
         }).join("");
         return repeated;
@@ -310,7 +340,7 @@ export function renderCompositionToHtml(
         ?? resolvePath(props, [contract.input]);
       const enabled = Array.isArray(order) ? order.includes(contract.value) : order === contract.value;
       if (!enabled) return "";
-      const part = nodes.map(child => renderNode(child, renderContext)).join("");
+      const part = nodes.map((child, index) => renderNode(child, renderContext, `${nodePath}.slots.${slot}[${index}]`)).join("");
       return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="part" data-bee-part="${escapeHtml(contract.value)}">${part}</div>`;
     }).join("");
     const special = renderSpecial(node.componentId, renderer.tag, props, attributes, children);
@@ -320,5 +350,5 @@ export function renderCompositionToHtml(
     return `<${renderer.tag} class="${node.componentId}" data-bee-component="${escapeHtml(node.componentId)}"${attributes}>${text}${children}</${renderer.tag}>`;
   };
 
-  return renderNode(root, context);
+  return renderNode(root, context, "root");
 }
