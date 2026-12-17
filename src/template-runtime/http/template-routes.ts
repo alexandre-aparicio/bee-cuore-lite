@@ -364,10 +364,35 @@ form.addEventListener("submit",async event=>{
         controls: [{ componentId: "bee-ui-badge", props: { tone: "success" } }]
       }
     };
+    const sampleBindings: Readonly<Record<string, ComponentCompositionNode["bindings"]>> = {
+      "bee-ui-search-field": { actions: { valueChange: { kind: "intent", actionId: "reference-value-change", forwardEventPayload: true } } },
+      "bee-ui-filter-select": { actions: { valueChange: { kind: "intent", actionId: "reference-value-change", forwardEventPayload: true } } },
+      "bee-ui-action-button": { actions: { requested: { kind: "intent", actionId: "reference-action" } } },
+      "bee-ui-text-input": { actions: { valueChange: { kind: "intent", actionId: "reference-value-change", forwardEventPayload: true } } },
+      "bee-ui-textarea": { actions: { valueChange: { kind: "intent", actionId: "reference-value-change", forwardEventPayload: true } } },
+      "bee-ui-select": { actions: { valueChange: { kind: "intent", actionId: "reference-value-change", forwardEventPayload: true } } },
+      "bee-ui-checkbox": { actions: { checkedChange: { kind: "intent", actionId: "reference-checked-change", forwardEventPayload: true } } },
+      "bee-ui-tabs": { actions: { activeIdChange: { kind: "intent", actionId: "reference-active-tab", forwardEventPayload: true } } },
+      "bee-ui-pagination": {
+        actions: {
+          pageChange: { kind: "intent", actionId: "reference-page-change", forwardEventPayload: true },
+          pageSizeChange: { kind: "intent", actionId: "reference-page-size", forwardEventPayload: true }
+        }
+      },
+      "bee-ui-notification-center": {
+        actions: {
+          selected: { kind: "intent", actionId: "reference-notification-select", forwardEventPayload: true },
+          markRead: { kind: "intent", actionId: "reference-notification-read", forwardEventPayload: true },
+          showAll: { kind: "intent", actionId: "reference-notification-show-all" },
+          markAllRead: { kind: "intent", actionId: "reference-notification-read-all" }
+        }
+      }
+    };
     const samples: ComponentCompositionNode[] = CORE_COMPONENT_CATALOG.map(component => ({
       componentId: component.id,
       ...(sampleProps[component.id] ? { props: sampleProps[component.id] } : {}),
-      ...(sampleSlots[component.id] ? { slots: sampleSlots[component.id] } : {})
+      ...(sampleSlots[component.id] ? { slots: sampleSlots[component.id] } : {}),
+      ...(sampleBindings[component.id] ? { bindings: sampleBindings[component.id] } : {})
     }));
     const componentData: NonNullable<Parameters<typeof renderCompositionToHtml>[2]>["componentData"] = {};
     const addData = (id: string, value: Readonly<Record<string, unknown>>) => {
@@ -391,7 +416,8 @@ form.addEventListener("submit",async event=>{
     };
     const compositionIssues = validateComposition(composition, template.manifest);
     if (compositionIssues.length) return reply.code(500).send({ error: "Bee UI reference composition is invalid", issues: compositionIssues });
-    const content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData });
+    const content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData })
+      + '<p id="bee-ui-reference-status" role="status" aria-live="polite">Prueba los controles y componentes de esta página.</p>';
     const html = renderTemplateSurface({
       surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
       manifest: template.manifest, stylesheet: browserPackage.stylesheet,
