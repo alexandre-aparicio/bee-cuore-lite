@@ -89,7 +89,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** implementado en login, logout con cookie, cambio de contraseña, mutaciones de preferencias de plantilla y mutaciones de perfil/memberships; pendiente de verificación de ejecución. Se valida `Origin` o, en su ausencia, `Referer` contra el origen externo calculado por Fastify tras aplicar la lista de proxies confiables. Las solicitudes Bearer explícitas conservan su contrato API.
 
 ### A04 — Respuestas de autenticación no cacheables
-- **Estado:** implementado en login, logout y `GET /auth/session` mediante `Cache-Control: no-store`; pendiente de verificación de ejecución.
+- **Estado:** implementado en login, logout, `GET /auth/session`, cambio de contraseña, Dashboard y rutas privadas de perfil, membership y preferencias de plantillas mediante `Cache-Control: no-store`; pendiente de verificación de ejecución.
 
 ### A05 — Un único transporte de sesión de navegador
 - **Estado:** implementado para navegador. Login entrega cookie HttpOnly y no expone token en JSON por defecto. Los clientes API no-browser pueden solicitar explícitamente el token con `X-Bee-Session-Transport: bearer`; Bearer sigue aceptado en rutas API. La búsqueda estática del repositorio no encontró consumidores frontend/SDK que dependan del campo antiguo; integraciones externas deben adoptar el opt-in explícito.
@@ -111,6 +111,9 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 
 ### B01 — Roles canónicos
 - **Estado:** parcialmente alineado. Lite ya admite `manager` en el API y replica las reglas de Cuore: Owner puede administrar roles no-Owner; Admin solo puede gestionar Manager/Member/Guest. `custom` permanece sin asignación porque no existe todavía un registro/policy engine de roles personalizados.
+
+### C02 — Login integrado
+- **Estado:** primera implementación completada estáticamente. Existe `GET /login` con formulario SSR accesible, envío same-origin a `/auth/login`, errores visibles, redirección de retorno limitada a rutas relativas y navegación automática desde Dashboard cuando falta sesión. No se ha verificado en navegador.
 
 ### Configuración de proxy para despliegues
 
