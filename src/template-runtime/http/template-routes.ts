@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { SessionAuthority } from "../../core/session/session-authority.js";
 import type { TenantTemplateAuthority } from "../registry/tenant-template-authority.js";
 import type { LitePublicSiteAuthority } from "../registry/public-site-authority.js";
@@ -333,7 +333,7 @@ form.addEventListener("submit",async event=>{
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
-  const requireTenantManager = async (request: Parameters<typeof resolveTenantContext>[0] extends never ? never : any) => {
+  const requireTenantManager = async (request: FastifyRequest) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) throw Object.assign(new Error("Lite Tenant authentication required"), { statusCode: 401 });
     await tenantTemplates.assertCanManage(context);
