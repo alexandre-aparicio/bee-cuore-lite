@@ -1,0 +1,107 @@
+# FIX LITE — Plan de cierre de paridad funcional con Bee Cuore V2
+
+- **Estado:** activo; primer bloque de correcciones iniciado.
+- **Rama de Lite:** `main`.
+- **Referencia normativa:** Bee Cuore `v2`.
+- **Repositorios:** independientes. Lite no importa, comparte ni ejecuta el core de Cuore; replica contratos y capacidades comunes con implementación propia.
+- **Última base inspeccionada:** Lite `7c9c5fc81daf53797ea88beefe1c9c6884724290`; Cuore V2 `01f57487502a58d8c510543a5659f8d81b786bde`.
+- **Regla de avance:** cada punto se cierra con cambio de código, evidencia estática y, cuando se autorice, verificación de ejecución. No se marcará como completado por añadir documentación.
+
+## 1. Contrato de edición que no se debe romper
+
+1. Lite es una instalación independiente y monoinquilino: exactamente un Tenant por instalación.
+2. Ese Tenant es la única organización conceptual de Lite. No crear entidad `Organization` ni `CustomerCompany` separada.
+3. El Tenant inicial se llama exactamente `tenant`; su nombre puede cambiarse después.
+4. Existe un único Owner inicial del Tenant. No existen Owners por Location.
+5. Lite no incorpora Platform Identity, Platform Membership, Super Organization, Control Plane ni el registro público de Super Empresa de Cuore.
+6. Locations pertenecen al Tenant único. Su modelo físico y sus transferencias siguen bloqueados hasta aprobación explícita; no inventar entidades ni permisos.
+7. Dashboard y Public son superficies obligatorias. Ambas ediciones mantienen los contratos comunes del Template Runtime, con contexto de ejecución distinto.
+8. Cuore y Lite mantienen repositorios y runtimes separados. La paridad se demuestra comparando contratos, comportamiento y criterios de aceptación; nunca por una supuesta dependencia de core compartido.
+
+## 2. Backlog numerado de cierre
+
+Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza únicamente después de inspeccionar o modificar el código correspondiente.
+
+### Bloque A — Seguridad, autenticación y sesiones
+
+- [ ] **A01 — Proxy de confianza configurable.** Añadir configuración explícita de proxies de confianza. No confiar en `X-Forwarded-*` por defecto. El mismo conjunto de proxies debe gobernar protocolo, host e IP cliente. La instalación directa sin proxy debe seguir funcionando.
+- [ ] **A02 — Cookies seguras detrás de TLS proxy.** Calcular `Secure` a partir del protocolo externo solo cuando la conexión procede de un proxy configurado como confiable. Mantener `HttpOnly`, `SameSite=Lax`, `Path=/`, expiración y alcance host-only.
+- [ ] **A03 — Validación same-origin uniforme.** Unificar login, logout y mutaciones autenticadas por cookie. Comparar origen completo con el origen objetivo confiable; no aceptar `Origin: null`, subdominios parecidos ni ausencia de origen como prueba de confianza. Para Bearer explícito, conservar el contrato API sin convertirlo en bypass de autorización.
+- [ ] **A04 — Respuestas de autenticación no cacheables.** Aplicar `Cache-Control: no-store` a login, logout, sesión y respuestas que contengan identidad o estado de autenticación.
+- [ ] **A05 — Un único transporte de sesión de navegador.** La cookie HttpOnly será el transporte de sesión del navegador. Auditar clientes/SDK antes de retirar `accessToken` del JSON de login; no mantener dos transportes incompatibles ni exponer el token a JavaScript sin necesidad documentada.
+- [ ] **A06 — Endpoint de sesión actual.** Implementar `GET /auth/session` con estado autenticado/no autenticado y contexto mínimo del Tenant y membership. No devolver el token ni datos internos.
+- [ ] **A07 — Rate limiting real por cliente.** Usar IP cliente solo después de configurar proxies de confianza. Definir límites separados para login y endpoints sensibles, limpieza acotada de estado y comportamiento distribuido documentado para despliegues con varias réplicas.
+- [ ] **A08 — Ciclo de credenciales.** Incorporar cambio de contraseña autenticado, revalidación de contraseña actual, revocación de sesiones tras cambio y recuperación segura del Owner. No registrar contraseñas ni tokens.
+- [ ] **A09 — Ciclo de sesión.** Incorporar revocación por sesión/principal, expiración coherente con cookie, rotación/reautenticación cuando corresponda y protección contra replay si se añade refresh. No introducir refresh tokens hasta tener almacenamiento y rotación atómicos.
+- [ ] **A10 — Contrato de autorización privado.** Elegir y aplicar un mecanismo uniforme para rutas privadas (cookie de navegador con same-origin o Bearer de cliente). Todas las rutas deben resolver el mismo ExecutionContext y membership; ninguna ruta puede confiar en IDs de Tenant enviados por el cliente.
+
+### Bloque B — Identidad, membership y permisos
+
+- [ ] **B01 — Roles canónicos.** Alinear tipos, validadores, rutas y UI. Owner/Admin/Manager/Member/Guest/Custom solo se conservarán si cada rol tiene política real; eliminar tipos huérfanos o implementar su contrato. Lite mantiene un solo Owner.
+- [ ] **B02 — Owner inmutable y único.** Garantizar atómicamente un único Owner activo del Tenant. Ninguna ruta ordinaria puede degradar, suspender o eliminar al último Owner.
+- [ ] **B03 — Autorización por acción/recurso.** Sustituir comprobaciones dispersas por catálogo de permisos y evaluación común. La autenticación o el rol por sí solos no autorizan acceso a cualquier recurso.
+- [ ] **B04 — Invitaciones y ciclo de miembros.** Completar alta, invitación, aceptación, suspensión, revocación y auditoría de miembros, o declarar explícitamente qué operaciones quedan fuera de Lite.
+- [ ] **B05 — MFA de cuentas Tenant.** Definir y ejecutar MFA para cuentas Tenant. No copiar MFA de plataforma de Cuore: Lite no tiene identidad de plataforma.
+
+### Bloque C — Dashboard, Public y Template Runtime
+
+- [ ] **C01 — Dashboard real.** Sustituir la página demo por shell funcional y composición de módulos/páginas autorizadas. Mantener navegación derivada del manifest y componente reutilizable.
+- [ ] **C02 — Login integrado.** Añadir `/login` de Lite, estados de sesión, retorno seguro y ausencia de flashes/redirects incorrectos.
+- [ ] **C03 — Sitio público administrable del Tenant.** Crear autoridad Lite propia para borradores, publicación versionada, SEO, dominio/canonical y resolución del Tenant único. No reutilizar el Public Site Registry de Super Empresa de Cuore.
+- [ ] **C04 — SSR y caché pública.** Implementar proyección pública inmutable, caché L1/L2 o equivalente ligero, invalidación durable y headers de cache/version. No cachear contenido privado.
+- [ ] **C05 — Locale en renderer.** Añadir locale explícito y seguro al renderer HTML y propagarlo desde la superficie/edición, manteniendo el contrato común.
+- [ ] **C06 — Scope del browser runtime.** Pasar el scope de instalación/Tenant a inicialización del runtime para que preferencias de tema/plantilla no colisionen ni queden sin persistir.
+- [ ] **C07 — Composición persistente.** Persistir y versionar composiciones publicadas; validar manifest, componentes, props, slots y superficie en escritura y lectura.
+- [ ] **C08 — Paridad visual/funcional de plantillas.** Mantener Aura, Aura Unstyled y Obsidian, CSS personalizado, menú adaptable por manifest y componentes reutilizables para Dashboard y Public.
+
+### Bloque D — Servicios comunes de dominio y plataforma de módulos
+
+- [ ] **D01 — Location Authority (bloqueado por decisión).** No implementar hasta aprobar modelo, cardinalidad, permisos, scope y transferencia. Mantener explícita la ausencia.
+- [ ] **D02 — Identity/Parties/Relationships.** Definir identidad de personas/partes y relaciones entre módulos con ownership y aislamiento del Tenant.
+- [ ] **D03 — Query Runtime universal.** Implementar contrato común para consultas de módulos, validación, autorización, límites, paginación y trazabilidad.
+- [ ] **D04 — Bee MCP Runtime.** Unificar invocación MCP de módulos y proveedores bajo el ExecutionContext; aplicar permisos, límites de plan donde proceda, secretos y auditoría.
+- [ ] **D05 — Module Runtime.** Completar descubrimiento, manifiestos, ciclo de vida, activación, dependencias, permisos, compatibilidad y aislamiento de módulos.
+- [ ] **D06 — Eventos, Outbox y Durable Jobs.** Implementar entrega durable, idempotencia, reintentos, dead-letter y contexto autorizado. No resolverlo con timers locales.
+- [ ] **D07 — Auditoría de seguridad y operaciones.** Registrar cambios críticos de identidad, permisos, credenciales, publicación y módulos con actor, scope, resultado y correlación.
+- [ ] **D08 — Catálogo de módulos oficiales.** Integrar módulos de sistema con contratos de activación/licencia compatibles con Lite, sin introducir Control Plane multitenant.
+
+### Bloque E — Reconciliación y aceptación
+
+- [ ] **E01 — Reconciliar documentos normativos.** Corregir documentos Lite que describen Organization/CustomerCompany separada, usernames, ausencia de runtime o arquitectura compartida. Este documento FIX prevalece hasta que cada fuente sea actualizada.
+- [ ] **E02 — Matriz de paridad por requisito.** Para cada contrato común, registrar ruta/fichero Cuore, ruta/fichero Lite, diferencia aprobada y evidencia.
+- [ ] **E03 — Auditoría de seguridad.** Revisar cada ruta, cookie, proxy, CORS/origin, rate limit, sesión, membership y autorización.
+- [ ] **E04 — Auditoría de superficies.** Verificar Dashboard, Login y Public en sus tres dimensiones: render, autorización y persistencia/publicación.
+- [ ] **E05 — Auditoría de módulos y datos.** Verificar ownership, Query, MCP, Jobs, Outbox y permisos en cada módulo.
+- [ ] **E06 — Gate de cierre.** No declarar paridad global hasta que todos los puntos aplicables estén implementados y verificados. Los puntos bloqueados por decisión deben permanecer explícitamente excluidos, no contarse como terminados.
+
+## 3. Estado del primer bloque de implementación
+
+### A01 — Proxy de confianza configurable
+- **Estado:** en implementación.
+- **Cambio iniciado:** añadir `BEE_TRUSTED_PROXIES` como lista explícita de IP/CIDR y pasarla a Fastify. Sin configuración, `trustProxy` permanece desactivado.
+- **Criterio de aceptación:** `request.protocol`, `request.hostname` y `request.ip` solo reflejan cabeceras reenviadas cuando la conexión inmediata coincide con un proxy configurado.
+
+### A02 — Cookies seguras detrás de TLS proxy
+- **Estado:** pendiente de cerrar junto con A01.
+- **Criterio de aceptación:** login y logout emiten `Secure` bajo HTTPS externo confiable y nunca lo deducen de cabeceras reenviadas no confiables.
+
+### A03–A10
+- **Estado:** pendiente. No se marcan como realizados por existir parcialmente en código.
+
+## 4. Reglas de implementación
+
+1. Cada hito se implementa en Lite de forma autónoma; se consulta Cuore V2 como referencia de contrato y comportamiento, no como dependencia de código.
+2. No añadir una capa de abstracción si no elimina duplicación real o no hace cumplir un límite de seguridad.
+3. No introducir Platform Identity, Super Organization, Control Plane, CustomerCompany ni Tenant adicional en Lite.
+4. No inventar Location, transferencia de Location ni Owner por Location.
+5. No copiar características exclusivas de plataforma a Lite.
+6. No añadir workflows, GitHub Actions, tests, builds, typechecks, instalaciones ni despliegues sin autorización expresa.
+7. Los cambios se hacen en unidades pequeñas, con lectura del SHA antes de actualizar y comprobación posterior del commit y contenido.
+8. Un punto solo pasa a completado cuando el código satisface el criterio; la verificación de ejecución queda diferenciada de la inspección estática.
+
+## 5. Referencias normativas
+
+- Bee Cuore V2: `docs/01-architecture/lite-cuore-parity/README.md`, `docs/01-architecture/execution-context-and-universal-security-enforcement.md`, `docs/01-architecture/universal-module-data-query-and-mcp-integration-contract.md`.
+- Lite: `docs/01-architecture/v2-architecture-alignment.md`, `docs/01-architecture/tenant-model.md`, `docs/01-architecture/identity-and-accounts.md`, `docs/01-architecture/phase-1-template-css-runtime-parity.md`.
+- Seguridad de origen/proxy: [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Seguridad de sesión/cookies: [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
