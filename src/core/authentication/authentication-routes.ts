@@ -261,11 +261,14 @@ export function registerAuthenticationRoutes(
       `Max-Age=${cookieMaxAge}`,
       ...(request.protocol === "https" ? ["Secure"] : [])
     ].join("; "));
-    return reply.send({
-      accessToken: session.token,
+    const sessionResponse = {
       tokenType: "Bearer",
       sessionId: session.sessionId,
-      expiresAt: session.expiresAt
-    });
+      expiresAt: session.expiresAt,
+      ...(request.headers["x-bee-session-transport"] === "bearer"
+        ? { accessToken: session.token }
+        : {})
+    };
+    return reply.send(sessionResponse);
   });
 }
