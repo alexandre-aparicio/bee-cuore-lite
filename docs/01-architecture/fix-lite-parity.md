@@ -1,5 +1,8 @@
 # FIX LITE — Plan de cierre de paridad funcional con Bee Cuore V2
 
+
+> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Antes de continuar, actualizarlo y no marcar como hecho nada que no tenga código y evidencia.
+
 - **Estado:** activo; primer bloque de correcciones iniciado.
 - **Rama de Lite:** `main`.
 - **Referencia normativa:** Bee Cuore `v2`.
