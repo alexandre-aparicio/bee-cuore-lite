@@ -389,6 +389,8 @@ form.addEventListener("submit",async event=>{
       componentId: "bee-ui-page",
       slots: { default: samples }
     };
+    const compositionIssues = validateComposition(composition, template.manifest);
+    if (compositionIssues.length) return reply.code(500).send({ error: "Bee UI reference composition is invalid", issues: compositionIssues });
     const content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData });
     const html = renderTemplateSurface({
       surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
