@@ -98,13 +98,19 @@ export class LitePublicSiteAuthority {
   }
 
   async publish(actorId: string): Promise<LitePublicSitePublication> {
+    if (typeof actorId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(actorId)) {
+      throw new Error("A valid publication actor is required");
+    }
     const draft = await this.getDraft();
     if (!draft) throw new Error("A public site draft is required before publishing");
     const counter = await this.counters.findOneAndUpdate(
       { _id: "lite-primary" }, { $inc: { sequence: 1 } },
       { upsert: true, returnDocument: "after" }
     );
-    const version = counter!.sequence;
+    if (!counter || !Number.isSafeInteger(counter.sequence) || counter.sequence < 1) {
+      throw new Error("A valid publication version could not be allocated");
+    }
+    const version = counter.sequence;
     const publication: LitePublicSitePublication = Object.freeze({
       _id: `lite-primary:${version}`,
       siteId: "lite-primary",
