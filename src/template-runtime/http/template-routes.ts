@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { SessionAuthority } from "../../core/session/session-authority.js";
 import type { TenantTemplateAuthority } from "../registry/tenant-template-authority.js";
+import type { LitePublicSiteAuthority } from "../registry/public-site-authority.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
@@ -18,7 +19,8 @@ export function registerTemplateRoutes(
   app: FastifyInstance,
   registry: TemplateRegistry,
   sessions: SessionAuthority,
-  tenantTemplates: TenantTemplateAuthority
+  tenantTemplates: TenantTemplateAuthority,
+  publicSite: LitePublicSiteAuthority
 ): void {
   const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; referer?: string; host?: string }; protocol: string }): boolean => {
     const authorization = request.headers.authorization;
@@ -331,31 +333,126 @@ form.addEventListener("submit",async event=>{
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
-  app.get<{ Querystring: { template?: string } }>("/public", async (request, reply) => {
-    const templateId = request.query.template ?? "aura";
-    const registered = registry.list().find(item => item.manifest.id === templateId && item.manifest.layouts.includes("public"));
-    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
-    if (!registered || !browserPackage) return reply.code(404).send("Public template not found");
-    const html = renderTemplateSurface({
-      surface: "public",
-      locale: "es",
-      manifest: registered.manifest,
-      stylesheet: browserPackage.stylesheet,
-      title: "Bee Cuore Lite",
-      description: "Sitio público de Bee Cuore Lite.",
-      brand: "Bee Cuore Lite",
-      canonicalUrl: `${request.protocol}://${request.hostname}/public`,
-      content: renderCompositionToHtml({
-        componentId: "bee-ui-page",
-        slots: {
-          header: [{ componentId: "bee-ui-page-header", slots: {
-            default: [{ componentId: "bee-ui-page-title", props: { title: "Bee Cuore Lite" } }]
-          }}],
-          default: [{ componentId: "bee-ui-page-description", props: { description: "Sitio público de la instalación." } }]
-        }
-      }, registered.manifest)
-    });
-    reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  const requireTenantManager = async (request: Parameters<typeof resolveTenantContext>[0] extends never ? never : any) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) throw Object.assign(new Error("Lite Tenant authentication required"), { statusCode: 401 });
+    await tenantTemplates.assertCanManage(context);
+    return context;
+  };
+
+  app.get("/tenant/public-site", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      await requireTenantManager(request);
+      return reply.send({ draft: await publicSite.getDraft(), publication: await publicSite.getPublished() });
+    } catch (error) {
+      const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 403;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : "Public site access denied" });
+    }
+  });
+
+  app.put<{ Body: { templateId: string; templateVersion: string; locale: string; title: string; description: string; composition: ComponentCompositionNode } }>("/tenant/public-site/draft", {
+    bodyLimit: 262144,
+    schema: { body: { type: "object", additionalProperties: false,
+      required: ["templateId", "templateVersion", "locale", "title", "description", "composition"],
+      properties: {
+        templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" },
+        templateVersion: { type: "string", minLength: 1, maxLength: 40 },
+        locale: { type: "string", minLength: 2, maxLength: 20 },
+        title: { type: "string", minLength: 1, maxLength: 160 },
+        description: { type: "string", minLength: 1, maxLength: 320 },
+        composition: { type: "object" }
+      } } }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      const context = await requireTenantManager(request);
+      const template = registry.get(request.body.templateId, request.body.templateVersion);
+      if (!template || !template.manifest.layouts.includes("public")) return reply.code(404).send({ error: "Public template version is not registered" });
+      const issues = validateComposition(request.body.composition, template.manifest);
+      if (issues.length) return reply.code(422).send({ error: "Public composition is invalid", issues });
+      return reply.send(await publicSite.saveDraft({ ...request.body, actorId: context.principal.id }));
+    } catch (error) {
+      const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 403;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : "Public draft could not be saved" });
+    }
+  });
+
+  app.post("/tenant/public-site/publish", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      const context = await requireTenantManager(request);
+      const draft = await publicSite.getDraft();
+      if (!draft) return reply.code(409).send({ error: "A public site draft is required before publishing" });
+      const template = registry.get(draft.templateId, draft.templateVersion);
+      if (!template || !template.manifest.layouts.includes("public")) return reply.code(409).send({ error: "Draft template version is unavailable" });
+      const issues = validateComposition(draft.composition, template.manifest);
+      if (issues.length) return reply.code(422).send({ error: "Public composition is invalid", issues });
+      const publication = await publicSite.publish(context.principal.id);
+      return reply.code(201).send({ version: publication.version, publishedAt: publication.publishedAt });
+    } catch (error) {
+      const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 403;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : "Public site publication failed" });
+    }
+  });
+
+  app.delete("/tenant/public-site/publication", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      await requireTenantManager(request);
+      await publicSite.unpublish();
+      return reply.code(204).send();
+    } catch (error) {
+      const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 403;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : "Public site unpublish failed" });
+    }
+  });
+
+  app.get("/dashboard/public", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/public")}`);
+    const preferences = await tenantTemplates.get(context);
+    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId && item.manifest.layouts.includes("dashboard"));
+    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const content = `<main class="bee-ui-page"><header><h1>Sitio público</h1><p>Prepara y publica la página pública de esta instalación.</p></header><form id="bee-lite-public-editor"><label>Plantilla<select name="templateId">${registry.list().filter(item => item.manifest.layouts.includes("public")).map(item => `<option value="${item.manifest.id}" data-version="${item.manifest.version}">${item.manifest.displayName}</option>`).join("")}</select></label><label>Título<input name="title" maxlength="160" required value="Bee Cuore Lite"></label><label>Descripción<input name="description" maxlength="320" required value="Sitio público de la instalación."></label><label>Idioma<input name="locale" maxlength="20" required value="es"></label><p>La composición inicial se genera con los componentes públicos de la plantilla seleccionada.</p><button type="submit">Guardar borrador</button><button type="button" id="bee-lite-publish">Publicar</button><button type="button" id="bee-lite-unpublish">Retirar publicación</button><p id="bee-lite-public-status" role="status" aria-live="polite"></p></form><p><a href="/public" target="_blank" rel="noopener">Ver sitio público</a></p></main><style>.bee-ui-page form{display:grid;gap:.8rem;max-width:42rem}.bee-ui-page label{display:grid;gap:.35rem}.bee-ui-page input,.bee-ui-page select{padding:.65rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit}.bee-ui-page button{width:max-content;padding:.6rem .9rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit;cursor:pointer}</style><script>
+const form=document.getElementById("bee-lite-public-editor"),statusNode=document.getElementById("bee-lite-public-status");
+const defaultComposition=()=>({componentId:"bee-ui-page",slots:{header:[{componentId:"bee-ui-page-header",slots:{default:[{componentId:"bee-ui-page-title",props:{title:form.elements.title.value}}]}}],default:[{componentId:"bee-ui-page-description",props:{description:form.elements.description.value}}]}});
+async function api(url,method,body){const response=await fetch(url,{method,credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"La operación no se pudo completar.");}return response.status===204?null:response.json();}
+form.addEventListener("submit",async event=>{event.preventDefault();statusNode.textContent="Guardando borrador…";const option=form.elements.templateId.selectedOptions[0];try{await api("/tenant/public-site/draft","PUT",{templateId:option.value,templateVersion:option.dataset.version,locale:form.elements.locale.value,title:form.elements.title.value,description:form.elements.description.value,composition:defaultComposition()});statusNode.textContent="Borrador guardado."; }catch(error){statusNode.textContent=error.message;}});
+document.getElementById("bee-lite-publish").addEventListener("click",async()=>{statusNode.textContent="Publicando…";try{await api("/tenant/public-site/publish","POST");statusNode.textContent="Sitio publicado."; }catch(error){statusNode.textContent=error.message;}});
+document.getElementById("bee-lite-unpublish").addEventListener("click",async()=>{statusNode.textContent="Retirando publicación…";try{await api("/tenant/public-site/publication","DELETE");statusNode.textContent="Publicación retirada."; }catch(error){statusNode.textContent=error.message;}});
+api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){form.elements.templateId.value=draft.templateId;form.elements.title.value=draft.title;form.elements.description.value=draft.description;form.elements.locale.value=draft.locale;}statusNode.textContent=data.publication?"Versión publicada: "+data.publication.version:"Todavía no hay una publicación activa.";}).catch(error=>{statusNode.textContent=error.message;});
+</script>`;
+    const html = renderTemplateSurface({ surface: "dashboard", locale: "es", tenantScope: "lite",
+      manifest: template.manifest, stylesheet: browserPackage.stylesheet,
+      title: "Sitio público · Bee Cuore Lite", description: "Publicación del sitio público.",
+      brand: "Bee Cuore Lite", templateSelector: true, content });
+    reply.header("Cache-Control", "no-store");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
+  app.get("/public", async (request, reply) => {
+    const publication = await publicSite.getPublished();
+    if (!publication) return reply.code(404).header("Cache-Control", "no-store").send("Public site is not published");
+    const registered = registry.get(publication.templateId, publication.templateVersion);
+    if (!registered || !registered.manifest.layouts.includes("public")) {
+      return reply.code(503).header("Cache-Control", "no-store").send("Public site template is unavailable");
+    }
+    const issues = validateComposition(publication.composition, registered.manifest);
+    if (issues.length) return reply.code(503).header("Cache-Control", "no-store").send("Public site publication is invalid");
+    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === publication.templateId);
+    if (!browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site assets are unavailable");
+    const canonicalUrl = `${request.protocol}://${request.hostname}${publication.canonicalPath}`;
+    const html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
+      surface: "public", locale: publication.locale, manifest: registered.manifest,
+      stylesheet: browserPackage.stylesheet, title: publication.title,
+      description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+      content: renderCompositionToHtml(publication.composition, registered.manifest)
+    }));
+    reply.header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300")
+      .header("X-Bee-Public-Version", String(publication.version))
+      .header("Vary", "Host, Accept-Encoding");
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
