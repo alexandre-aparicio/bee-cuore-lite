@@ -129,3 +129,31 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard") {
     "navigate-template-settings": () => window.location.assign("/dashboard/settings")
   });
 }
+
+function initializeDialogs() {
+  document.querySelectorAll('dialog[data-bee-component="bee-ui-dialog"][data-bee-open="true"]').forEach(dialog => {
+    if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
+    try {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    } catch {
+      dialog.setAttribute("open", "");
+    }
+    dialog.addEventListener("cancel", event => {
+      if (dialog.getAttribute("data-bee-close-on-escape") === "false") event.preventDefault();
+    });
+    dialog.addEventListener("click", event => {
+      if (dialog.getAttribute("data-bee-close-on-backdrop") === "false") return;
+      if (event.target === dialog) dialog.close();
+    });
+  });
+}
+
+document.addEventListener("click", event => {
+  const target = event.target instanceof Element ? event.target : null;
+  const closeButton = target?.closest("[data-bee-dialog-close]");
+  const dialog = closeButton?.closest("dialog");
+  if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close();
+});
+
+initializeDialogs();
