@@ -55,6 +55,7 @@ export function registerTemplateRoutes(
   };
 
   app.get("/tenant/template-preferences", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
     try { return reply.send(await tenantTemplates.get(context)); }
@@ -65,6 +66,7 @@ export function registerTemplateRoutes(
     schema: { body: { type: "object", required: ["selectedTemplateId"], additionalProperties: false,
       properties: { selectedTemplateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
@@ -80,6 +82,7 @@ export function registerTemplateRoutes(
         properties: { enabled: { type: "boolean" } } }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
