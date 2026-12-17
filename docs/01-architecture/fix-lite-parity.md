@@ -104,7 +104,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** parcialmente implementado. `POST /auth/password` exige sesión y contraseña actual, aplica mínimo de 12 caracteres, compara el cambio atómicamente y revoca todas las sesiones del principal. Falta recuperación segura del Owner y proceso de recuperación sin acceso a la sesión.
 
 ### A09 — Ciclo de sesión
-- **Estado:** parcialmente implementado. Existen revocación por token/principal/Tenant, `POST /auth/logout-all`, expiración persistida con TTL y revocación tras cambio de contraseña. No se introduce refresh token; falta un flujo explícito de revocación administrativa de sesiones y evidencia de comportamiento distribuido.
+- **Estado:** parcialmente implementado. Existen revocación por token/principal/Tenant, `POST /auth/logout-all`, expiración persistida con TTL, revocación tras cambio de contraseña y revocación inmediata de sesiones al suspender/revocar una membership. No se introduce refresh token; falta un flujo explícito de revocación administrativa de sesiones y evidencia de comportamiento distribuido.
 
 ### A10 — Contrato de autorización privado
 - **Estado:** implementado estáticamente en rutas de autenticación, membership y preferencias de plantillas. Cookie HttpOnly y Bearer resuelven el mismo `ExecutionContext`; mutaciones por cookie exigen origen propio. Los IDs de Tenant no se aceptan como scope de autorización del cliente: el Tenant se obtiene de la sesión y de la autoridad local. Pendiente de verificación de ejecución.
