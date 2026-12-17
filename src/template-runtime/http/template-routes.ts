@@ -284,9 +284,10 @@ form.addEventListener("submit",async event=>{
         }}],
         default: [{ componentId: "bee-ui-page-description", props: { description: "Área de trabajo de la instalación." } }]
       }
-    }, registered.manifest) + `<section class="bee-lite-dashboard-actions" aria-label="Accesos principales"><a href="/dashboard/public"><strong>Sitio público</strong><span>Editar el contenido, guardar borradores y publicar la página.</span></a><a href="/dashboard/settings"><strong>Plantillas</strong><span>Activar plantillas y cambiar la presentación del Dashboard.</span></a></section><style>.bee-lite-dashboard-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin-top:1.5rem}.bee-lite-dashboard-actions a{display:grid;gap:.45rem;padding:1.1rem;border:1px solid var(--bee-ui-border,#e5e7eb);border-radius:.7rem;background:var(--bee-ui-surface,#fff);color:inherit;text-decoration:none}.bee-lite-dashboard-actions a:hover{border-color:var(--bee-ui-muted,#94a3b8)}.bee-lite-dashboard-actions span{font-size:.9rem;color:var(--bee-ui-muted,#64748b)}</style>`;
+    }, registered.manifest, { pageId: "dashboard", pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } } }) + `<section class="bee-lite-dashboard-actions" aria-label="Accesos principales"><a href="/dashboard/public"><strong>Sitio público</strong><span>Editar el contenido, guardar borradores y publicar la página.</span></a><a href="/dashboard/settings"><strong>Plantillas</strong><span>Activar plantillas y cambiar la presentación del Dashboard.</span></a></section><style>.bee-lite-dashboard-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem;margin-top:1.5rem}.bee-lite-dashboard-actions a{display:grid;gap:.45rem;padding:1.1rem;border:1px solid var(--bee-ui-border,#e5e7eb);border-radius:.7rem;background:var(--bee-ui-surface,#fff);color:inherit;text-decoration:none}.bee-lite-dashboard-actions a:hover{border-color:var(--bee-ui-muted,#94a3b8)}.bee-lite-dashboard-actions span{font-size:.9rem;color:var(--bee-ui-muted,#64748b)}</style>`;
     const html = renderTemplateSurface({
       surface: "dashboard",
+      pageId: "dashboard",
       locale: "es",
       tenantScope: "lite",
       manifest: registered.manifest,
@@ -481,7 +482,14 @@ api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){fo
       surface: "public", locale: publication.locale, manifest: registered.manifest,
       stylesheet: browserPackage.stylesheet, title: publication.title,
       description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
-      content: renderCompositionToHtml(publication.composition, registered.manifest)
+      pageId: "public-site",
+      content: renderCompositionToHtml(publication.composition, registered.manifest, {
+        pageId: "public-site",
+        pageData: {
+          site: { title: publication.title, description: publication.description, locale: publication.locale },
+          publication: { version: publication.version, publishedAt: publication.publishedAt }
+        }
+      })
     }));
     reply.header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300")
       .header("X-Bee-Public-Version", String(publication.version))
