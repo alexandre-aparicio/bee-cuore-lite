@@ -289,6 +289,48 @@ form.addEventListener("submit",async event=>{
     return reply.type("text/html; charset=utf-8").send(html);
   });
 
+  app.get("/dashboard/settings", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/settings")}`);
+    let preferences;
+    try {
+      preferences = await tenantTemplates.get(context);
+    } catch {
+      return reply.code(503).send("Tenant template preferences are unavailable");
+    }
+    const templateId = preferences.selectedTemplateId;
+    const registered = registry.list().find(item => item.manifest.id === templateId
+      && item.manifest.layouts.includes("dashboard")
+      && preferences.enabledTemplateIds.includes(item.manifest.id));
+    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
+    if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const escape = (value: string): string => value.replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character] ?? character);
+    const templateRows = registry.list()
+      .filter(item => item.manifest.layouts.includes("dashboard"))
+      .map(item => {
+        const enabled = preferences.enabledTemplateIds.includes(item.manifest.id);
+        const selected = preferences.selectedTemplateId === item.manifest.id;
+        return `<li class="bee-lite-template-row"><div><strong>${escape(item.manifest.displayName)}</strong><p>${escape(item.manifest.id)} · v${escape(item.manifest.version)}${selected ? " · Activa" : ""}</p></div><button type="button" data-template-id="${escape(item.manifest.id)}" data-enabled="${enabled ? "true" : "false"}">${enabled ? "Desactivar" : "Activar"}</button></li>`;
+      }).join("");
+    const content = `<main class="bee-ui-page"><header><h1>Configuración</h1><p>Gestiona las plantillas disponibles en esta instalación.</p></header><section aria-labelledby="templates-heading"><h2 id="templates-heading">Plantillas del Dashboard</h2><p>La plantilla activa se cambia desde el selector superior. Mantén al menos una plantilla habilitada.</p><ul class="bee-lite-template-list">${templateRows}</ul><p id="bee-lite-template-status" role="status" aria-live="polite"></p></section></main><style>.bee-lite-template-list{list-style:none;padding:0;display:grid;gap:.75rem;max-width:48rem}.bee-lite-template-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid var(--bee-ui-border,#e5e7eb);border-radius:.65rem;background:var(--bee-ui-surface,#fff)}.bee-lite-template-row p{margin:.25rem 0 0;color:var(--bee-ui-muted,#64748b);font-size:.875rem}.bee-lite-template-row button{padding:.55rem .8rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit;cursor:pointer}</style><script>const statusNode=document.getElementById("bee-lite-template-status");document.querySelectorAll("[data-template-id]").forEach(button=>button.addEventListener("click",async()=>{button.disabled=true;statusNode.textContent="Guardando…";const id=button.dataset.templateId;const enabled=button.dataset.enabled!=="true";try{const response=await fetch("/tenant/template-preferences/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({enabled})});if(!response.ok)throw new Error("No tienes permiso o no se pudo actualizar la plantilla.");window.location.reload();}catch(error){statusNode.textContent=error instanceof Error?error.message:"No se pudo actualizar la plantilla.";button.disabled=false;}}));</script>`;
+    const html = renderTemplateSurface({
+      surface: "dashboard",
+      locale: "es",
+      tenantScope: "lite",
+      manifest: registered.manifest,
+      stylesheet: browserPackage.stylesheet,
+      title: "Configuración · Bee Cuore Lite",
+      description: "Configuración de la instalación.",
+      brand: "Bee Cuore Lite",
+      templateSelector: true,
+      content
+    });
+    reply.header("Cache-Control", "no-store");
+    return reply.type("text/html; charset=utf-8").send(html);
+  });
+
   app.get<{ Querystring: { template?: string } }>("/public", async (request, reply) => {
     const templateId = request.query.template ?? "aura";
     const registered = registry.list().find(item => item.manifest.id === templateId && item.manifest.layouts.includes("public"));
