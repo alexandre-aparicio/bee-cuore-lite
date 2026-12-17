@@ -341,7 +341,8 @@ function renderSpecial(
     return `<section class="${componentId}${view ? ` ${componentId}--${view}` : ""}" data-bee-component="${componentId}"${view ? ` data-view="${view}"` : ""}${attributes}>${children}</section>`;
   }
   if (componentId === "bee-ui-page-identity") {
-    return `<section class="bee-ui-page-identity" data-bee-component="bee-ui-page-identity"${attributes}>${typeof props.eyebrow === "string" ? `<p class="bee-ui-page-identity__eyebrow">${textValue(props.eyebrow)}</p>` : ""}${typeof props.title === "string" ? `<h1>${textValue(props.title)}</h1>` : ""}${typeof props.description === "string" ? `<p>${textValue(props.description)}</p>` : ""}${children}</section>`;
+    const level = Number.isInteger(props.headingLevel) ? Math.max(1, Math.min(6, Number(props.headingLevel))) : 1;
+    return `<section class="bee-ui-page-identity" data-bee-component="bee-ui-page-identity"${attributes}>${typeof props.eyebrow === "string" ? `<p class="bee-ui-page-identity__eyebrow">${textValue(props.eyebrow)}</p>` : ""}${typeof props.title === "string" ? `<h${level}>${textValue(props.title)}</h${level}>` : ""}${typeof props.description === "string" ? `<p>${textValue(props.description)}</p>` : ""}${children}</section>`;
   }
   if (componentId === "bee-ui-catalog-card-identity") {
     return `<header class="bee-ui-catalog-card-identity" data-bee-component="bee-ui-catalog-card-identity" data-has-icon="${props.hasIcon === true}" data-has-actions="${props.hasActions === true}"${attributes}><strong>${textValue(props.title)}</strong>${typeof props.subtitle === "string" ? `<span>${textValue(props.subtitle)}</span>` : ""}${typeof props.version === "string" ? `<small>${textValue(props.version)}</small>` : ""}${children}</header>`;
