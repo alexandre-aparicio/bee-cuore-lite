@@ -8,6 +8,8 @@ import { getCoreUiRenderer } from "./core-ui-renderer.registry.js";
 export interface CompositionRenderContext {
   /** Page-owned data only. It is never inferred from request bodies or template manifests. */
   readonly pageData?: Readonly<Record<string, unknown>>;
+  /** Optional stable identity for the owning page; never used as authorization. */
+  readonly pageId?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -187,6 +189,37 @@ function renderSpecial(
   attributes: string,
   children: string
 ): string | null {
+  if (componentId === "bee-ui-app-shell") return `<div class="bee-ui-app-shell" data-bee-component="bee-ui-app-shell"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-topbar") return `<header class="bee-ui-topbar" data-bee-component="bee-ui-topbar"${attributes}>${children}</header>`;
+  if (componentId === "bee-ui-sidebar") return `<aside class="bee-ui-sidebar" data-bee-component="bee-ui-sidebar"${attributes}>${children}</aside>`;
+  if (componentId === "bee-ui-page") return `<main class="bee-ui-page" data-bee-component="bee-ui-page"${attributes}>${children}</main>`;
+  if (componentId === "bee-ui-page-header") return `<header class="bee-ui-page-header" data-bee-component="bee-ui-page-header"${attributes}>${children}</header>`;
+  if (componentId === "bee-ui-page-actions") return `<div class="bee-ui-page-actions" data-bee-component="bee-ui-page-actions"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-form-actions") return `<div class="bee-ui-form-actions" data-bee-component="bee-ui-form-actions"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-form-layout") return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-form-field") {
+    const hint = typeof props.hint === "string" ? `<small class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
+    const error = typeof props.error === "string" ? `<small class="bee-ui-form-field__error" role="alert">${textValue(props.error)}</small>` : "";
+    const required = props.required === true ? '<span aria-hidden="true"> *</span>' : "";
+    return `<div class="bee-ui-form-field" data-bee-component="bee-ui-form-field"${attributes}><label${typeof props.forId === "string" ? ` for="${escapeHtml(props.forId)}"` : ""}>${textValue(props.label)}${required}</label>${children}${hint}${error}</div>`;
+  }
+  if (componentId === "bee-ui-form-section") return `<fieldset class="bee-ui-form-section" data-bee-component="bee-ui-form-section"${attributes}><legend>${textValue(props.title)}</legend>${typeof props.description === "string" ? `<p>${textValue(props.description)}</p>` : ""}${children}</fieldset>`;
+  if (componentId === "bee-ui-card" || componentId === "bee-ui-panel" || componentId === "bee-ui-catalog" || componentId === "bee-ui-catalog-card") {
+    return `<section class="${componentId}" data-bee-component="${componentId}"${attributes}>${children}</section>`;
+  }
+  if (componentId === "bee-ui-page-identity") {
+    return `<section class="bee-ui-page-identity" data-bee-component="bee-ui-page-identity"${attributes}>${typeof props.eyebrow === "string" ? `<p class="bee-ui-page-identity__eyebrow">${textValue(props.eyebrow)}</p>` : ""}${typeof props.title === "string" ? `<h1>${textValue(props.title)}</h1>` : ""}${typeof props.description === "string" ? `<p>${textValue(props.description)}</p>` : ""}${children}</section>`;
+  }
+  if (componentId === "bee-ui-catalog-card-identity") {
+    return `<header class="bee-ui-catalog-card-identity" data-bee-component="bee-ui-catalog-card-identity"${attributes}><strong>${textValue(props.title)}</strong>${typeof props.subtitle === "string" ? `<span>${textValue(props.subtitle)}</span>` : ""}${typeof props.version === "string" ? `<small>${textValue(props.version)}</small>` : ""}${children}</header>`;
+  }
+  if (componentId === "bee-ui-read-only-field") return `<output class="bee-ui-read-only-field" data-bee-component="bee-ui-read-only-field"${attributes}>${textFor(componentId, props)}${children}</output>`;
+  if (componentId === "bee-ui-badge") return `<span class="bee-ui-badge" data-bee-component="bee-ui-badge"${attributes}>${textValue(props.label ?? props.value ?? props.tone)}${children}</span>`;
+  if (componentId === "bee-ui-icon") return `<span class="bee-ui-icon" data-bee-component="bee-ui-icon" role="img" aria-label="${textValue(props.ariaLabel ?? props.name)}"${attributes}>${textValue(props.name)}${children}</span>`;
+  if (componentId === "bee-ui-empty-state") return `<section class="bee-ui-empty-state" data-bee-component="bee-ui-empty-state"${attributes}><h2>${textValue(props.title)}</h2><p>${textValue(props.description)}</p>${children}</section>`;
+  if (componentId === "bee-ui-loading-state") return `<p class="bee-ui-loading-state" data-bee-component="bee-ui-loading-state" role="status" aria-live="polite"${attributes}>${textValue(props.label ?? "Cargando…")}${children}</p>`;
+  if (componentId === "bee-ui-error-state") return `<section class="bee-ui-error-state" data-bee-component="bee-ui-error-state" role="alert"${attributes}><h2>${textValue(props.title ?? "Se ha producido un error")}</h2><p>${textValue(props.description)}</p>${children}</section>`;
+  if (componentId === "bee-ui-notice") return `<aside class="bee-ui-notice" data-bee-component="bee-ui-notice" role="${escapeHtml(String(props.role ?? "status"))}"${attributes}>${textValue(props.text ?? props.label)}${children}</aside>`;
   if (componentId === "bee-ui-navigation-menu") return renderNavigation(props);
   if (componentId === "bee-ui-breadcrumbs") return renderBreadcrumbs(props);
   if (componentId === "bee-ui-catalog-table") return renderTable(props);
@@ -242,18 +275,43 @@ export function renderCompositionToHtml(
 ): string {
   const components = new Map<string, TemplateComponentContract>(manifest.components.map(item => [item.id, item]));
 
-  const renderNode = (node: ComponentCompositionNode): string => {
+  const renderNode = (node: ComponentCompositionNode, renderContext: CompositionRenderContext): string => {
     const component = components.get(node.componentId);
     const renderer = getCoreUiRenderer(node.componentId);
     if (!component || !renderer) return "";
-    const props = resolveBindings(node, context);
+    const props = resolveBindings(node, renderContext);
     const attributes = renderAttributes(node.componentId, props, node, component);
     const slots = Object.entries(node.slots ?? {});
     const children = slots.map(([slot, nodes]) => {
       const contract = component.slotContracts?.find(item => item.name === slot);
-      if (!contract || contract.mode !== "projection") return "";
-      const slotNodes = Array.isArray(nodes) ? nodes.map(renderNode).join("") : "";
-      return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="projection">${slotNodes}</div>`;
+      if (!contract || !Array.isArray(nodes)) return "";
+      if (contract.mode === "projection") {
+        const projected = nodes.map(child => renderNode(child, renderContext)).join("");
+        return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="projection">${projected}</div>`;
+      }
+      if (contract.mode === "template") {
+        const input = resolvePath(renderContext.pageData, [contract.input]);
+        if (!Array.isArray(input) || input.length > 1000) return "";
+        const repeated = input.map((item, index) => {
+          const key = item && typeof item === "object" && !Array.isArray(item)
+            ? (item as Record<string, unknown>)[contract.keyProp]
+            : undefined;
+          const scopedData = Object.assign(Object.create(null), renderContext.pageData ?? {}, {
+            [contract.keyProp]: item,
+            item,
+            index
+          }) as Readonly<Record<string, unknown>>;
+          const html = nodes.map(child => renderNode(child, { ...renderContext, pageData: scopedData })).join("");
+          return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</div>`;
+        }).join("");
+        return repeated;
+      }
+      const order = resolvePath(renderContext.pageData, [contract.input])
+        ?? resolvePath(props, [contract.input]);
+      const enabled = Array.isArray(order) ? order.includes(contract.value) : order === contract.value;
+      if (!enabled) return "";
+      const part = nodes.map(child => renderNode(child, renderContext)).join("");
+      return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="part" data-bee-part="${escapeHtml(contract.value)}">${part}</div>`;
     }).join("");
     const special = renderSpecial(node.componentId, renderer.tag, props, attributes, children);
     if (special !== null) return special;
@@ -262,5 +320,5 @@ export function renderCompositionToHtml(
     return `<${renderer.tag} class="${node.componentId}" data-bee-component="${escapeHtml(node.componentId)}"${attributes}>${text}${children}</${renderer.tag}>`;
   };
 
-  return renderNode(root);
+  return renderNode(root, context);
 }
