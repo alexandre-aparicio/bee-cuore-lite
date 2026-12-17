@@ -109,9 +109,9 @@
 | UI-09 | Tabs y paginación. | HECHO en código Angular | HECHO estáticamente — eventos, partes tipadas y teclado | `composition-renderer.ts` respeta `componentOrder`; `composition-runtime.js` conecta tabs, pageChange/pageSizeChange y navegación por teclado. |
 | UI-10 | Dialog y notification-center. | HECHO en código Angular | HECHO estáticamente — dialog nativo modal y eventos de notificación | `composition-renderer.ts` + `composition-runtime.js`; `showModal`, Escape, backdrop, cierre y handlers allowlisted. No verificado en navegador. |
 | UI-11 | Empty-state, loading-state, error-state y notice. | HECHO en código Angular | HECHO estáticamente — SSR semántico y roles status/alert | `composition-renderer.ts` + estilos estructurales; accesibilidad de ejecución no verificada. |
-| UI-12 | Badge, icon, avatar-stack y read-only-field. | HECHO en código Angular | PARCIAL — SSR semántico; iconos aún sin catálogo gráfico equivalente | `composition-renderer.ts`; avatar-stack usa iniciales accesibles, icon conserva identificador semántico. |
+| UI-12 | Badge, icon, avatar-stack y read-only-field. | HECHO en código Angular | HECHO estáticamente — SSR semántico y catálogo SVG de iconos | `composition-renderer.ts`: 62 glifos SVG; aliases cubren todos los nombres del mapa de iconos de Cuore V2; avatar-stack usa iniciales accesibles. Ejecución visual NO VERIFICADA. |
 | UI-13 | Registro único de renderers visuales. | HECHO — registry Angular | HECHO estáticamente — registry independiente con 41 IDs y guard de cobertura exacta | Lite: `src/template-runtime/rendering/core-ui-renderer.registry.ts`; sin Angular. |
-| UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | PARCIAL — revisar discrepancia de inventario de Cuore | PARCIAL — 41 IDs con renderer; cobertura de comportamiento y datos aún limitada por contrato | Lite tiene 41 renderers SSR y una página de referencia; tablas/listas reciben datos vía contexto tipado por allowlist, pero el catálogo común no declara props públicas de colecciones y el icon renderer no tiene set gráfico. |
+| UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | PARCIAL — revisar discrepancia de inventario de Cuore | HECHO estáticamente — 41/41 renderers y 41/41 esquemas; props allowlisted consumidas | Lite: renderer SSR consume todas las props declaradas; colecciones se inyectan por `componentData` server-owned allowlisted; iconos alineados con el mapa de nombres de Cuore. No acredita ejecución ni fidelidad visual en navegador. |
 | UI-15 | No duplicar componentes por template. | HECHO como arquitectura de Cuore | HECHO estáticamente — registry común neutral; CSS permanece en paquetes | Lite: un renderer independiente de Aura/Aura Unstyled/Obsidian. |
 | UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — requiere auditoría de uso | HECHO estáticamente — renderer recibe composición y datos de página; no accede a DB, servicios ni permisos | Handlers y allowlists son propiedad de cada pageId, no de los componentes. |
 
@@ -292,3 +292,14 @@
 ### Nota de vigencia de auditorías históricas
 
 Las auditorías anteriores que describían a Lite como carente de renderer visual, slots template/part o handlers se conservan como historial, pero han quedado superadas por el cierre estático del 17-12-2026. El estado vigente está en las filas UI/CMP/SUR actualizadas y en `lite-bee-ui-renderer-audit.md`. La verificación de navegador continúa NO VERIFICADA.
+
+
+### Cierre estático de los cinco frentes del renderer Bee UI — Lite (17-12-2026)
+
+- HEAD de referencia Cuore V2 (solo lectura): `674d836d4cb8710748eb1e3d580a0605bdc6d048`.
+- Los frentes de handlers allowlisted, slots `template/part` y pageData server-owned ya estaban conectados estáticamente en el HEAD concurrente `6847ee108c0690f87ec0d93a76565bec408520e0`.
+- Se completó la cobertura SSR de props del catálogo: page-actions start/end flex, form-layout rows, catalog view/rowKey, data-list trackKey, tabs idPrefix, action-button variant/icon/iconOnly y page-identity headingLevel.
+- Se incorporó catálogo de 62 glifos SVG y aliases que cubren todos los nombres del mapa de iconos de Cuore V2. Se compararon estáticamente ambos mapas sin nombres faltantes.
+- Auditoría estática final: 41 IDs únicos en catálogo, 41 entradas de renderer, 41 esquemas de props; sin faltantes ni sobrantes. Todas las props allowlisted tienen consumo en el renderer; datos de colecciones se aportan mediante `componentData` server-owned y allowlisted.
+- Estado de los cinco frentes: handlers HECHO estáticamente; slots template/part HECHO estáticamente; pageData HECHO estáticamente; cobertura SSR/props de 41 componentes HECHO estáticamente; verificación real de navegador NO VERIFICADO.
+- No se ejecutaron build/typecheck/tests/HTTP/browser/Actions/deploy. No hay evidencia de ejecución visual ni accesibilidad real; el último frente no se puede marcar HECHO sin abrir la aplicación en un navegador.
