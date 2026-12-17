@@ -262,11 +262,10 @@ export function registerAuthenticationRoutes(
       ...(request.protocol === "https" ? ["Secure"] : [])
     ].join("; "));
     const sessionResponse = {
-      tokenType: "Bearer",
       sessionId: session.sessionId,
       expiresAt: session.expiresAt,
       ...(request.headers["x-bee-session-transport"] === "bearer"
-        ? { accessToken: session.token }
+        ? { accessToken: session.token, tokenType: "Bearer" }
         : {})
     };
     return reply.send(sessionResponse);
