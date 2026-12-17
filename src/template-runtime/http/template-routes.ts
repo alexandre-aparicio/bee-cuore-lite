@@ -267,6 +267,7 @@ form.addEventListener("submit",async event=>{
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const html = renderTemplateSurface({
       surface: "dashboard",
+      locale: "es",
       manifest: registered.manifest,
       stylesheet: browserPackage.stylesheet,
       title: "Dashboard · Bee Cuore Lite",
@@ -294,6 +295,7 @@ form.addEventListener("submit",async event=>{
     if (!registered || !browserPackage) return reply.code(404).send("Public template not found");
     const html = renderTemplateSurface({
       surface: "public",
+      locale: "es",
       manifest: registered.manifest,
       stylesheet: browserPackage.stylesheet,
       title: "Bee Cuore Lite",
