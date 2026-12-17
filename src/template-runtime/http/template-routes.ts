@@ -126,6 +126,15 @@ export function registerTemplateRoutes(
     return reply.type("text/javascript; charset=utf-8").send(source);
   });
 
+  app.get("/template-runtime/composition-runtime.js", async (_request, reply) => {
+    const source = await readFile(
+      resolve(process.cwd(), "assets", "template-runtime", "composition-runtime.js"),
+      "utf8"
+    );
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+    return reply.type("text/javascript; charset=utf-8").send(source);
+  });
+
   app.get<{ Params: { templateId: string; stylesheet: string }; Querystring: { v: string } }>("/assets/templates/:templateId/:stylesheet", {
     schema: {
       params: {
