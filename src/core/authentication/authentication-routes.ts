@@ -77,7 +77,7 @@ export function registerAuthenticationRoutes(
     if (!activeAccount || !tenant || tenant._id !== context.tenantId || tenant.state !== "active") {
       return reply.send({ authenticated: false });
     }
-    let membership;
+    let membership: Awaited<ReturnType<MembershipAuthority["resolveCurrent"]>>;
     try {
       membership = await memberships.resolveCurrent(context);
     } catch (error) {
