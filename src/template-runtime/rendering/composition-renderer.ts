@@ -276,9 +276,16 @@ function renderSpecial(
   if (componentId === "bee-ui-sidebar") return `<aside class="bee-ui-sidebar" data-bee-component="bee-ui-sidebar"${attributes}>${children}</aside>`;
   if (componentId === "bee-ui-page") return `<main class="bee-ui-page" data-bee-component="bee-ui-page"${attributes}>${children}</main>`;
   if (componentId === "bee-ui-page-header") return `<header class="bee-ui-page-header" data-bee-component="bee-ui-page-header"${attributes}>${children}</header>`;
-  if (componentId === "bee-ui-page-actions") return `<div class="bee-ui-page-actions" data-bee-component="bee-ui-page-actions" data-start-flex="${props.startFlex === true}" data-end-flex="${props.endFlex === true}"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-page-actions") {
+    const justify = props.startFlex === true && props.endFlex === true ? "space-between"
+      : props.endFlex === true ? "flex-end" : "flex-start";
+    return `<div class="bee-ui-page-actions" data-bee-component="bee-ui-page-actions" style="justify-content:${justify}"${attributes}>${children}</div>`;
+  }
   if (componentId === "bee-ui-form-actions") return `<div class="bee-ui-form-actions" data-bee-component="bee-ui-form-actions"${attributes}>${children}</div>`;
-  if (componentId === "bee-ui-form-layout") return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${attributes}>${children}</div>`;
+  if (componentId === "bee-ui-form-layout") {
+    const rows = Number.isInteger(props.rows) ? Math.max(1, Math.min(12, Number(props.rows))) : 0;
+    return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${rows ? ` data-layout-rows="${rows}" style="grid-template-rows:repeat(${rows},minmax(0,auto))"` : ""}${attributes}>${children}</div>`;
+  }
   if (componentId === "bee-ui-form-field") {
     const hint = typeof props.hint === "string" ? `<small class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
     const error = typeof props.error === "string" ? `<small class="bee-ui-form-field__error" role="alert">${textValue(props.error)}</small>` : "";
