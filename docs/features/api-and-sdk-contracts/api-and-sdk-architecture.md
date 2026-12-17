@@ -391,3 +391,16 @@ Reglas obligatorias:
 8. La instalación, activación, entitlement y autorización se verifican por separado.
 
 **Estado:** adopción documental de los contratos compartidos; no acredita implementación ni validación en Lite.
+
+
+## Autenticación de Lite — transporte de sesión vigente (2026-12-17)
+
+El runtime Lite es independiente y aplica dos transportes explícitos sobre la misma Session Authority:
+
+- **Navegador:** `POST /auth/login` emite cookie `bee_lite_session` HttpOnly, host-only, SameSite=Lax y Secure cuando la conexión HTTPS está validada. El JSON no expone el token por defecto. Las solicitudes privadas de navegador usan `credentials: "same-origin"`; las mutaciones con cookie validan Origin/Referer.
+- **Cliente API no-browser:** solicita expresamente el token de respuesta con `X-Bee-Session-Transport: bearer`. El cliente lo envía después como `Authorization: Bearer <token>`. El token sigue siendo opaco, persistido solo como hash y limitado a la instalación/Tenant.
+- **Estado de sesión:** `GET /auth/session` devuelve estado y contexto mínimo, nunca el token.
+- **Cierre:** `POST /auth/logout` revoca la sesión actual; `POST /auth/logout-all` revoca todas las sesiones del principal.
+- **Cambio de contraseña:** `POST /auth/password` exige sesión y contraseña actual, aplica rate limiting y revoca todas las sesiones después del cambio.
+
+No existe refresh token en Lite actualmente. No introducirlo sin almacenamiento y rotación atómicos, detección de replay y pruebas de revocación. Las integraciones externas que dependían del antiguo `accessToken` automático deben solicitar el modo Bearer explícito.
