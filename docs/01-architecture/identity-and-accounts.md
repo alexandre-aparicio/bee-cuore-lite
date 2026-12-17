@@ -341,3 +341,17 @@ La antigua decisión pendiente de cómo coordinar transaccionalmente Tenant, org
 Lite adopta la regla común de Bee Accounts V2: suspender una TenantMembership bloquea el acceso, pero no elimina Global Account, Account Identity Link ni party. Al retirar definitivamente la membership, el link de ese Tenant se desactiva/archiva y conserva trazabilidad; la party y su historial no se borran automáticamente.
 
 Una reactivación solo puede reutilizar el vínculo después de que Bee Accounts, Membership Authority y Bee Identity verifiquen la misma relación y descarten conflictos. No se enlazan cuentas y parties por coincidencia de email. La purga física requiere política explícita de retención, revisión de obligaciones legales y referencias, y autorización del owner. Esta regla es idéntica en Lite y Bee Cuore; solo cambia el namespace y el número de Tenants.
+
+
+## Corrección normativa — identidad Lite (2026-12-17)
+
+La implementación de Lite es autónoma y no depende del runtime de identidad de Cuore. Debe mantener paridad de contratos y garantías donde el producto lo requiera, con estas diferencias aprobadas:
+
+- Un Tenant único por instalación y una sola membership Owner inicial; no hay PlatformMembership ni Super Admin.
+- No existe entidad Organization/CustomerCompany separada.
+- El Owner inicial se activa mediante `OWNER_EMAIL` y `OWNER_PASSWORD`. Las referencias anteriores a `OWNER_USERNAME` quedan obsoletas.
+- El Tenant inicial se llama `tenant` y puede renombrarse después.
+- La cuenta y la credencial son owners separados; la membership determina el acceso al Tenant.
+- MFA de usuario Tenant, recuperación, cambio de contraseña, rotación y revocación avanzada siguen siendo brechas hasta su implementación y verificación.
+
+El estado real de implementación y el backlog numerado se mantienen en [FIX Lite — cierre de paridad](fix-lite-parity.md). Esta corrección prevalece sobre el diseño histórico de username y sobre cualquier afirmación de runtime inexistente.
