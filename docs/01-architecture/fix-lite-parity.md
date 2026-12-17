@@ -78,7 +78,7 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 
 ### A01 — Proxy de confianza configurable
 - **Estado:** implementado en código; pendiente de verificación de ejecución.
-- **Cambio:** añadir `BEE_TRUSTED_PROXIES` como lista explícita de IP/CIDR y pasarla a Fastify. Sin configuración, `trustProxy` permanece desactivado.
+- **Cambio aplicado:** `BEE_TRUSTED_PROXIES` acepta una lista explícita de IP/CIDR y se pasa a Fastify. Sin configuración, `trustProxy` permanece desactivado.
 - **Criterio de aceptación:** `request.protocol`, `request.hostname` y `request.ip` solo reflejan cabeceras reenviadas cuando la conexión inmediata coincide con un proxy configurado.
 
 ### A02 — Cookies seguras detrás de TLS proxy
