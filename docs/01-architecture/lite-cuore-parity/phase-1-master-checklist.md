@@ -303,3 +303,7 @@ Las auditorías anteriores que describían a Lite como carente de renderer visua
 - Auditoría estática final: 41 IDs únicos en catálogo, 41 entradas de renderer, 41 esquemas de props; sin faltantes ni sobrantes. Todas las props allowlisted tienen consumo en el renderer; datos de colecciones se aportan mediante `componentData` server-owned y allowlisted.
 - Estado de los cinco frentes: handlers HECHO estáticamente; slots template/part HECHO estáticamente; pageData HECHO estáticamente; cobertura SSR/props de 41 componentes HECHO estáticamente; verificación real de navegador NO VERIFICADO.
 - No se ejecutaron build/typecheck/tests/HTTP/browser/Actions/deploy. No hay evidencia de ejecución visual ni accesibilidad real; el último frente no se puede marcar HECHO sin abrir la aplicación en un navegador.
+
+
+- HEAD Lite main al cierre documental de la reauditoría de los cinco frentes Bee UI: `f0d23487f437c1b679c9f3bd353e3962a1741459` (la actualización de referencia de Cuore queda en el commit documental posterior de esta línea).
+- Referencia Cuore V2 consultada en solo lectura en esta sesión: `674d836d4cb8710748eb1e3d580a0605bdc6d048`.
