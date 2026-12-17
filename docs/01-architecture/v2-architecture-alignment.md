@@ -303,3 +303,16 @@ La coordinación cross-owner es una saga durable cuando no exista transacción c
 Lite adopta también el lifecycle común de Account Identity Link: suspender membership conserva cuenta/link/party; retirar membership archiva el vínculo del Tenant sin borrar party ni historial; reactivar requiere verificación de Bee Accounts, Membership Authority y Bee Identity; nunca se enlaza automáticamente por coincidencia de email. La purga física requiere política explícita y autorización del owner.
 
 **Brechas restantes:** diseño físico/API, schemas, índices, receipts/leases/outbox/compensaciones ejecutables, política concreta de retención/purga, normalización exacta de username y conformidad de implementación. No se declara paridad runtime.
+
+## Corrección normativa — dos runtimes independientes (2026-12-17)
+
+Las expresiones anteriores «core compartido», «una única implementación» y «mismos motores» describen contratos y comportamiento objetivo, no una dependencia física ni una única base de código. La decisión vigente es:
+
+1. Bee Cuore V2 y Bee Cuore Lite son repositorios y runtimes independientes.
+2. Lite no importa, instala ni ejecuta el core de Cuore.
+3. Los contratos comunes y motores equivalentes deben mantenerse alineados mediante implementaciones independientes y auditorías de paridad.
+4. Cuore conserva su modelo multitenant, CustomerCompany, Platform Identity, Super Organization y Control Plane.
+5. Lite conserva un único Tenant por instalación, que es su única organización conceptual, y un único Owner. No tiene entidad Organization/CustomerCompany separada ni Platform Identity.
+6. Locations permanecen subordinadas al Tenant y no se implementan hasta aprobar su modelo.
+
+El backlog operativo y los criterios de aceptación están en [FIX Lite — cierre de paridad](fix-lite-parity.md). Esta corrección prevalece sobre las formulaciones históricas contradictorias de este documento.
