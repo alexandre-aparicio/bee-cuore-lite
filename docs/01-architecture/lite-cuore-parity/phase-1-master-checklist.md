@@ -38,7 +38,7 @@
 | CORE-01 | Bootstrap mínimo de servidor y configuración validada. | HECHO | HECHO | `src/index.ts`, configuración y arranque. |
 | CORE-02 | Conexión de persistencia y cierre ordenado. | HECHO | HECHO | Wiring del servidor y MongoDB. |
 | CORE-03 | Contexto de ejecución neutral y edición/instalación. | HECHO | HECHO | `src/core/execution/execution-context.ts`, edition/installation authorities. |
-| CORE-04 | El Core no selecciona templates por nombres ni contiene ramas de presentación por template. | PARCIAL — auditar todas las referencias | PARCIAL — auditar todas las referencias | Buscar referencias Aura/Aura Unstyled/Obsidian en Core y componentes base. |
+| CORE-04 | El Core no selecciona templates por nombres ni contiene ramas de presentación por template. | PARCIAL — auditoría pendiente | HECHO — auditoría estática completa | Inspeccionados los 16 módulos de `src/core/` y `src/index.ts`: sin referencias a Aura/Aura Unstyled/Obsidian, IDs/nombres de template ni ramas de presentación; Core no importa `template-runtime`. `src/index.ts` solo conecta authorities/rutas del runtime en el composition root. |
 | CORE-05 | Separación estricta Template Runtime / Module Runtime. | PARCIAL | PARCIAL | El Template Runtime existe; Module Runtime universal no forma parte del cierre actual del motor visual. |
 | CORE-06 | Configuración visual no concede permisos ni altera identidad/Tenant. | PARCIAL — requiere auditoría completa | PARCIAL — requiere auditoría completa | Comprobar que selección/manifest nunca decide autorización. |
 
@@ -223,6 +223,6 @@
 | Fecha | Cuore V2 | Lite | Resultado |
 |---|---|---|---|
 | 16-12-2026 | HEAD `15db68a743ee957abef40cac79eb91ac23448806` | HEAD `19b60657e9807adcb9835f241768fd0a2eb752a9` | Inspección estática. Backend Template Runtime presente en ambos; Cuore tiene frontend Angular Bee UI y paquetes; Lite tiene backend, assets CSS y browser runtime, pero no shell/capa visual equivalente; renderer dinámico completo ausente en ambos. |
-| 17-12-2026 | Pendiente nueva auditoría tras cambios | Pendiente nueva auditoría tras cambios | Actualizar este registro en cada nueva auditoría. |
+| 17-12-2026 | Pendiente nueva auditoría tras cambios | HEAD `2de60c509d356c6f435cc06cb270a39fedef7a74`: CORE-04 HECHO tras inspección estática de 16 módulos `src/core/` + `src/index.ts`; cero referencias a nombres/IDs de templates o ramas visuales dentro de Core y cero imports de `template-runtime` desde Core. | CORE-04 cerrado estáticamente en Lite. No se ejecutaron builds/tests/typechecks. |
 
 **Regla de cierre:** la Fase 1 solo se declara terminada cuando el checklist aplicable esté HECHO en ambos repositorios, las diferencias aprobadas estén identificadas, y las verificaciones autorizadas tengan evidencia. Los estados PARCIAL, NO HECHO y NO VERIFICADO no se convierten en HECHO por antigüedad ni por porcentaje estimado.
