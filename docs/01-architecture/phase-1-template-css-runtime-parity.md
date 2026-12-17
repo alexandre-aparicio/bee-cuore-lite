@@ -11,7 +11,7 @@
 
 Bee Cuore Lite mantiene una implementación backend independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core ni código con Cuore. Se ha añadido un módulo JS de navegador y entrega de CSS, pero aún no existe una aplicación frontend que lo importe/ejecute. La integración deberá respetar el contrato CSS descrito aquí, sin afirmar que ya se comparte el runtime de UI.
 
-La diferencia Lite se expresa mediante Edition Profile, capabilities, entitlements y topología de instalación. No modifica los contratos de componentes, manifests, estilos ni ciclo de vida del runtime.
+La diferencia Lite se expresa mediante Edition Profile, capabilities, entitlements y topología de instalación. No modifica los contratos de componentes, manifests, estilos ni ciclo de vida del runtime. Lite incorpora su propia capa SSR/HTML y bridge de eventos; no comparte Angular ni el renderer frontend de Cuore.
 
 ## 2. Contrato de paquete
 
@@ -23,7 +23,7 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 
 ## 3. Aislamiento y composición
 
-- Los renderers `bee-ui-*` son neutrales y compartidos por ambas ediciones.
+- Los contratos `bee-ui-*` son neutrales y equivalentes entre ediciones; cada repositorio mantiene su propia implementación de renderer.
 - Los controles `bee-ui-text-input`, `bee-ui-textarea`, `bee-ui-select` y `bee-ui-checkbox` exponen `id`, `describedBy` e `invalid`; el wrapper de campo genera IDs para hint/error y la página consumidora asocia esos IDs explícitamente mediante `aria-describedby` y `aria-invalid`. No debe asumirse que la proyección `ng-content` conecta el wrapper y el control automáticamente.
 - Los templates aportan skin, tokens, assets y composición; no alteran lógica, autorización ni estructura de negocio.
 - Aura Unstyled no importa ni hereda las reglas específicas de Aura.
@@ -33,16 +33,16 @@ Los assets se publican bajo `assets/templates/<template-id>/`. El runtime carga 
 
 ## 4. Responsabilidades Lite
 
-Al integrar el módulo de navegador en una shell/frontend propia de Lite, la implementación deberá:
+Al mantener y completar la shell SSR propia de Lite, la implementación deberá:
 
 1. Consumir los mismos contratos y versiones compatibles de Template Runtime y Bee UI.
 2. Registrar los mismos paquetes soportados, sujetos únicamente a capabilities/entitlements.
-3. Completar la integración de los CSS como assets separados, aplicando el ciclo de vida y cache-busting; la entrega HTTP y los assets ya están incorporados, pero falta un consumidor frontend.
+3. Mantener la integración de CSS como assets separados, aplicando el ciclo de vida y cache-busting; la shell SSR ya enlaza el stylesheet y carga los runtimes de navegador.
 4. Mantener el aislamiento de cada instalación Lite; no compartir estado, cachés privadas, configuración ni datos entre instalaciones.
 5. Conservar el Tenant único por instalación y no confundir Tenant con localizaciones ni con el scope público de plataforma.
 6. No bifurcar componentes ni hojas CSS para simular diferencias de edición.
 
-La implementación Lite está localizada en `src/template-runtime/` y `assets/`: incluye manifests, registry, catálogo, validador, rutas HTTP, renderer SSR recursivo, shell de superficie, tres skins CSS y runtimes de navegador independientes. No hay `apps/web` ni renderer Angular; la integración visual de Lite es SSR/HTML propia y no comparte Core ni renderer con Cuore. El Dashboard y Public ya consumen el renderer; falta conectar los eventos emitidos a allowlists/handlers de página y completar slots template/part.
+La implementación Lite está localizada en `src/template-runtime/` y `assets/`: incluye manifests, registry, catálogo, validador, rutas HTTP, renderer SSR recursivo de 41 IDs, shell de superficie, tres skins CSS y runtimes de navegador independientes. No hay `apps/web` ni renderer Angular; la integración visual de Lite es SSR/HTML propia y no comparte Core ni renderer con Cuore. Dashboard y Public consumen el renderer. Slots projection/template/part, pageData y handlers allowlisted por pageId ya están conectados estáticamente; queda pendiente la verificación visual y la cobertura completa de comportamiento de los 41 componentes.
 
 ## 5. Criterios de aceptación y evidencia
 
@@ -67,7 +67,7 @@ La implementación Lite está localizada en `src/template-runtime/` y `assets/`:
 
 ## 6. Estado
 
-**Estado al 16-12-2026:** backend, entrega de skins CSS y runtime de navegador Lite implementados estáticamente. El renderer dinámico de componentes y la integración del scope autenticado siguen pendientes. No se ha ejecutado build, check Tailwind ni navegador. La Fase 1 permanece abierta.
+**Estado actualizado al 17-12-2026:** Lite dispone de renderer SSR recursivo con registry de 41 componentes, slots tipados projection/template/part, resolución de pageData, datos estructurados allowlisted, bridge de eventos y handlers por pageId. Dashboard/Public cargan los runtimes y la ruta autenticada `/dashboard/ui-reference` permite inspeccionar la composición de los 41 componentes. La cobertura de comportamiento no es completa y la verificación visual/browser sigue NO VERIFICADA. No se ejecutaron build, check Tailwind, tests, typecheck ni navegador. La Fase 1 permanece abierta.
 
 La evidencia estática de V2 no se hereda como evidencia de ejecución Lite. No se han ejecutado builds, tests, GitHub Actions, workflows, migraciones ni despliegues. Esas comprobaciones requieren autorización expresa.
 
@@ -93,7 +93,7 @@ El árbol de bee-cuore-lite/main contiene una implementación backend propia del
 - src/template-runtime/composition/composition-validator.ts: validación recursiva y acotada de composición declarativa, slots y props.
 - src/template-runtime/http/template-routes.ts: GET /template-runtime/catalog, GET /template-runtime/templates y POST /template-runtime/validate-composition; el POST limita el cuerpo a 262144 bytes.
 
-El runtime Lite entrega CSS versionado mediante `/assets/templates/:templateId/:stylesheet?v=...` y publica `/template-runtime/packages` más `/template-runtime/browser-runtime.js`. El módulo de navegador carga/sustituye la hoja activa solo en dashboard, conserva la hoja anterior hasta la carga de la nueva, descarta cargas obsoletas y sincroniza modo claro/oscuro. Los metadatos visuales están separados del manifest backend compartido. No dibuja todavía componentes de composición ni implementa selección persistente o enable/disable. El estado del registry inicia como installed; no se debe documentar como lifecycle completo.
+El runtime Lite entrega CSS versionado mediante `/assets/templates/:templateId/:stylesheet?v=...` y publica `/template-runtime/packages`, `/template-runtime/browser-runtime.js` y `/template-runtime/composition-runtime.js`. La shell SSR carga la hoja activa y el bridge de composición en Dashboard/Public; el renderer SSR materializa componentes Bee UI desde composición y el bridge gestiona intents allowlisted. El lifecycle de paquetes sigue siendo independiente y no se debe confundir con el renderer visual.
 
 **Resultado histórico de la auditoría inicial:** el porcentaje 6/12 (50%) y la afirmación de ausencia de renderer describían un estado anterior y han quedado superados por la implementación SSR independiente. No deben utilizarse como porcentaje actual. El renderer, sus límites y el wiring real se auditan en `lite-bee-ui-renderer-audit.md`; lifecycle persistente, interactividad completa y verificación visual/ejecución siguen pendientes. No se ejecutaron builds, tests, Actions, workflows ni despliegues.
 
@@ -124,3 +124,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 ## Reauditoría de renderer Lite (17-12-2026)
 
 La auditoría inicial de este documento quedó desactualizada: Lite sí dispone de renderer SSR recursivo. Se incorporó el registro explícito de los 41 IDs, renderizado semántico SSR, y bridge cliente que emite `bee:template-intent`. Dashboard y Public utilizan el renderer; los handlers de página, slots template/part, interactividad completa y verificación de navegador permanecen pendientes. Ver `lite-bee-ui-renderer-audit.md` y el TODO maestro.
+
+
+## Reauditoría de implementación Bee UI Lite — 17-12-2026
+
+La auditoría inicial de este documento quedó desactualizada respecto al renderer. Lite ya tiene renderer SSR independiente, shell integrada y bridge cliente; la ruta `/dashboard/ui-reference` genera y valida una composición de los 41 IDs. Slots template/part y bindings pageData están implementados estáticamente. La cobertura de props/funciones no es completa y no se ha verificado en navegador. El estado operativo exacto está en el TODO maestro y en `lite-bee-ui-renderer-audit.md`.
