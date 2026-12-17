@@ -268,6 +268,7 @@ form.addEventListener("submit",async event=>{
     const html = renderTemplateSurface({
       surface: "dashboard",
       locale: "es",
+      tenantScope: "lite",
       manifest: registered.manifest,
       stylesheet: browserPackage.stylesheet,
       title: "Dashboard · Bee Cuore Lite",
