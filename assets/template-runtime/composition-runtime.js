@@ -158,6 +158,20 @@ document.addEventListener("click", event => {
 
 initializeDialogs();
 
+document.addEventListener("keydown", event => {
+  const target = event.target instanceof Element ? event.target.closest('[role="tab"][data-tab-id]') : null;
+  if (!target || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const tabs = Array.from(target.closest('[role="tablist"]')?.querySelectorAll('[role="tab"][data-tab-id]') ?? []);
+  if (!tabs.length) return;
+  const current = tabs.indexOf(target);
+  const next = event.key === "Home" ? 0
+    : event.key === "End" ? tabs.length - 1
+    : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+  event.preventDefault();
+  tabs[next]?.focus();
+  tabs[next]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
+
 if (document.body?.getAttribute("data-bee-page-id") === "dashboard-ui-reference") {
   const status = document.getElementById("bee-ui-reference-status");
   const announce = message => { if (status) status.textContent = message; };
