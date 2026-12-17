@@ -140,7 +140,7 @@
 
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
-| SUR-01 | Dashboard usa Template Runtime desde su entrada. | PARCIAL — paquetes/runtime Angular existen; composición dinámica no conectada | HECHO estáticamente — Dashboard SSR + shell + browser composition runtime | `/dashboard` usa renderer; `surface-renderer.ts` carga CSS y `composition-runtime.js`; acciones de página con allowlist. |
+| SUR-01 | Dashboard usa Template Runtime desde su entrada. | HECHO estáticamente — entrada autenticada monta composición de Dashboard en outlet dinámico y usa el manifest activo; páginas de módulos siguen pendientes en SUR-07 | HECHO estáticamente — Dashboard SSR + shell + browser composition runtime | Cuore: root Angular conecta Template Runtime y composición dinámica. Lite: `/dashboard` usa renderer; `surface-renderer.ts` carga CSS y `composition-runtime.js`. |
 | SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | HECHO estáticamente — componente Angular reutilizable recibe navegación y variante del manifest activo | HECHO estáticamente — navegación manifest renderizada por renderer neutral | `bee-ui-navigation-menu` en registry y composición SSR. |
 | SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO como componentes | HECHO estáticamente — SSR neutral y acciones conectadas a handlers de Dashboard | `bee-ui-page-header`, `bee-ui-breadcrumbs`, `bee-ui-page-actions`, `bee-ui-action-button`. |
 | SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
@@ -316,3 +316,15 @@ Las auditorías anteriores que describían a Lite como carente de renderer visua
 - **Lite SUR-02: HECHO estáticamente.** El menú se genera desde `manifest.navigation` y `manifest.navigationVariant` usando `bee-ui-navigation-menu`; el browser runtime sustituye sus enlaces y variante al activar otro paquete. No depende de markup de menú duplicado por template.
 - **Contraste Cuore:** SUR-01 sigue PARCIAL porque la integración Angular demostrada llega al shell y página de referencia, pero no se ha acreditado la migración de todas las páginas funcionales del Dashboard. SUR-02 sí tiene componente reutilizable conectado a la navegación del manifest.
 - No se ejecutaron builds, tests, typechecks, HTTP, navegador, Actions ni despliegues. La verificación de ejecución queda pendiente.
+
+
+### Corrección SUR-01 — entrada real del Dashboard Cuore V2 (17-12-2026)
+
+- Se revalidó el orden obligatorio y los dos TODO maestros antes de intervenir. HEAD inicial Cuore V2: `1f2f0e8d3f9f821e002a0764b0ff04f05d5770f5`; Lite main se consultó como referencia independiente y no se modificó.
+- La auditoría del árbol Angular confirmó que no existen páginas funcionales de módulos registradas en `apps/web/src/app`: solo había un root y una página de referencia. El root autenticado montaba indebidamente el catálogo de referencia como si fuese el Dashboard. Las opciones de navegación de catálogo y configuración tampoco tenían páginas funcionales conectadas.
+- Se creó `apps/web/src/app/ui/dashboard/bee-ui-dashboard-page.component.ts`. Es la entrada de Dashboard y construye una composición declarativa `bee-ui-page` con el header y estado vacío de Bee UI; entrega la composición al `BeeUiCompositionOutletComponent` y obtiene los IDs del manifest del template activo. La página de referencia permanece separada y ya no se muestra como Dashboard.
+- `BeeUiRootComponent` monta ahora `bee-ui-dashboard-page` tras autenticación, conservando el shell, preferencias Tenant, selección de template, apariencia y menú. Los tres manifests built-in limitan por ahora la navegación a la ruta realmente implementada `/dashboard`; se retiraron enlaces muertos a catálogo/configuración, sin inventar páginas de módulos.
+- **SUR-01 Cuore V2: HECHO estáticamente en el alcance de entrada/renderizado.** El Dashboard autenticado usa el Template Runtime y el outlet dinámico desde su entrada. La ausencia de páginas funcionales de módulos queda explícitamente fuera de este cierre y continúa reflejada en SUR-07 (PARCIAL); no se afirma que existan páginas de negocio implementadas.
+- Lite mantiene su implementación SSR independiente y SUR-01 HECHO estáticamente. No se copiaron componentes ni runtime entre repositorios.
+- Commits Cuore: `2f238499814b22e7587b552596a40a84f27c09b9` (composición de Dashboard), `d8fae9cc9a6d7281ca0065fd4422a70a0b8d46de` (root autenticado), `f49e14361d45067f090829353edf2af2101d03c7`, `9306ee2a3c0920bab031591c4bc052cfd13639cf` y `49edf8dcde1d397a00dd8747f1d0426aee4618e2` (navegación de Aura, Aura Unstyled y Obsidian).
+- Verificación estática de código y commits; no se ejecutaron build, tests, typecheck, GitHub Actions, navegador, HTTP ni despliegues. El renderizado en ejecución queda NO VERIFICADO.
