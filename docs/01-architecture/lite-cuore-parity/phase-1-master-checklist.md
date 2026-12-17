@@ -141,7 +141,7 @@
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | SUR-01 | Dashboard usa Template Runtime desde su entrada. | PARCIAL — paquetes/runtime Angular existen; composición dinámica no conectada | HECHO estáticamente — Dashboard SSR + shell + browser composition runtime | `/dashboard` usa renderer; `surface-renderer.ts` carga CSS y `composition-runtime.js`; acciones de página con allowlist. |
-| SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | PARCIAL | HECHO estáticamente — navegación manifest renderizada por renderer neutral | `bee-ui-navigation-menu` en registry y composición SSR. |
+| SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | HECHO estáticamente — componente Angular reutilizable recibe navegación y variante del manifest activo | HECHO estáticamente — navegación manifest renderizada por renderer neutral | `bee-ui-navigation-menu` en registry y composición SSR. |
 | SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO como componentes | HECHO estáticamente — SSR neutral y acciones conectadas a handlers de Dashboard | `bee-ui-page-header`, `bee-ui-breadcrumbs`, `bee-ui-page-actions`, `bee-ui-action-button`. |
 | SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
 | SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | PARCIAL | HECHO estáticamente para SSR — misma registry/renderer y pageData público server-owned | Ruta `/public` valida publicación, inyecta `site`/`publication` y renderiza con la registry Lite. |
