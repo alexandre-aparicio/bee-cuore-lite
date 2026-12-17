@@ -259,7 +259,15 @@ function renderSpecial(
   if (componentId === "bee-ui-pagination") {
     const current = Number.isInteger(props.page) && Number(props.page) > 0 ? Number(props.page) : 1;
     const total = Number.isInteger(props.totalPages) && Number(props.totalPages) > 0 ? Number(props.totalPages) : 1;
-    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}><button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><span aria-live="polite">Página ${current} de ${total}</span><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button></nav>`;
+    const showControls = props.showControls !== false;
+    const showInfo = props.showInfo !== false;
+    const showSize = props.showSize === true;
+    const pageSize = Number.isInteger(props.pageSize) && Number(props.pageSize) > 0 ? Number(props.pageSize) : 10;
+    const sizes = Array.isArray(props.pageSizeOptions) ? props.pageSizeOptions.filter(size => Number.isInteger(size) && Number(size) > 0 && Number(size) <= 500) : [];
+    const controls = showControls ? `<button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button>` : "";
+    const info = showInfo ? `<span aria-live="polite">Página ${current} de ${total}</span>` : "";
+    const size = showSize ? `<label>Tamaño de página<select data-page-size>${(sizes.length ? sizes : [10,25,50]).map(value => `<option value="${value}"${value === pageSize ? " selected" : ""}>${value}</option>`).join("")}</select></label>` : "";
+    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}>${controls}${info}${size}</nav>`;
   }
   if (componentId === "bee-ui-notification-center") {
     const items = Array.isArray(props.items) ? props.items : [];
@@ -267,9 +275,12 @@ function renderSpecial(
     const list = items.slice(0, limit).map(item => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return "";
       const entry = item as Record<string, unknown>;
-      return `<li data-notification-id="${textValue(entry.id)}"><strong>${textValue(entry.title)}</strong><p>${textValue(entry.description)}</p></li>`;
+      const id = typeof entry.id === "string" || typeof entry.id === "number" ? String(entry.id) : "";
+      if (!id) return "";
+      return `<li data-notification-id="${escapeHtml(id)}"><div><strong>${textValue(entry.title)}</strong><p>${textValue(entry.description)}</p></div><button type="button" data-notification-id="${escapeHtml(id)}" aria-label="Abrir notificación">${textValue(entry.actionLabel ?? "Ver")}</button><button type="button" data-notification-id="${escapeHtml(id)}" aria-label="Marcar notificación como leída">${textValue(entry.markReadLabel ?? "Marcar leída")}</button></li>`;
     }).join("");
-    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${children}</section>`;
+    const empty = list ? "" : `<p class="bee-ui-notification-center__empty">${textValue(props.emptyLabel ?? "No hay notificaciones")}</p>`;
+    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${empty}<footer><button type="button" data-notification-show-all>${textValue(props.showAllLabel ?? "Ver todas")}</button><button type="button" data-notification-mark-all>${textValue(props.markAllReadLabel ?? "Marcar todas como leídas")}</button></footer>${children}</section>`;
   }
   if (componentId === "bee-ui-dialog") {
     return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}</dialog>`;
