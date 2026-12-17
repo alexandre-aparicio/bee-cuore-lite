@@ -162,6 +162,42 @@ export function registerAuthenticationRoutes(
     return reply.code(204).send();
   });
 
+
+  app.post("/auth/logout-all", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const authorization = request.headers.authorization;
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof request.headers.cookie === "string"
+      ? request.headers.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    if (!bearer && cookie && !hasSameOriginSource(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const token = bearer || cookie;
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) {
+      return reply.code(401).send({ error: "Authentication required" });
+    }
+    let context: ExecutionContext;
+    try {
+      context = await sessions.resolve(token, randomUUID());
+    } catch (error) {
+      if (error instanceof InvalidSessionError || error instanceof MembershipNotFoundError) {
+        return reply.code(401).send({ error: "Authentication required" });
+      }
+      throw error;
+    }
+    if (context.principal.kind !== "human") {
+      return reply.code(403).send({ error: "Session revocation is not available for this principal" });
+    }
+    await sessions.revokeForPrincipal(context.principal);
+    reply.header("Set-Cookie", "bee_lite_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
+      (request.protocol === "https" ? "; Secure" : ""));
+    return reply.code(204).send();
+  });
+
   app.post("/auth/logout", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const authorization = request.headers.authorization;
