@@ -220,7 +220,7 @@ export class MembershipAuthority {
   async updateMemberRole(
     context: ExecutionContext,
     targetUserId: string,
-    role: "admin" | "member" | "guest"
+    role: "admin" | "manager" | "member" | "guest"
   ): Promise<MembershipRecord> {
     const actor = await this.resolveCurrent(context);
     if (actor.role !== "owner" && actor.role !== "admin") {
@@ -229,7 +229,7 @@ export class MembershipAuthority {
     if (typeof targetUserId !== "string" || !targetUserId.trim()) {
       throw new Error("A valid target account ID is required");
     }
-    const allowedRoles = ["admin", "member", "guest"] as const;
+    const allowedRoles = ["admin", "manager", "member", "guest"] as const;
     if (!allowedRoles.includes(role)) {
       throw new Error("The requested role is not assignable in this edition");
     }
@@ -245,12 +245,12 @@ export class MembershipAuthority {
       throw new Error("Target membership does not exist or is protected");
     }
     if (actor.role === "admin" &&
-        (!["member", "guest"].includes(target.role as never) ||
-         !["member", "guest"].includes(role as never))) {
+        (!["manager", "member", "guest"].includes(target.role as never) ||
+         !["manager", "member", "guest"].includes(role as never))) {
       throw new Error("Admins may manage only non-administrative member roles");
     }
     const targetRoleFilter = actor.role === "admin"
-      ? { $in: ["member", "guest"] }
+      ? { $in: ["manager", "member", "guest"] }
       : { $ne: "owner" };
     const result = await this.memberships.updateOne(
       {
@@ -304,7 +304,7 @@ export class MembershipAuthority {
     if (!target || target.role === "owner") {
       throw new Error("Target membership does not exist or is protected");
     }
-    if (actor.role === "admin" && !["member", "guest"].includes(target.role as never)) {
+    if (actor.role === "admin" && !["manager", "member", "guest"].includes(target.role as never)) {
       throw new Error("Admins may manage only non-administrative member memberships");
     }
     const targetRoleFilter = actor.role === "admin"
