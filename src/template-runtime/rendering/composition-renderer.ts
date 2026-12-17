@@ -72,7 +72,7 @@ function textFor(componentId: string, props: Readonly<Record<string, unknown>>):
   return keys.map(key => textValue(props[key])).filter(Boolean).join(" ");
 }
 
-function renderAttributes(componentId: string, props: Readonly<Record<string, unknown>>): string {
+function renderAttributes(componentId: string, props: Readonly<Record<string, unknown>>, node: ComponentCompositionNode, component: TemplateComponentContract): string {
   const attributes: string[] = [];
   const map: Readonly<Record<string, string>> = {
     id: "id", placeholder: "placeholder", value: "value", type: "type",
@@ -96,6 +96,16 @@ function renderAttributes(componentId: string, props: Readonly<Record<string, un
   if (typeof props.tone === "string" && ["bee-ui-notice", "bee-ui-badge"].includes(componentId)) {
     attributes.push(`data-tone="${escapeHtml(props.tone)}"`);
   }
+  const intents = Object.entries(node.bindings?.actions ?? {}).flatMap(([eventName, intent]) => {
+    const event = component.events?.find(item => item.name === eventName);
+    if (!event || !/^[a-z][a-z0-9-]{0,79}$/.test(intent.actionId)) return [];
+    return [[eventName, {
+      actionId: intent.actionId,
+      payloadType: event.payloadType,
+      forwardEventPayload: intent.forwardEventPayload === true
+    }]];
+  });
+  if (intents.length) attributes.push(`data-bee-intents="${escapeHtml(JSON.stringify(Object.fromEntries(intents)))}"`);
   return attributes.length ? " " + [...new Set(attributes)].join(" ") : "";
 }
 
@@ -188,12 +198,12 @@ function renderSpecial(
       const active = entry.active === true || entry.id === props.activeId;
       return [`<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}" data-tab-id="${escapeHtml(entry.id)}">${escapeHtml(entry.label)}</button>`];
     }).join("");
-    return `<nav class="bee-ui-tabs" data-bee-component="bee-ui-tabs" aria-label="${textValue(props.ariaLabel ?? "Pestañas")}"><div role="tablist">${buttons}</div></nav>`;
+    return `<nav class="bee-ui-tabs" data-bee-component="bee-ui-tabs" aria-label="${textValue(props.ariaLabel ?? "Pestañas")}"${attributes}><div role="tablist">${buttons}</div></nav>`;
   }
   if (componentId === "bee-ui-pagination") {
     const current = Number.isInteger(props.page) && Number(props.page) > 0 ? Number(props.page) : 1;
     const total = Number.isInteger(props.totalPages) && Number(props.totalPages) > 0 ? Number(props.totalPages) : 1;
-    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"><button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><span aria-live="polite">Página ${current} de ${total}</span><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button></nav>`;
+    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}><button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><span aria-live="polite">Página ${current} de ${total}</span><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button></nav>`;
   }
   if (componentId === "bee-ui-notification-center") {
     const items = Array.isArray(props.items) ? props.items : [];
@@ -203,13 +213,13 @@ function renderSpecial(
       const entry = item as Record<string, unknown>;
       return `<li data-notification-id="${textValue(entry.id)}"><strong>${textValue(entry.title)}</strong><p>${textValue(entry.description)}</p></li>`;
     }).join("");
-    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"><ul>${list}</ul>${children}</section>`;
+    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${children}</section>`;
   }
   if (componentId === "bee-ui-dialog") {
     return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}</dialog>`;
   }
   if (componentId === "bee-ui-search-field") {
-    return `<label class="bee-ui-search-field" data-bee-component="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search"${attributes}></label>`;
+    return `<label class="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search" class="bee-ui-search-field__input" data-bee-component="bee-ui-search-field"${attributes}></label>`;
   }
   if (componentId === "bee-ui-action-button") return `<button class="bee-ui-action-button" data-bee-component="bee-ui-action-button"${attributes}>${textFor(componentId, props)}${children}</button>`;
   if (tag === "input") return `<input class="${componentId}" data-bee-component="${componentId}"${attributes}>`;
@@ -229,7 +239,7 @@ export function renderCompositionToHtml(
     const renderer = getCoreUiRenderer(node.componentId);
     if (!component || !renderer) return "";
     const props = resolveBindings(node, context);
-    const attributes = renderAttributes(node.componentId, props);
+    const attributes = renderAttributes(node.componentId, props, node, component);
     const slots = Object.entries(node.slots ?? {});
     const children = slots.map(([slot, nodes]) => {
       const contract = component.slotContracts?.find(item => item.name === slot);
