@@ -86,19 +86,28 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Criterio de aceptación:** login y logout emiten `Secure` bajo HTTPS externo confiable y nunca lo deducen de cabeceras reenviadas no confiables.
 
 ### A03 — Validación same-origin uniforme
-- **Estado:** implementado en login, logout con cookie y mutaciones de preferencias de plantilla; pendiente de verificación de ejecución. Se valida `Origin` o, en su ausencia, `Referer` contra el origen externo calculado por Fastify tras aplicar la lista de proxies confiables. Las solicitudes Bearer explícitas conservan su contrato API.
+- **Estado:** implementado en login, logout con cookie, cambio de contraseña, mutaciones de preferencias de plantilla y mutaciones de perfil/memberships; pendiente de verificación de ejecución. Se valida `Origin` o, en su ausencia, `Referer` contra el origen externo calculado por Fastify tras aplicar la lista de proxies confiables. Las solicitudes Bearer explícitas conservan su contrato API.
 
 ### A04 — Respuestas de autenticación no cacheables
 - **Estado:** implementado en login, logout y `GET /auth/session` mediante `Cache-Control: no-store`; pendiente de verificación de ejecución.
 
 ### A05 — Un único transporte de sesión de navegador
-- **Estado:** pendiente de inventariar clientes/SDK. Login todavía devuelve `accessToken` además de la cookie HttpOnly; no se retirará hasta cerrar compatibilidad de consumidores.
+- **Estado:** implementado para navegador. Login entrega cookie HttpOnly y no expone token en JSON por defecto. Los clientes API no-browser pueden solicitar explícitamente el token con `X-Bee-Session-Transport: bearer`; Bearer sigue aceptado en rutas API. La búsqueda estática del repositorio no encontró consumidores frontend/SDK que dependan del campo antiguo; integraciones externas deben adoptar el opt-in explícito.
 
 ### A06 — Endpoint de sesión actual
 - **Estado:** implementado en código. `GET /auth/session` resuelve cookie/Bearer, valida sesión, cuenta, Tenant y membership, y devuelve solo el contexto mínimo; no devuelve el token. Pendiente de verificación de ejecución.
 
-### A07–A10
-- **Estado:** pendiente. No se marcan como realizados por existir parcialmente en código.
+### A07 — Rate limiting real por cliente
+- **Estado:** parcialmente implementado. El límite de login usa `request.ip` resuelta por proxies confiables, ventana de 15 minutos, máximo de 10 fallos y mapa acotado a 10.000 buckets. Sigue siendo memoria local del proceso: falta almacenamiento compartido para varias réplicas y límites específicos de otros endpoints sensibles.
+
+### A08 — Ciclo de credenciales
+- **Estado:** parcialmente implementado. `POST /auth/password` exige sesión y contraseña actual, aplica mínimo de 12 caracteres, compara el cambio atómicamente y revoca todas las sesiones del principal. Falta recuperación segura del Owner y proceso de recuperación sin acceso a la sesión.
+
+### A09 — Ciclo de sesión
+- **Estado:** parcialmente implementado. Existen revocación por token/principal/Tenant, expiración persistida con TTL y revocación tras cambio de contraseña. No se introduce refresh token; falta un flujo explícito de revocación administrativa de sesiones y evidencia de comportamiento distribuido.
+
+### A10 — Contrato de autorización privado
+- **Estado:** implementado estáticamente en rutas de autenticación, membership y preferencias de plantillas. Cookie HttpOnly y Bearer resuelven el mismo `ExecutionContext`; mutaciones por cookie exigen origen propio. Pendiente de verificación de ejecución.
 
 ### Configuración de proxy para despliegues
 
