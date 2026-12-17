@@ -2,7 +2,7 @@
 
 Fecha: 17-12-2026  
 Rama: `main`  
-HEAD de código SSR al cierre: `f67db1ad9c938734aba2ff28599ea491d21c5620`  
+HEAD de referencia al sincronizar checklist: `59d8bfbae0e7b845e8eaa851ccc62f8448c43f96`  
 Referencia Cuore V2 consultada: `ff1a352ab4c96987756c704987dd04e8dc966d1e` (solo lectura).
 
 ## Resultado de la inspección
@@ -66,4 +66,9 @@ Por tanto, ya había renderer SSR y wiring a rutas reales. No había evidencia p
 - `b19e6ffbc76c44c6872dd4bdec72776e9f3f9f9b` — registro explícito de renderers.
 - `fbea18f33089d3d01a7f8d11ef25594040fc36f8` — renderer recursivo conectado al registry y renderers SSR semánticos.
 - `f67db1ad9c938734aba2ff28599ea491d21c5620` — endurecimiento de resolución de rutas.
+- `60afc52f5027c9bfbc90d7c1b797b3ad65de7685` — bridge delegado de eventos.
+- `8463c4254f79a7fd8d6df796f4a4797435789304` — endpoint para servir el bridge.
+- `afb5c92281091412c300edba1433c684c688735d` — inclusión del bridge en Dashboard y Public.
+- `d6b8739b494f73cad976d3c740065f7a8621233d` — actualización de auditoría.
+- `59d8bfbae0e7b845e8eaa851ccc62f8448c43f96` — checklist actualizado.
 
