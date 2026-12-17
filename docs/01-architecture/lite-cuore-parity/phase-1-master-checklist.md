@@ -307,3 +307,12 @@ Las auditorías anteriores que describían a Lite como carente de renderer visua
 
 - HEAD Lite main al cierre documental de la reauditoría de los cinco frentes Bee UI: `f0d23487f437c1b679c9f3bd353e3962a1741459` (la actualización de referencia de Cuore queda en el commit documental posterior de esta línea).
 - Referencia Cuore V2 consultada en solo lectura en esta sesión: `674d836d4cb8710748eb1e3d580a0605bdc6d048`.
+
+
+### Reauditoría SUR-01/SUR-02 — Lite y contraste con Cuore V2 (17-12-2026)
+
+- Se inspeccionaron las rutas reales de `/dashboard`, `surface-renderer.ts`, `composition-renderer.ts`, `core-ui-renderer.registry.ts`, `browser-runtime.js`, `composition-runtime.js` y manifests built-in.
+- **Lite SUR-01: HECHO estáticamente.** La ruta `/dashboard` exige contexto Tenant, carga las preferencias, verifica template seleccionado/habilitado, construye y valida composición declarativa, renderiza el árbol mediante el registry de renderers y entrega la página a `renderTemplateSurface`. El shell integra CSS versionado y runtime de navegador.
+- **Lite SUR-02: HECHO estáticamente.** El menú se genera desde `manifest.navigation` y `manifest.navigationVariant` usando `bee-ui-navigation-menu`; el browser runtime sustituye sus enlaces y variante al activar otro paquete. No depende de markup de menú duplicado por template.
+- **Contraste Cuore:** SUR-01 sigue PARCIAL porque la integración Angular demostrada llega al shell y página de referencia, pero no se ha acreditado la migración de todas las páginas funcionales del Dashboard. SUR-02 sí tiene componente reutilizable conectado a la navegación del manifest.
+- No se ejecutaron builds, tests, typechecks, HTTP, navegador, Actions ni despliegues. La verificación de ejecución queda pendiente.
