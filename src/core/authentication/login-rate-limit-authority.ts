@@ -47,7 +47,7 @@ export class LoginRateLimitAuthority {
         expiresAt: { $cond: [activeWindow, "$expiresAt", nextExpiry] }
       }
     }];
-    let record;
+    let record: LoginRateLimitRecord | null;
     try {
       record = await this.buckets.findOneAndUpdate(
         { ipHash },
