@@ -209,7 +209,8 @@ function renderSpecial(
   tag: string,
   props: Readonly<Record<string, unknown>>,
   attributes: string,
-  children: string
+  children: string,
+  slotParts: Readonly<Record<string, string>> = {}
 ): string | null {
   if (componentId === "bee-ui-app-shell") return `<div class="bee-ui-app-shell" data-bee-component="bee-ui-app-shell"${attributes}>${children}</div>`;
   if (componentId === "bee-ui-topbar") return `<header class="bee-ui-topbar" data-bee-component="bee-ui-topbar"${attributes}>${children}</header>`;
@@ -284,10 +285,16 @@ function renderSpecial(
     const showSize = props.showSize === true;
     const pageSize = Number.isInteger(props.pageSize) && Number(props.pageSize) > 0 ? Number(props.pageSize) : 10;
     const sizes = Array.isArray(props.pageSizeOptions) ? props.pageSizeOptions.filter(size => Number.isInteger(size) && Number(size) > 0 && Number(size) <= 500) : [];
-    const controls = showControls ? `<button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button>` : "";
-    const info = showInfo ? `<span aria-live="polite">Página ${current} de ${total}</span>` : "";
-    const size = showSize ? `<label>Tamaño de página<select data-page-size>${(sizes.length ? sizes : [10,25,50]).map(value => `<option value="${value}"${value === pageSize ? " selected" : ""}>${value}</option>`).join("")}</select></label>` : "";
-    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}>${controls}${info}${size}</nav>`;
+    const defaults: Readonly<Record<string, string>> = {
+      controls: showControls ? `<button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button>` : "",
+      info: showInfo ? `<span aria-live="polite">Página ${current} de ${total}</span>` : "",
+      size: showSize ? `<label>Tamaño de página<select data-page-size>${(sizes.length ? sizes : [10,25,50]).map(value => `<option value="${value}"${value === pageSize ? " selected" : ""}>${value}</option>`).join("")}</select></label>` : ""
+    };
+    const order = Array.isArray(props.componentOrder)
+      ? props.componentOrder.filter((part): part is string => typeof part === "string" && ["controls", "info", "size"].includes(part))
+      : ["controls", "info", "size"];
+    const renderedParts = order.map(part => slotParts[part] ?? defaults[part]).join("");
+    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}>${renderedParts}</nav>`;
   }
   if (componentId === "bee-ui-notification-center") {
     const items = Array.isArray(props.items) ? props.items : [];
@@ -343,6 +350,7 @@ export function renderCompositionToHtml(
     const props = { ...resolveBindings(node, renderContext), ...safeSupplemental };
     const attributes = renderAttributes(node.componentId, props, node, component);
     const slots = Object.entries(node.slots ?? {});
+    const slotParts: Record<string, string> = {};
     const children = slots.map(([slot, nodes]) => {
       const contract = component.slotContracts?.find(item => item.name === slot);
       if (!contract || !Array.isArray(nodes)) return "";
@@ -372,9 +380,11 @@ export function renderCompositionToHtml(
       const enabled = Array.isArray(order) ? order.includes(contract.value) : order === contract.value;
       if (!enabled) return "";
       const part = nodes.map((child, index) => renderNode(child, renderContext, `${nodePath}.slots.${slot}[${index}]`)).join("");
-      return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="part" data-bee-part="${escapeHtml(contract.value)}">${part}</div>`;
+      const renderedPart = `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="part" data-bee-part="${escapeHtml(contract.value)}">${part}</div>`;
+      slotParts[contract.value] = renderedPart;
+      return renderedPart;
     }).join("");
-    const special = renderSpecial(node.componentId, renderer.tag, props, attributes, children);
+    const special = renderSpecial(node.componentId, renderer.tag, props, attributes, children, slotParts);
     if (special !== null) return special;
     const text = textFor(node.componentId, props);
     if (renderer.voidElement) return `<${renderer.tag} class="${node.componentId}" data-bee-component="${escapeHtml(node.componentId)}"${attributes}>`;
