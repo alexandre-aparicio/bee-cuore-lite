@@ -138,6 +138,10 @@ export function registerAuthenticationRoutes(
     if (context.principal.kind !== "human" || context.scope !== "tenant") {
       return reply.code(403).send({ error: "Password change is not available for this principal" });
     }
+    const passwordAttempt = await loginRateLimits.recordAttempt(request.ip, "password");
+    if (passwordAttempt.count > MAX_FAILURES) {
+      return reply.code(429).send({ error: "Too many password attempts. Try again later." });
+    }
     try {
       await credentials.setPassword(context.principal.id, request.body.currentPassword, request.body.newPassword);
     } catch (error) {
@@ -154,6 +158,7 @@ export function registerAuthenticationRoutes(
       }
       throw error;
     }
+    await loginRateLimits.clear(request.ip, "password");
     await sessions.revokeForPrincipal(context.principal);
     if (cookie) {
       reply.header("Set-Cookie", "bee_lite_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
