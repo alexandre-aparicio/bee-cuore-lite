@@ -52,7 +52,7 @@
 | CTR-04 | Catálogo neutral de componentes `bee-ui-*`. | HECHO — 41 IDs localizados | HECHO — catálogo de 41 IDs | `src/template-runtime/catalog/core-components.ts`; contrastar con UI real. |
 | CTR-05 | Validador de manifest, versiones y compatibilidad. | HECHO estáticamente | HECHO estáticamente | Registry y contratos. |
 | CTR-06 | Validación de nodos, profundidad, tamaño y propiedades permitidas. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`; endpoints limitan el body a 256 KiB. |
-| CTR-07 | Contratos tipados para todos los slots reales. | PARCIAL — metadatos especiales para empty-state, form-layout y pagination | PARCIAL — mismo gap de cobertura | Extender los metadatos al catálogo completo y probar cardinalidad/modos. |
+| CTR-07 | Contratos tipados para todos los slots reales. | HECHO — 28/28 componentes que declaran slots tienen contratos tipados | HECHO estáticamente — 28/28 componentes con slots cubiertos | Lite: `core-components.ts` declara de forma independiente los contratos neutrales completos para todos los componentes con slots; `TemplateRegistry` rechaza componentes con slots sin contrato tipado y valida modo, selector/input, cardinalidad y cobertura total. Los contratos coinciden con Cuore V2. No implica renderer UI Lite ni proyección visual ejecutable; eso sigue pendiente en UI/CMP. Auditoría estática; sin build/tests. |
 | CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | NO HECHO | NO HECHO | No aceptar funciones arbitrarias, servicios, DB, secretos ni contexto de autorización. |
 | CTR-09 | Contrato de eventos/intenciones de UI. | PARCIAL | PARCIAL | Completar eventos permitidos, payloads, validación y conexión con páginas consumidoras. |
 | CTR-10 | Catálogo, registro Angular y manifests contienen exactamente el mismo conjunto. | PARCIAL — hay 41 IDs/componentes; documentación aún anuncia 40 en algún punto | PARCIAL — catálogo de 41, sin renderers visuales Lite | Resolver discrepancia 40/41 y generar comprobación reproducible. |
@@ -240,3 +240,14 @@
 - CORE-06: se contrastaron manifests, registry, authorities de preferencias, contexto, sesiones y rutas de renderizado. La configuración visual no concede autorización ni altera identidad/scope Tenant.
 - CORE-01 a CORE-03: configuración/bootstrap, persistencia/cierre ordenado, ExecutionContext, EditionProfile, InstallationAuthority y BootstrapCoordinator están presentes y conectados en ambas ediciones.
 - **Alcance de verificación:** auditoría estática de código y wiring. No se ejecutaron builds, tests, typechecks, GitHub Actions, pruebas HTTP/navegador ni despliegues.
+
+
+### Cierre estático CTR-07 — Bee Cuore Lite (17-12-2026)
+
+- HEAD de partida auditado: `4a7137211441c311e8d5843f68adc684dcff657d`.
+- Se contrastó el catálogo neutral Lite con el contrato CTR-07 completado en Cuore V2. El catálogo Lite conserva sus 41 IDs y declara semántica tipada para todos los slots: proyección con selector/cardinalidad, template con input/keyProp o part interno con input/value.
+- Inventario: 28 componentes declaran slots y 28 grupos de contratos tipados cubren esos componentes; la cobertura de componentes con slots es completa (28/28). Los componentes sin slots no requieren contratos de slots.
+- Se endureció `TemplateRegistry`: cualquier componente que declare slots debe declarar `slotContracts`; la validación comprueba que cada slot esté cubierto exactamente una vez y que modo, selector/input y cardinalidad sean coherentes. Para componentes `bee-ui-*`, los contratos también se comparan con el catálogo canónico.
+- Los cambios se implementan en los ficheros propios de Lite; no hay imports ni dependencias de runtime desde Cuore. La igualdad contractual no convierte a Lite en dependiente de la implementación de Cuore.
+- **Límite:** Lite sigue sin renderers visuales interactivos propios. CTR-07 acredita el contrato neutral estático, no la proyección/renderizado en navegador; UI-01..UI-13 y CMP-06/CMP-07 conservan sus estados pendientes/parciales correspondientes.
+- Auditoría estática únicamente. No se ejecutaron builds, tests, typechecks, Actions, HTTP, navegador ni despliegues.
