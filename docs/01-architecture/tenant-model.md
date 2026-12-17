@@ -1,25 +1,25 @@
-# Modelo de instalación, Tenant y organización
+# Modelo de instalación y Tenant en Bee Cuore Lite
 
 ## 1. Estado
 
-- **Estado:** definición documental Lite alineada con la topología V2; no implementada ni verificada en Lite.
-- **Autoridad arquitectónica compartida:** repositorio `alexandre-aparicio/bee-cuore`, rama `v2`.
+- **Estado:** modelo Lite monoinquilino implementado parcialmente; los gaps se registran en [FIX Lite](fix-lite-parity.md).
+- **Referencia de contratos:** repositorio `alexandre-aparicio/bee-cuore`, rama `v2`; runtime e implementación Lite independientes.
 - **Referencia de implementación histórica:** rama `agente-dos` (V1, solo lectura).
 - **Archivos de referencia principales:** `src/core/tenant-context.ts`, `src/plugins/organizations/organizations.plugin.ts` y `src/plugins/auth/auth.plugin.ts`.
-- **No implica:** que este modelo esté implementado o verificado en el repositorio Lite.
+- **No implica:** que Lite comparta core con Cuore ni que las capacidades pendientes estén implementadas.
 
 ## 2. Decisión principal
 
-Una instalación de Bee Cuore Lite mantiene exactamente un Tenant operativo y una organización vinculada. Dentro de ese Tenant puede gestionar varias localizaciones.
+Una instalación de Bee Cuore Lite mantiene exactamente un Tenant operativo. Ese Tenant es la única organización conceptual de la instalación; no existe entidad física `Organization` o `CustomerCompany` separada. El modelo físico de Locations sigue pendiente de aprobación.
 
-Lite es, por tanto, **single-tenant en su modelo de despliegue**, pero conserva el concepto técnico de Tenant utilizado por Bee Cuore. La localización añade un ámbito operativo/organizativo; nunca sustituye ni crea por sí sola una frontera de aislamiento.
+Lite es **single-tenant** y conserva el concepto técnico de Tenant utilizado por Cuore. No se implementa todavía un scope `locationId` ni una entidad Location física.
 
 No se debe eliminar el Tenant, sustituirlo por un identificador de empresa ni retirar el ámbito `tenantId` de los datos que requieren aislamiento.
 
 La diferencia entre ediciones está en la cantidad de organizaciones que puede gestionar una misma plataforma y en quién administra esa plataforma:
 
-- **Lite:** una instalación, un Tenant, una organización.
-- **Bee Cuore:** una plataforma puede gestionar múltiples Tenants independientes.
+- **Lite:** una instalación, un Tenant que constituye la única organización conceptual.
+- **Bee Cuore:** una plataforma multitenant con CustomerCompany y varios Tenants según el modelo V2.
 
 ## 3. Conceptos que no deben confundirse
 
@@ -33,20 +33,13 @@ Es el ámbito lógico de seguridad y aislamiento de Bee Cuore. Identifica el con
 
 En Lite existe un único Tenant. Su identificador se crea durante la instalación y permanece estable durante la vida de esa instalación.
 
-### Organización
+### Organización conceptual
 
-Es la entidad que utiliza y administra la instalación Lite. En esta edición existe una organización asociada al Tenant único.
+En Lite, el Tenant único representa el espacio de trabajo y la organización de la instalación. No se crea una entidad separada para Organization o CustomerCompany. La cuenta Owner pertenece directamente al Tenant.
 
-El registro de organización/Tenant de Bee Cuore representa un espacio de trabajo de la plataforma. No debe confundirse con una identidad legal o comercial de empresa que pueda existir en otros módulos de negocio.
+### Locations (pendiente de aprobación)
 
-### Localización
-
-Es una sede, sucursal o ubicación operativa perteneciente a la organización y asignada a un Tenant. En Lite pueden existir varias localizaciones, todas dentro del Tenant único. En Bee Cuore, una empresa puede distribuir sus localizaciones entre varios Tenants aislados.
-
-- Cada localización pertenece a una empresa/organización y se asigna a un único Tenant operativo a la vez.
-- Un Tenant puede contener varias localizaciones.
-- `locationId` es un scope adicional cuando una operación necesita limitarse a una sede; no sustituye `tenantId` ni autoriza acceso por sí solo.
-- Los datos compartidos por varias localizaciones pueden permanecer en el scope del Tenant, según las reglas del dominio.
+La existencia de Locations como concepto futuro no autoriza a inventar su modelo físico, cardinalidad, permisos, transferencia ni `locationId`. No implementar tablas, autoridades, memberships o scopes de Location hasta que el contrato sea aprobado. El Tenant único sigue siendo el único scope operativo implementado.
 
 ### Usuario
 
@@ -61,8 +54,8 @@ Relaciona a un usuario con el Tenant y determina su rol y estado de acceso. Aunq
 | Aspecto | Bee Cuore Lite | Bee Cuore |
 |---|---|---|
 | Tenants por instalación/plataforma | Uno | Múltiples |
-| Organización asociada | Una | Varias |
-| Localizaciones | Varias dentro del Tenant único | Varias; pueden distribuirse entre Tenants |
+| Organización separada | No existe; el Tenant es la única organización conceptual | CustomerCompany puede contener varios Tenants |
+| Locations | Pendiente de aprobación del modelo físico | Según el modelo V2 aprobado |
 | Identificador Tenant | Único y estable | Uno por organización |
 | Contexto activo | Fijo por instalación | Seleccionable y validado por backend |
 | Usuarios | Varios | Varios |
@@ -83,7 +76,7 @@ Lite debe conservar los contratos y mecanismos que protegen el ámbito de Tenant
 - Asociación de sesiones al Tenant.
 - Comprobación de pertenencia activa en las solicitudes protegidas.
 - Ámbito `tenantId` en los datos, índices y consultas que requieran aislamiento.
-- Scope `locationId` adicional cuando el dominio requiera segmentación por localización, validado siempre dentro del Tenant efectivo.
+- Scope `locationId` solo cuando se apruebe e implemente formalmente el modelo Location; actualmente no está disponible en Lite.
 - Auditoría de las operaciones relevantes.
 - Permisos evaluados en servidor.
 - Instalaciones, configuración y datos de módulos dentro del ámbito del Tenant.
@@ -114,12 +107,12 @@ El proceso de instalación debe:
 4. Crear su membership activa con rol `owner`.
 5. Asociar la sesión inicial y las futuras sesiones al Tenant único.
 6. Inicializar los servicios y módulos del sistema dentro de ese ámbito.
-7. Registrar las localizaciones necesarias bajo el Tenant único, sin crear un Tenant por localización.
-8. Impedir que el proceso normal de administración cree un segundo Tenant.
+7. Impedir que el proceso normal de administración cree un segundo Tenant.
+8. No crear entidad Organization/CustomerCompany separada ni Locations físicas hasta aprobar su contrato.
 
 La instalación debe ser idempotente o disponer de controles equivalentes para evitar crear organizaciones, propietarios o datos iniciales duplicados al reintentarse.
 
-El primer usuario no debe convertirse en un Super Admin de plataforma. En Lite será el **Owner de la organización**. Las credenciales y los mecanismos de recuperación se definirán en la documentación de instalación y seguridad.
+El primer usuario no debe convertirse en Super Admin de plataforma. En Lite será el **Owner del Tenant único**. El bootstrap usa `OWNER_EMAIL` y `OWNER_PASSWORD`; el cambio de contraseña está implementado y la recuperación segura sigue pendiente.
 
 ## 8. Usuarios y pertenencias
 
