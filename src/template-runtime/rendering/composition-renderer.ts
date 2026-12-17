@@ -315,7 +315,7 @@ function renderSpecial(
     return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}<button type="button" data-bee-dialog-close aria-label="Cerrar diálogo">Cerrar</button></dialog>`;
   }
   if (componentId === "bee-ui-checkbox") {
-    return `<label class="bee-ui-checkbox" data-bee-component="bee-ui-checkbox"><input type="checkbox"${attributes}>${children}</label>`;
+    return `<label class="bee-ui-checkbox" data-bee-component="bee-ui-checkbox"><input${attributes}>${children}</label>`;
   }
   if (componentId === "bee-ui-search-field") {
     return `<label class="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search" class="bee-ui-search-field__input" data-bee-component="bee-ui-search-field"${attributes}></label>`;
