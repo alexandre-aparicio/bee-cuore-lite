@@ -238,6 +238,9 @@ export function registerMemberRoutes(
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
       const member = await memberships.setMemberStatus(context, request.params.userId, request.body.status);
+      if (request.body.status !== "active" && context.tenantId) {
+        await sessions.revokeForPrincipalInTenant(request.params.userId, context.tenantId);
+      }
       return reply.send({ member });
     } catch {
       return reply.code(403).send({ error: "Member status change was not authorized or could not be applied" });
