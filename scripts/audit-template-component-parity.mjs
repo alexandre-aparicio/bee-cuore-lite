@@ -3,13 +3,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const read = path => readFile(resolve(root, path), "utf8");
+const read = (base, path) => readFile(resolve(base, path), "utf8");
+const cuoreRoot = process.argv[2] ? resolve(process.argv[2]) : null;
 
 const [catalog, props, registry, manifests] = await Promise.all([
-  read("src/template-runtime/catalog/core-components.ts"),
-  read("src/template-runtime/contracts/core-component-props.validator.ts"),
-  read("src/template-runtime/registry/template-registry.ts"),
-  read("src/template-runtime/registry/builtin-template-manifests.ts")
+  read(root, "src/template-runtime/catalog/core-components.ts"),
+  read(root, "src/template-runtime/contracts/core-component-props.validator.ts"),
+  read(root, "src/template-runtime/registry/template-registry.ts"),
+  read(root, "src/template-runtime/registry/builtin-template-manifests.ts")
 ]);
 
 const collect = (source, pattern) => [...source.matchAll(pattern)].map(match => match[1]);
@@ -53,4 +54,20 @@ console.log(`Canonical components: ${catalogIds.length}`);
 console.log(`Prop-schema registry: ${propRegistryIds.length} (exact set)`);
 console.log(`Built-in manifests: ${manifestReferences.length} (all reference canonical catalog)`);
 console.log("TemplateRegistry: canonical component lookup and prop-schema validation present");
+if (cuoreRoot) {
+  const [cuoreCatalog, cuoreProps] = await Promise.all([
+    read(cuoreRoot, "apps/web/src/app/templates/engine/contracts/component.contract.ts").then(async contract => {
+      // The canonical catalog is maintained separately from the contract type.
+      return read(cuoreRoot, "apps/web/src/app/templates/engine/catalog/core-components.ts");
+    }),
+    read(cuoreRoot, "apps/web/src/app/templates/engine/contracts/core-component-props.validator.ts")
+  ]);
+  const cuoreCatalogIds = collect(cuoreCatalog, /\\bid:\\s*"(bee-ui-[a-z0-9-]+)"/g);
+  const cuorePropIds = collect(cuoreProps, /^\\s*"(bee-ui-[a-z0-9-]+)":/gm);
+  assertUnique("Cuore CORE_COMPONENT_CATALOG", cuoreCatalogIds);
+  assertUnique("Cuore CORE_COMPONENT_PROP_KEYS", cuorePropIds);
+  assertSameSet("Lite vs Cuore catalog", cuoreCatalogIds, catalogIds);
+  assertSameSet("Lite vs Cuore prop registry", cuorePropIds, propRegistryIds);
+  console.log("Cuore comparison: PASS (catalog and prop registry exact sets)");
+}
 console.log("Scope: structural contract parity only; this does not assert Angular/browser renderers or visual runtime integration.");
