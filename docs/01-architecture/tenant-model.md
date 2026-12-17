@@ -199,3 +199,18 @@ Antes de considerar esta definición implementada en Lite, habrá que verificar:
 - inicialización y ciclo de vida de módulos;
 - ausencia de rutas de administración multi-tenant en Lite;
 - pruebas que demuestren que no puede crearse ni seleccionarse un segundo Tenant.
+
+
+## 11. Corrección normativa — FIX Lite (2026-12-17)
+
+Esta sección sustituye cualquier frase anterior que describa una entidad Organization separada dentro de Lite.
+
+- Lite tiene exactamente un Tenant por instalación.
+- Ese Tenant es la única organización conceptual de Lite; no existe una entidad física `Organization` o `CustomerCompany` separada.
+- El Tenant inicial se crea con nombre exacto `tenant`, editable posteriormente.
+- Existe un único Owner inicial del Tenant. No hay Owners por Location.
+- Locations son un concepto subordinado al Tenant, pero su modelo físico permanece pendiente de aprobación explícita.
+- La cuenta inicial se activa con `OWNER_EMAIL` y `OWNER_PASSWORD`, no con `OWNER_USERNAME`.
+- El código actual ya contiene bootstrap, Tenant Authority, Membership Authority, Account Authority, Credential Authority y Session Authority; la existencia de estos componentes no certifica por sí sola el cierre de seguridad ni la paridad funcional.
+
+La lista ejecutable y numerada de brechas está en [FIX Lite — cierre de paridad](fix-lite-parity.md), que prevalece sobre estados y afirmaciones históricas de este documento.
