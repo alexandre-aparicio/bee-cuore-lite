@@ -53,7 +53,7 @@
 | CTR-05 | Validador de manifest, versiones y compatibilidad. | HECHO estáticamente | HECHO estáticamente | Registry y contratos. |
 | CTR-06 | Validación de nodos, profundidad, tamaño y propiedades permitidas. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`; endpoints limitan el body a 256 KiB. |
 | CTR-07 | Contratos tipados para todos los slots reales. | HECHO — 28/28 componentes que declaran slots tienen contratos tipados | HECHO estáticamente — 28/28 componentes con slots cubiertos | Lite: `core-components.ts` declara de forma independiente los contratos neutrales completos para todos los componentes con slots; `TemplateRegistry` rechaza componentes con slots sin contrato tipado y valida modo, selector/input, cardinalidad y cobertura total. Los contratos coinciden con Cuore V2. No implica renderer UI Lite ni proyección visual ejecutable; eso sigue pendiente en UI/CMP. Auditoría estática; sin build/tests. |
-| CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | NO HECHO | NO HECHO | No aceptar funciones arbitrarias, servicios, DB, secretos ni contexto de autorización. |
+| CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | HECHO — contrato JSON/path page-data + intents declarativos, validación de allowlist y rechazo de callbacks | HECHO — mismo contrato tipado y validadores, implementados independientemente en Lite | Bindings: literales JSON acotados o rutas de `page-data` con fallback opcional; props target limitadas al schema/allowlist; acciones solo referencian `actionId` y payload declarativo y pueden reenviar payload de evento declarado. Se rechazan funciones, servicios, DB, secretos, contexto de autorización, claves peligrosas y propiedades desconocidas. El renderer no ejecuta bindings ni acciones; su resolución/dispatch queda fuera de este contrato. Auditoría estática; sin build/tests. |
 | CTR-09 | Contrato de eventos/intenciones de UI. | PARCIAL | PARCIAL | Completar eventos permitidos, payloads, validación y conexión con páginas consumidoras. |
 | CTR-10 | Catálogo, registro Angular y manifests contienen exactamente el mismo conjunto. | PARCIAL — hay 41 IDs/componentes; documentación aún anuncia 40 en algún punto | PARCIAL — catálogo de 41, sin renderers visuales Lite | Resolver discrepancia 40/41 y generar comprobación reproducible. |
 
@@ -250,4 +250,14 @@
 - Se endureció `TemplateRegistry`: cualquier componente que declare slots debe declarar `slotContracts`; la validación comprueba que cada slot esté cubierto exactamente una vez y que modo, selector/input y cardinalidad sean coherentes. Para componentes `bee-ui-*`, los contratos también se comparan con el catálogo canónico.
 - Los cambios se implementan en los ficheros propios de Lite; no hay imports ni dependencias de runtime desde Cuore. La igualdad contractual no convierte a Lite en dependiente de la implementación de Cuore.
 - **Límite:** Lite sigue sin renderers visuales interactivos propios. CTR-07 acredita el contrato neutral estático, no la proyección/renderizado en navegador; UI-01..UI-13 y CMP-06/CMP-07 conservan sus estados pendientes/parciales correspondientes.
+- Auditoría estática únicamente. No se ejecutaron builds, tests, typechecks, Actions, HTTP, navegador ni despliegues.
+
+
+### Cierre estático CTR-08 — Bee Cuore Lite (17-12-2026)
+
+- Se incorporó en Lite, de forma independiente, el contrato de bindings ya definido en Cuore V2: valores `literal` JSON acotados y rutas `path` exclusivamente desde `page-data`, con segmentos limitados y fallback JSON opcional.
+- Los bindings de props se limitan a `CORE_COMPONENT_PROP_KEYS` para componentes Core o a `bindingProps` explícitos para componentes custom; un prop no puede recibir valor literal y binding a la vez.
+- Las acciones solo aceptan `kind: intent`, un `actionId` validado y payload formado por bindings declarativos; el evento debe existir en el contrato del componente. No se admiten callbacks/funciones ni referencias a servicios, base de datos, secretos o contexto de autorización.
+- El renderer de composición no resuelve ni ejecuta estos bindings/intents. El contrato solo valida y describe; la resolución de datos y el dispatch autorizado quedan fuera del Template Runtime.
+- Cuore y Lite mantienen el mismo contrato tipado, validación de composición y validación de registry, con implementaciones independientes y sin imports cruzados. Se corrigió además el tipo `TemplateActionIntentBinding` para declarar `forwardEventPayload`, que ya era validado por el validador.
 - Auditoría estática únicamente. No se ejecutaron builds, tests, typechecks, Actions, HTTP, navegador ni despliegues.
