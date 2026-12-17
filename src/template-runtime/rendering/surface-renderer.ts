@@ -6,6 +6,7 @@ export interface SurfaceRenderOptions {
   readonly manifest: TemplateManifest;
   readonly stylesheet: string;
   readonly canonicalUrl?: string;
+  readonly locale?: string;
   readonly title: string;
   readonly description: string;
   readonly content: string;
@@ -28,6 +29,9 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   if (!manifest.layouts.includes(surface)) throw new Error(`Template ${manifest.id} does not support ${surface}`);
   const title = escapeHtml(options.title);
   const description = escapeHtml(options.description);
+  const locale = typeof options.locale === "string" && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(options.locale)
+    ? escapeHtml(options.locale)
+    : "es";
   const canonical = options.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}">` : "";
   const navigationVariant = manifest.navigationVariant ?? "sidebar";
   const stylesheet = `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
@@ -50,5 +54,5 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     ? `<meta name="description" content="${description}"><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${canonical}`
     : '<meta name="robots" content="noindex,nofollow">';
   const structuralStyles = "<style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--bee-ui-text,#20242c);background:var(--bee-ui-page,#f8fafc)}.bee-ui-topbar{min-height:4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 1.25rem;border-bottom:1px solid var(--bee-ui-border,#e5e7eb);background:var(--bee-ui-surface,#fff)}.bee-ui-brand{font-weight:650;color:inherit;text-decoration:none}.bee-ui-app-shell{display:grid;grid-template-columns:16rem minmax(0,1fr);min-height:calc(100vh - 4rem)}.bee-ui-app-shell--horizontal{grid-template-columns:minmax(0,1fr)}.bee-ui-horizontal-navigation{min-width:0;display:flex;align-items:center}.bee-ui-sidebar{padding:1rem;border-right:1px solid var(--bee-ui-border,#e5e7eb);background:var(--bee-ui-surface,#fff)}.bee-ui-navigation-menu{display:grid;gap:.35rem}.bee-ui-navigation-menu[data-navigation-variant="horizontal"]{display:flex;flex-wrap:wrap}.bee-ui-horizontal-navigation .bee-ui-navigation-menu{align-items:center}.bee-ui-navigation-menu[data-navigation-variant="compact"] .bee-ui-navigation-menu__item{padding:.4rem .5rem;font-size:.875rem}.bee-ui-navigation-menu__item{display:flex;gap:.65rem;padding:.65rem .75rem;border-radius:.5rem;color:inherit;text-decoration:none}.bee-ui-navigation-menu__item:hover{background:var(--bee-ui-hover,#f1f5f9)}.bee-ui-page{min-width:0;padding:2rem}.bee-ui-content,.bee-ui-public-content{min-width:0;padding:2rem}.bee-ui-content h1,.bee-ui-public-content h1{margin-top:0;font-size:1.75rem}@media(max-width:760px){.bee-ui-app-shell{grid-template-columns:minmax(0,1fr)}.bee-ui-sidebar{border-right:0;border-bottom:1px solid var(--bee-ui-border,#e5e7eb)}.bee-ui-page,.bee-ui-content,.bee-ui-public-content{padding:1rem}}</style>";
-  return `<!doctype html><html lang="es" class="bee-template-${escapeHtml(manifest.id)}" data-bee-surface="${surface}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${seo}${structuralStyles}<link rel="stylesheet" href="${stylesheet}"></head><body data-bee-surface="${surface}">${shell}</body></html>`;
+  return `<!doctype html><html lang="${locale}" class="bee-template-${escapeHtml(manifest.id)}" data-bee-surface="${surface}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${seo}${structuralStyles}<link rel="stylesheet" href="${stylesheet}"></head><body data-bee-surface="${surface}">${shell}</body></html>`;
 }
