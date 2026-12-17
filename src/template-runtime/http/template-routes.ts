@@ -25,9 +25,13 @@ export function registerTemplateRoutes(
     if (typeof authorization === "string" && authorization.startsWith("Bearer ")) return true;
     const cookie = request.headers.cookie;
     const hasSessionCookie = typeof cookie === "string" && cookie.split(";").some(part => part.trim().startsWith("bee_lite_session="));
-    if (!hasSessionCookie || typeof request.headers.origin !== "string" || typeof request.headers.host !== "string") return false;
+    if (!hasSessionCookie) return true;
+    const host = request.headers.host;
+    const source = request.headers.origin ?? request.headers.referer;
+    if (typeof host !== "string" || !host.trim() ||
+        typeof source !== "string" || !source.trim() || source === "null") return false;
     try {
-      return new URL(request.headers.origin).origin === `${request.protocol}://${request.headers.host}`;
+      return new URL(source).origin === `${request.protocol}://${host}`;
     } catch {
       return false;
     }
