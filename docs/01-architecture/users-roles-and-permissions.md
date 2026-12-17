@@ -20,14 +20,15 @@ El catálogo implementado de Lite contempla cinco roles predefinidos:
 
 | Rol | Responsabilidad |
 |---|---|
-| Owner | Propietario de la instalación y máxima autoridad de la organización. |
+| Owner | Propietario del Tenant único y máxima autoridad local. |
 | Admin | Administra usuarios, configuración y módulos dentro de los límites establecidos para Lite. |
+| Manager | Gestiona miembros no administrativos y opera las capacidades que se le autoricen. |
 | Member | Utiliza la aplicación y los módulos para los que tenga permisos. |
 | Guest | Acceso restringido a las funcionalidades que se le permitan expresamente. |
 
 Lite no expone `Super Admin` ni roles personalizados asignables. `Manager` sí existe y puede asignarse desde la API. `Custom` permanece sin asignación hasta disponer de catálogo y policy engine.
 
-Esta reducción afecta al catálogo de roles del producto y a las opciones de administración. No implica eliminar del motor común la capacidad de interpretar permisos ni crear un motor de autorización alternativo.
+La limitación de `Custom` afecta al catálogo administrable; el policy engine universal equivalente sigue pendiente de implementación.
 
 ## 4. Distinción entre Owner y Super Admin
 
