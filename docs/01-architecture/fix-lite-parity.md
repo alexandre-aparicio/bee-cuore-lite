@@ -121,6 +121,10 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 ### C05 — Locale en renderer
 - **Estado:** implementado estáticamente y alineado con el contrato Cuore: `SurfaceRenderOptions` admite locale validado y renderiza el atributo HTML `lang`; Dashboard y Public propagan `es` como locale inicial Lite. La selección/configuración de locale por instalación queda pendiente de una autoridad de preferencias.
 
+### C01 — Dashboard real
+- **Estado:** parcial; no se declara cerrado. El shell ya usa la navegación del manifest y el selector de plantillas; se añadió `/dashboard/settings` como pantalla funcional para activar/desactivar plantillas mediante las autoridades existentes, respetando la autorización Owner/Admin de la API. Se retiró el enlace ficticio «Catálogo», que apuntaba a una sección inexistente.
+- **Pendiente:** el Dashboard principal sigue sin composición de módulos/páginas autorizadas porque Lite todavía no dispone de Module Runtime funcional ni catálogo de módulos ejecutables. No se simula esa capacidad con tarjetas de demostración.
+
 ### C02 — Login integrado
 - **Estado:** primera implementación completada estáticamente. Existe `GET /login` con formulario SSR accesible, envío same-origin a `/auth/login`, errores visibles, redirección de retorno limitada a rutas relativas, navegación automática desde Dashboard cuando falta sesión y acción de logout en el shell. No se ha verificado en navegador.
 
