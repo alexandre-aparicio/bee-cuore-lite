@@ -3,15 +3,15 @@
 - **Rama:** `main` (documentación consolidada).
 - **Repositorio de referencia:** `alexandre-aparicio/Bee-cuore`, rama `v2`.
 - **Repositorio destino:** `alexandre-aparicio/bee-cuore-lite`.
-- **Estado:** baseline de alineación documental consolidado; se mantiene registro explícito de discrepancias y decisiones pendientes.
+- **Estado:** documento de referencia actualizado; el backlog ejecutable y los estados de implementación están en [FIX Lite](fix-lite-parity.md). Las implementaciones de Lite y Cuore son independientes.
 - **Alcance:** alinear la documentación de Lite con la arquitectura común V2 sin trasladar a Lite el catálogo ni los derechos comerciales Premium.
 - **No implica:** implementación de código, integración de ramas, aprobación automática de ADR pendientes ni modificación del repositorio Bee Cuore.
 
 ## 1. Decisión rectora
 
-Bee Cuore Lite y Bee Cuore comparten una única arquitectura técnica, sus contratos comunes y los mismos motores. No se desarrollan versiones independientes del core, del runtime universal de módulos ni del motor nuevo de templates.
+Bee Cuore Lite y Bee Cuore mantienen contratos y criterios de aceptación comunes donde corresponde, pero son repositorios y runtimes independientes. Cada edición implementa sus propias authorities y motores equivalentes; Lite no importa ni ejecuta el core de Cuore.
 
-La diferencia entre ediciones se expresa mediante perfiles de producto, distribución de módulos, capacidades disponibles y derechos de licencia. No se resuelve bifurcando los motores ni duplicando lógica funcional.
+La diferencia entre ediciones se expresa mediante perfiles de producto, topología, capacidades disponibles y derechos de licencia. La paridad se mantiene mediante auditorías de contrato y comportamiento, no mediante dependencia física de código.
 
 La rama `v2` de Bee Cuore es la referencia arquitectónica para esta alineación. Se utilizan sus documentos especializados como fuente de los contratos compartidos, respetando el estado de cada decisión (acordada, propuesta o pendiente).
 
@@ -19,12 +19,12 @@ La rama `v2` de Bee Cuore es la referencia arquitectónica para esta alineación
 
 La alineación con V2 se organiza en cinco grupos. Esta clasificación es la regla de referencia para decidir qué se comparte, qué se distribuye de forma distinta y qué pertenece exclusivamente a cada edición. Evita duplicar responsabilidades y evita confundir arquitectura común con disponibilidad comercial.
 
-### Grupo A — Core obligatorio compartido
+### Grupo A — Contratos y garantías comunes
 
-Es el núcleo transversal que ambas ediciones necesitan y que debe tener una única implementación y autoridad:
+Son los dominios transversales que ambas ediciones necesitan alinear. Cada repositorio mantiene su implementación y autoridades propias:
 
-- Global Account, Bee Accounts, Bee Authentication, sesiones y federación.
-- Bee Identity (parties) y Bee Relationships (relaciones tipadas) como owners de dominio core compartidos.
+- Cuenta de acceso, credenciales, sesiones y, cuando se implemente, federación.
+- Identidad/Parties y relaciones tipadas, cuando estén implementadas, con ownership de dominio definido.
 - Seguridad, contexto de ejecución y aislamiento por Tenant.
 - Autorización, permisos, roles, ACL y políticas de acceso.
 - Query Runtime y repositorios seguros.
@@ -33,11 +33,11 @@ Es el núcleo transversal que ambas ediciones necesitan y que debe tener una ún
 - Almacenamiento y servicios base de Files.
 - Jobs y demás servicios transversales requeridos por el core.
 
-Lite opera un único Tenant, pero no elimina ni sustituye los controles de contexto, aislamiento o autorización del core común.
+Lite opera un único Tenant, pero mantiene contexto, aislamiento y autorización propios, alineados con las garantías de Cuore.
 
-### Grupo B — Motores compartidos
+### Grupo B — Motores equivalentes por contrato
 
-Son motores y contratos técnicos únicos, no versiones reducidas o alternativas por edición:
+Son capacidades técnicas que deben ofrecer contratos y comportamiento compatibles, aunque su implementación y runtime sean independientes:
 
 - Module Runtime.
 - Bee MCP Runtime.
@@ -150,7 +150,7 @@ La disponibilidad de un motor no activa automáticamente todos los módulos que 
 
 ### 3.2 Evolución Lite → Bee Cuore
 
-La evolución no debe sustituir el core ni migrar a otros motores. Debe habilitar el plano de plataforma, el modelo operativo multi-Tenant y los derechos comerciales que correspondan, mediante procesos explícitos de aprovisionamiento y migración.
+La evolución de una instalación Lite a Cuore no comparte ni sustituye el runtime: requiere migración explícita de datos y configuración entre implementaciones independientes, además de habilitar el plano de plataforma, el modelo multi-Tenant y los derechos comerciales correspondientes.
 
 No se presupone que una instalación Lite se convierta automáticamente en una plataforma SaaS multi-Tenant mediante un cambio de licencia. La ruta de evolución requiere un procedimiento específico.
 
@@ -158,15 +158,15 @@ No se presupone que una instalación Lite se convierta automáticamente en una p
 
 | Dominio | Referencia V2 | Tratamiento en Lite |
 |---|---|---|
-| Dirección de producto | `docs/00-product/v2-product-direction.md` | Adoptar la separación de ediciones y el núcleo único. |
-| Core compartido | `docs/01-architecture/shared-core-lite-premium.md` (V2-ADR-001) | Adoptar como dirección arquitectónica acordada. |
-| Identidad y seguridad | `execution-context-and-universal-security-enforcement.md` y contratos de identidad relacionados | Compartir principios y enforcement; concretar bootstrap Lite y perfil de cuenta sin crear una segunda autoridad de seguridad. |
+| Dirección de producto | `docs/00-product/v2-product-direction.md` | Adoptar separación de ediciones y contratos comunes con runtimes independientes. |
+| Decisión histórica de core compartido | `docs/01-architecture/shared-core-lite-premium.md` (V2-ADR-001; addendum 2026-12-17) | La propuesta de core físico común está supersedida; solo permanecen los contratos comunes. |
+| Identidad y seguridad | `execution-context-and-universal-security-enforcement.md` y contratos relacionados | Replicar garantías con authorities Lite independientes y bootstrap monoinquilino. |
 | Tenant y datos | `company-tenant-location-control-plane.md`, `tenant-execution-context-and-safe-repository-contract.md`, registro de ownership | Compartir frontera `tenantId`; Lite opera un Tenant y no implementa control plane. |
-| Módulos | `module-ecosystem.md` | Reutilizar runtime, manifiesto, compatibilidad, dependencias, lifecycle y seguridad. |
+| Módulos | `module-ecosystem.md` | Mantener manifiestos, compatibilidad, dependencias, lifecycle y seguridad equivalentes en runtimes independientes. |
 | Licencias | `capabilities-entitlements-and-licensing.md` (V2-ADR-002) | Reutilizar el modelo conceptual de gates independientes; aplicar solo scopes y derechos que correspondan a Lite. |
 | Distribución | `module-distribution-and-system-modules.md` (V2-ADR-003) | Reutilizar distinciones técnicas, pero aplicar la clasificación de producto de la sección 2 de este documento. |
-| MCP | `docs/02-modules/bee-mcp-runtime-acceptance.md` | Reutilizar runtime y contrato MCP; instalación Lite requiere licencia válida. |
-| Templates | Documentación V2 del motor nuevo | Reutilizar el motor nuevo; el catálogo disponible puede diferir por edición. |
+| MCP | `docs/02-modules/bee-mcp-runtime-acceptance.md` | Alinear el contrato MCP; implementar runtime autónomo Lite y aplicar licencia donde corresponda. |
+| Templates | Documentación V2 del motor nuevo | Mantener Template Runtime independiente con manifests, renderer y comportamiento compatibles; catálogo por edición. |
 | APIs y SDK | Contratos comunes V2 | Evitar contratos HTTP/SDK paralelos por edición. |
 | Files, jobs, eventos y auditoría | Contratos transversales V2 | Reutilizar ownership y mecanismos comunes; adaptar despliegue y servicios opcionales al perfil Lite. |
 
@@ -174,7 +174,7 @@ Los enlaces de esta tabla identifican documentos de referencia. No convierten un
 
 ## 5. Distribución, licencias y habilitación de módulos
 
-Los módulos del Grupo C utilizan implementación, contratos, APIs y runtimes comunes. Cada edición declara qué paquetes/capacidades distribuye y qué derechos exige. El entitlement no crea una implementación alternativa ni reemplaza permisos, confianza, compatibilidad o readiness.
+Los módulos del Grupo C mantienen contratos y criterios comunes cuando corresponda, pero cada edición ejecuta su propia implementación. Cada edición declara qué paquetes/capacidades distribuye y qué derechos exige. El entitlement no reemplaza permisos, confianza, compatibilidad o readiness.
 
 En Lite:
 - Bee MCP requiere licencia/entitlement específico para instalación y uso.
@@ -201,21 +201,21 @@ La documentación de las ramas anteriores se conserva como evidencia y trabajo e
 
 | Área Lite | Tratamiento de alineación |
 |---|---|
-| `module-engine` | Alineado en Lite `main`: runtime compartido, Query Runtime y Bee MCP Runtime obligatorios. Pendiente conformidad de implementación. |
-| `template-engine` | Alineado en Lite `main` con el motor nuevo V2; pendiente inventario completo de superficies y conformidad. |
-| `identity-and-accounts` | Alineado en Lite `main` con Global Account, Credential Authority email/username, Session Authority, TenantMembership y bootstrap Owner cliente. |
-| `tenant-organization-model` | Alineado en Lite `main`: Tenant único, organización vinculada y varias localizaciones; bootstrap idempotente pendiente de implementación. |
+| `module-engine` | La documentación histórica asumía runtime compartido; la decisión vigente exige runtimes independientes. Query Runtime y Bee MCP Runtime siguen pendientes de implementación Lite. |
+| `template-engine` | Template Runtime autónomo Lite ya implementado parcialmente; faltan Dashboard/Public funcionales y cierre de paridad. |
+| `identity-and-accounts` | Cuenta local con `OWNER_EMAIL`, Credential Authority, Session Authority, membership Owner y bootstrap implementados parcialmente; MFA/recuperación pendientes. |
+| `tenant-organization-model` | Lite tiene un Tenant único que es su única organización conceptual; no existe Organization separada. Location física pendiente de aprobación. |
 | `system-modules-catalog` | Consolidado según Grupos A–E; ratificación del catálogo, IDs, permisos y criticidad pendiente. |
-| `api-and-sdk-contracts` | Alineado en Lite `main` con authorities, Query Runtime, Bee MCP Runtime y OpaqueReferenceCodec; inventario exhaustivo pendiente. |
-| `communications-realtime` | Alineado en Lite `main` con TenantContext, Session Authority, Revocation Coordinator y eventos del runtime compartido. |
-| `installation-operations` | Alineado en Lite `main` con tenancy, localizaciones, authorities compartidas y operación autogestionada. |
+| `api-and-sdk-contracts` | APIs privadas actuales usan ExecutionContext/session; Query Runtime, Bee MCP Runtime y OpaqueReferenceCodec universales siguen pendientes donde no existan. |
+| `communications-realtime` | No declarar paridad por documento: comunicaciones/realtime y revocation coordinator universal siguen pendientes de implementación Lite. |
+| `installation-operations` | Bootstrap local y authorities iniciales presentes; Locations físicas y varias autoridades operativas siguen pendientes. |
 | `implementation-roadmap` | Debe actualizar su orden y dependencias con la matriz de paridad actualizada antes de implementar. |
 
 ## 7. Lectura coordinada de V2-ADR-001, V2-ADR-002 y V2-ADR-003
 
 La clasificación en los Grupos A–E de la sección 2 es la forma de organizar el producto Lite a partir de la dirección V2:
 
-- V2-ADR-001 determina el núcleo técnico único y los controles comunes, aunque Lite opere un Tenant.
+- V2-ADR-001 fue supersedido en cuanto al core físico: se conservan contratos y controles comunes, no una implementación única.
 - V2-ADR-002 separa capacidades, entitlement, instalación, activación, readiness y autorización. Se aplica el mismo modelo conceptual, usando únicamente los scopes y servicios comerciales necesarios en Lite.
 - V2-ADR-003 distingue distribución de sistema, instalación/provisionamiento y derechos comerciales. Sus módulos del catálogo se tratan como módulos de arquitectura compartida (Grupo C); esto no significa que Lite los incluya gratuitamente ni que se habiliten todos con una única licencia.
 
@@ -266,13 +266,13 @@ No se modificará código funcional, no se ejecutarán workflows/Actions y no se
 
 ## 6. Alineación de identidad, bootstrap y ejecución
 
-Lite adopta los contratos de identidad y seguridad de Bee Cuore V2; no define un motor local alternativo.
+Lite toma Cuore V2 como referencia de contratos de identidad y seguridad, pero implementa sus autoridades de forma autónoma.
 
 | Dominio | Contrato compartido V2 | Adaptación Lite |
 |---|---|---|
-| Cuenta | Global Account / Bee Accounts | Mismo modelo de cuenta; el despliegue no requiere directorio SaaS global ni implica compartir cuentas entre instalaciones Lite. |
-| Credenciales y autenticación | Bee Authentication / Credential Authority | Mismo verificador y lifecycle; los identificadores de login admitidos son decisión del contrato común. |
-| Sesiones y MFA | Session Authority / MFA Authority | Mismo contrato, vinculado al Tenant único para sesiones Tenant. |
+| Cuenta | Cuenta de acceso / Bee Accounts como referencia | Cuenta local en `AccountAuthority`; no hay directorio global compartido. |
+| Credenciales y autenticación | Bee Authentication como referencia | `CredentialAuthority` local, login por `OWNER_EMAIL`; MFA/federación pendientes. |
+| Sesiones y MFA | Session Authority / MFA Authority como referencia | `SessionAuthority` local con tokens opacos; MFA/refresh rotation pendientes. |
 | Identidad de negocio | Bee Identity parties | Parties tenant-scoped, separadas de cuentas de acceso. |
 | Membership | Membership Authority / Bee Access | Una TenantMembership activa para acceder al Tenant único. |
 | Contexto y autorización | Execution Context Resolver + authorities | TenantUserContext derivado por servidor; location scope adicional cuando aplique. |
@@ -280,29 +280,29 @@ Lite adopta los contratos de identidad y seguridad de Bee Cuore V2; no define un
 
 ### Bootstrap: dos casos distintos
 
-- **Bootstrap de cliente Lite:** crea un Tenant real, la organización vinculada, localizaciones iniciales si se configuran, Global Account Owner, TenantMembership Owner y estado durable de instalación. El Tenant creado es el único Tenant operativo de la instalación.
+- **Bootstrap de cliente Lite:** crea el Tenant único llamado inicialmente `tenant`, cuenta local Owner, credencial, membership Owner y estado durable. No crea Organization separada ni Location física.
 - **Bootstrap de Super Admin Bee Cuore:** crea Platform Identity y PlatformMembership. No crea Tenant, TenantMembership ni un tenant técnico `default`. La Super Organization no es Tenant.
 
 Ambos flujos comparten infraestructura segura, idempotente y auditable, pero no comparten el mismo tipo de principal ni el mismo contexto de autorización.
 
 ### Discrepancia pendiente de resolver en V2
 
-V2 ha ratificado `email` y `username` como login identifiers iniciales bajo Credential Authority. Lite utiliza `OWNER_USERNAME` dentro del namespace de Account Authority de la instalación; Bee Cuore utiliza el directorio global. Ambos perfiles comparten normalización por tipo, unicidad, recuperación y controles anti-enumeración. La definición concreta de caracteres y normalización de username sigue pendiente en Lite.
+Lite utiliza `OWNER_EMAIL` como identificador inicial. `OWNER_USERNAME` está obsoleto. La normalización de email y unicidad se aplican localmente; recuperación de cuenta y MFA siguen pendientes.
 
 ### Estado
 
-La documentación Lite de identidad, instalación, runtime de módulos, API/SDK, comunicaciones y templates ha sido actualizada para adoptar las authorities y motores compartidos. La implementación, schemas y conformidad runtime siguen sin acreditarse.
+La documentación y el código Lite contienen implementación propia parcial de bootstrap, identidad local, sesiones y Template Runtime. Query/MCP/Module Runtime, comunicaciones y varias capacidades de dominio siguen pendientes según [FIX Lite](fix-lite-parity.md).
 
 
 ## 7. Reconciliación de contratos compartidos — 14 de diciembre de 2026
 
-Lite `main` adopta expresamente el contrato único `shared-installation-and-bootstrap-contract.md` de Bee Cuore V2. El Bootstrap Coordinator es común; Lite y Bee Cuore solo difieren mediante Edition Profile y authorities disponibles. Lite crea un Tenant cliente real único, organización, localizaciones iniciales opcionales, Global Account Owner y TenantMembership Owner. Bee Cuore crea Platform Identity/PlatformMembership y Super Organization sin Tenant ni `default`; el alta de CustomerCompany/Tenant cliente es un lifecycle posterior.
+Lite mantiene un Bootstrap Coordinator propio, alineado por invariantes con la especificación de Cuore. No comparte coordinador ni authorities en runtime. Lite crea un Tenant real único llamado inicialmente `tenant`, cuenta local Owner, credencial y membership Owner; no crea Organization separada, Location física ni Platform Identity. Cuore mantiene su bootstrap de plataforma y lifecycle CustomerCompany/Tenant independiente.
 
 La coordinación cross-owner es una saga durable cuando no exista transacción común demostrable: operation/idempotency keys, receipts/checkpoints, lease/fencing, consulta tras timeout, reconciliación y readiness. El coordinador no escribe almacenes de otros owners.
 
-Lite adopta también el lifecycle común de Account Identity Link: suspender membership conserva cuenta/link/party; retirar membership archiva el vínculo del Tenant sin borrar party ni historial; reactivar requiere verificación de Bee Accounts, Membership Authority y Bee Identity; nunca se enlaza automáticamente por coincidencia de email. La purga física requiere política explícita y autorización del owner.
+El lifecycle Account-to-Party no está implementado en Lite. Las memberships actuales controlan acceso a la instalación; no crean Account Identity Links ni Parties. Cualquier implementación futura deberá replicar el contrato de Cuore con authorities Lite independientes.
 
-**Brechas restantes:** diseño físico/API, schemas, índices, receipts/leases/outbox/compensaciones ejecutables, política concreta de retención/purga, normalización exacta de username y conformidad de implementación. No se declara paridad runtime.
+**Brechas restantes:** Query Runtime, Bee MCP Runtime, Module Runtime, Location (bloqueado por aprobación), Identity/Parties/Relationships, Jobs/Outbox, autorización universal, publicación pública y conformidad de ejecución. El backlog vigente es [FIX Lite](fix-lite-parity.md).
 
 ## Corrección normativa — dos runtimes independientes (2026-12-17)
 
