@@ -13,14 +13,44 @@ export function registerMemberRoutes(
   accounts: AccountAuthority,
   tenants: TenantAuthority
 ): void {
-  const resolveContext = async (authorization: string | undefined) => {
-    if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
-    const token = authorization.slice(7).trim();
-    if (!token || token.length > 256) return null;
+  const resolveContext = async (request: {
+    headers: { authorization?: string; cookie?: string };
+  }) => {
+    const authorization = request.headers.authorization;
+    const bearer = typeof authorization === "string" && authorization.startsWith("Bearer ")
+      ? authorization.slice(7).trim()
+      : "";
+    const cookie = typeof request.headers.cookie === "string"
+      ? request.headers.cookie.split(";").map(part => part.trim())
+        .find(part => part.startsWith("bee_lite_session="))?.slice("bee_lite_session=".length) ?? ""
+      : "";
+    const token = bearer || cookie;
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
     try {
       return await sessions.resolve(token, randomUUID());
     } catch {
       return null;
+    }
+  };
+
+  const isSameOriginCookieMutation = (request: {
+    headers: { authorization?: string; cookie?: string; origin?: string; referer?: string; host?: string };
+    protocol: string;
+  }): boolean => {
+    const authorization = request.headers.authorization;
+    if (typeof authorization === "string" && authorization.startsWith("Bearer ")) return true;
+    const cookie = request.headers.cookie;
+    const hasSessionCookie = typeof cookie === "string" &&
+      cookie.split(";").some(part => part.trim().startsWith("bee_lite_session="));
+    if (!hasSessionCookie) return true;
+    const host = request.headers.host;
+    const source = request.headers.origin ?? request.headers.referer;
+    if (typeof host !== "string" || !host.trim() ||
+        typeof source !== "string" || !source.trim() || source === "null") return false;
+    try {
+      return new URL(source).origin === `${request.protocol}://${host}`;
+    } catch {
+      return false;
     }
   };
 
@@ -34,7 +64,10 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    if (!isSameOriginCookieMutation(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const context = await resolveContext(request);
     if (!context || context.principal.kind !== "human") {
       return reply.code(401).send({ error: "Authentication required" });
     }
@@ -57,7 +90,7 @@ export function registerMemberRoutes(
   });
 
   app.get("/tenant/profile", async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    const context = await resolveContext(request);
     if (!context || context.scope !== "tenant" || !context.tenantId) {
       return reply.code(401).send({ error: "Authentication required" });
     }
@@ -90,7 +123,10 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    if (!isSameOriginCookieMutation(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const context = await resolveContext(request);
     if (!context || context.scope !== "tenant" || !context.tenantId) {
       return reply.code(401).send({ error: "Authentication required" });
     }
@@ -119,7 +155,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
       const page = await memberships.listPageForCurrentTenant(context, {
@@ -162,7 +198,10 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    if (!isSameOriginCookieMutation(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
       const member = await memberships.updateMemberRole(
@@ -186,7 +225,10 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
-    const context = await resolveContext(request.headers.authorization);
+    if (!isSameOriginCookieMutation(request)) {
+      return reply.code(403).send({ error: "Same-origin request required" });
+    }
+    const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
       const member = await memberships.setMemberStatus(context, request.params.userId, request.body.status);
