@@ -109,6 +109,20 @@ export function validateCoreComponentProps(
       }
     }
   }
+  if (componentId === "bee-ui-pagination") {
+    const order = props.componentOrder;
+    if (order !== undefined && (!Array.isArray(order) || order.length > 3
+      || order.some(item => item !== "controls" && item !== "info" && item !== "size")
+      || new Set(order).size !== order.length)) {
+      issues.push({ key: "componentOrder", message: "Pagination componentOrder must contain unique controls, info and size parts" });
+    }
+    const sizes = props.pageSizeOptions;
+    if (sizes !== undefined && (!Array.isArray(sizes) || sizes.length > 20
+      || sizes.some(item => !Number.isInteger(item) || Number(item) < 1 || Number(item) > 500)
+      || new Set(sizes).size !== sizes.length)) {
+      issues.push({ key: "pageSizeOptions", message: "Pagination pageSizeOptions must contain unique integers between 1 and 500" });
+    }
+  }
   for (const [key, value] of Object.entries(props)) {
     if (!allowed.includes(key)) {
       issues.push({ key, message: `Prop is not declared by the component contract: ${key}` });
