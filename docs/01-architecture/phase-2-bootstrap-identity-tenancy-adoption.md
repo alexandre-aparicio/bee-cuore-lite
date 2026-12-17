@@ -69,7 +69,7 @@ Fuente detallada: [Reconciliación V1 de identidad, persistencia, repositorios y
 ## 6. Gaps y decisiones pendientes
 
 - Cuore V2 es la referencia normativa de contratos. No existe un Core compartido ni artefacto que Lite consuma en runtime.
-- Owner físico y contratos definitivos de Customer Organization, Tenant, Location y sus bridges: requieren reconciliación de fuentes/código antes de implementar.
+- La entidad Organization separada no existe en Lite. Tenant es su única organización conceptual; Location física sigue pendiente de aprobación.
 - Política de unicidad global vs tenant para colecciones mixtas e índices: ADR pendiente.
 - Política completa de suspensión de Tenant sobre sesiones, streams, workers y dispositivos: ADR/evidencia pendiente.
 - KMS/SecretManager, rotación y recuperación de claves: ADR pendiente.
@@ -165,7 +165,7 @@ La implementación autónoma de Lite añadió authorities locales equivalentes p
 - Membership solo cubre lectura de membresía activa; faltan invitaciones, aceptación, transiciones, roles efectivos, restrictions, audit/outbox y reconciliación de datos previos.
 - La resolución de sesión no implementa refresh rotation ni invalidación completa por suspensión de Tenant/cuenta, ni políticas de sesiones concurrentes.
 - No existe todavía bootstrap de primer administrador ni activación durable del Tenant.
-- Lite no consume todavía un paquete/runtime compartido; este repositorio continúa siendo documental.
+- Lite no consume ningún paquete/runtime de Cuore; mantiene su runtime independiente implementado en este repositorio.
 
 **Estado de adopción:** contratos y primeras implementaciones existen en la fuente compartida V2; su presencia no acredita que Lite los ejecute. No se ejecutaron tests, builds, Actions, workflows, migraciones ni despliegues.
 
