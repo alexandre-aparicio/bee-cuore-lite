@@ -64,6 +64,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
@@ -90,6 +91,7 @@ export function registerMemberRoutes(
   });
 
   app.get("/tenant/profile", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     const context = await resolveContext(request);
     if (!context || context.scope !== "tenant" || !context.tenantId) {
       return reply.code(401).send({ error: "Authentication required" });
@@ -123,6 +125,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
@@ -155,6 +158,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
@@ -198,6 +202,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
@@ -225,6 +230,7 @@ export function registerMemberRoutes(
       }
     }
   }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
     if (!isSameOriginCookieMutation(request)) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
