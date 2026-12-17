@@ -234,7 +234,11 @@ export function registerAuthenticationRoutes(
     }
   }, async (request, reply) => {
     reply.header("Cache-Control", "no-store");
-    if (!hasSameOriginSource(request)) {
+    const bearerTransport = request.headers["x-bee-session-transport"] === "bearer";
+    const hasOriginHeader = typeof request.headers.origin === "string" ||
+      typeof request.headers.referer === "string";
+    if ((!bearerTransport && !hasSameOriginSource(request)) ||
+        (bearerTransport && hasOriginHeader && !hasSameOriginSource(request))) {
       return reply.code(403).send({ error: "Same-origin request required" });
     }
     const attempt = await loginRateLimits.recordAttempt(request.ip);
