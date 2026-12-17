@@ -98,11 +98,12 @@ function renderAttributes(componentId: string, props: Readonly<Record<string, un
     id: "id", placeholder: "placeholder", value: "value", type: "type",
     rows: "rows", autocomplete: "autocomplete", describedBy: "aria-describedby",
     ariaLabel: "aria-label", labelledBy: "aria-labelledby", invalid: "aria-invalid",
-    role: "role", forId: "for"
+    role: "role"
   };
   for (const [key, attribute] of Object.entries(map)) {
     const value = props[key];
     if (value === undefined || value === null || typeof value === "object") continue;
+    if (key === "value" && ["bee-ui-textarea", "bee-ui-select", "bee-ui-filter-select"].includes(componentId)) continue;
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
       attributes.push(`${attribute}="${escapeHtml(String(value))}"`);
     }
@@ -312,6 +313,9 @@ function renderSpecial(
   }
   if (componentId === "bee-ui-dialog") {
     return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}<button type="button" data-bee-dialog-close aria-label="Cerrar diálogo">Cerrar</button></dialog>`;
+  }
+  if (componentId === "bee-ui-checkbox") {
+    return `<label class="bee-ui-checkbox" data-bee-component="bee-ui-checkbox"><input type="checkbox"${attributes}>${children}</label>`;
   }
   if (componentId === "bee-ui-search-field") {
     return `<label class="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search" class="bee-ui-search-field__input" data-bee-component="bee-ui-search-field"${attributes}></label>`;
