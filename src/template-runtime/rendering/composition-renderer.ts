@@ -245,7 +245,50 @@ const BEE_UI_ICON_PATHS: Readonly<Record<string, string>> = Object.freeze({
   "user": '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/>',
   "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   "x": '<path d="m18 6-12 12M6 6l12 12"/>',
-  "x-circle": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/>'
+  "x-circle": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/>',
+  "building2": '<path d="M3 21h18M5 21V5l7-3v19m7 0V9l-7-4"/><path d="M8 8h1m-1 4h1m-1 4h1m7-3h1m-1 4h1"/>',
+  "id-card": '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M5 16c.8-1.3 1.8-2 3-2s2.2.7 3 2m4-5h4m-4 3h4"/>',
+  "sliders-horizontal": '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/>',
+  "chart-no-axes-combined": '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/>',
+  "door-open": '<path d="M13 4H6a2 2 0 0 0-2 2v14h13V6a2 2 0 0 0-2-2Z"/><path d="m17 8 4 2v10h-4m-6-8h.01"/>',
+  "arrow-right-from-line": '<path d="M3 5v14m7-14v14m-3-7h14m-5-5 5 5-5 5"/>',
+  "circle-help": '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m.1 4h.01"/>',
+  "credit-card": '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20m-15 5h3"/>',
+  "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/>',
+  "globe": '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+  "languages": '<path d="m5 8 6 6m-7 0 6-6 2-3M2 5h12M7 2v3m8 13 3-8 3 8m-5-2h4m-8 5 3-3"/>',
+  "layout-dashboard": '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',
+  "lock": '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/>',
+  "log-out": '<path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+  "mail": '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/>',
+  "moon": '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
+  "palette": '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.8 1.8 0 0 1 1.5-2.9H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="11" cy="7" r=".8"/><circle cx="16" cy="9" r=".8"/>',
+  "plug": '<path d="M12 22v-5m-5-12v5m10-5v5M5 10h14v2a7 7 0 0 1-14 0Z"/>',
+  "puzzle": '<path d="M19 13h2v7h-7v-2a2 2 0 1 0-4 0v2H3v-7h2a2 2 0 1 0 0-4H3V3h7v2a2 2 0 1 0 4 0V3h7v7h-2a2 2 0 1 0 0 4Z"/>',
+  "server": '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6h.01M7 17h.01m4-11h6m-6 11h6"/>',
+  "shield-check": '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+  "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  "workflow": '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6m0 0-2-2m2 2-2 2"/>',
+  "users-round": '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  "history": '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/>',
+  "clipboard-list": '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M9 11h6m-6 4h6m-6 4h3"/>',
+  "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  "smartphone": '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  "ellipsis": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+});
+
+const BEE_UI_ICON_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  "circle-user": "user", "chart-no-axes-combined": "chart-no-axes-combined",
+  "door-open": "door-open", "arrow-right-from-line": "arrow-right-from-line",
+  "log-out": "log-out", dashboard: "layout-dashboard", organization: "building2",
+  company: "building2", teams: "users-round", roles: "shield-check",
+  mail: "mail", notifications: "bell", plugins: "puzzle", general: "settings",
+  tenants: "building2", integrations: "plug", plans: "credit-card",
+  security: "lock", infrastructure: "server", localization: "languages",
+  themes: "palette", domains: "globe", documentation: "file-text",
+  logout: "log-out", refresh: "refresh-cw", ellipsis: "ellipsis",
+  chevronDown: "chevron-down", chevronRight: "chevron-right",
+  light: "sun", dark: "moon", help: "circle-help"
 });
 
 function renderIcon(props: Readonly<Record<string, unknown>>, children: string, attributes: string): string {
@@ -256,7 +299,7 @@ function renderIcon(props: Readonly<Record<string, unknown>>, children: string, 
   const strokeWidth = typeof props.strokeWidth === "number" && Number.isFinite(props.strokeWidth)
     ? Math.max(1, Math.min(3, props.strokeWidth))
     : 1.8;
-  const paths = BEE_UI_ICON_PATHS[name];
+  const paths = BEE_UI_ICON_PATHS[name] ?? BEE_UI_ICON_PATHS[BEE_UI_ICON_ALIASES[name]] ?? BEE_UI_ICON_PATHS["circle-help"];
   const graphic = paths
     ? `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
     : `<span class="bee-ui-icon__fallback" aria-hidden="true">${textValue(name.slice(0, 1) || "?")}</span>`;
