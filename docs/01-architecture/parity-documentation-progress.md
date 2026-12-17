@@ -63,3 +63,8 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 **No significa:** no es porcentaje global del producto, ni certifica calidad visual, build, tests o funcionamiento en navegador. Los hitos 10–12 siguen pendientes en ambas ediciones. En Lite, los hitos 7–9 tienen código parcial pero no integración funcional. No se ejecutaron builds, tests, typechecks, Actions, workflows ni despliegues.
 
 **Criterio para igualar:** no duplicar código de Cuore dentro de Lite. Completar en Lite el renderer dinámico de componentes y conectar el scope de apariencia a la sesión autenticada; después cerrar lifecycle persistente y verificación en ambas ediciones.
+
+
+## Actualización normativa — FIX Lite (2026-12-17)
+
+El porcentaje y los estados históricos de esta matriz no representan la paridad funcional actual. La referencia vigente para cerrar brechas de implementación es [FIX Lite — cierre de paridad](fix-lite-parity.md), con backlog numerado A01–E06 y criterios de aceptación. Las fuentes históricas que describen un core compartido, una entidad Organization separada o la ausencia de runtime Lite han sido corregidas mediante addenda normativas. El progreso se mide por puntos de código verificados, no por documentos redactados.
