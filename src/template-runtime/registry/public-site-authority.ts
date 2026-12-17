@@ -122,7 +122,7 @@ export class LitePublicSiteAuthority {
     await this.publications.insertOne(publication);
     await this.states.updateOne(
       { _id: "lite-primary" },
-      { $set: { publishedVersion: version, updatedAt: new Date() } },
+      { $max: { publishedVersion: version }, $set: { updatedAt: new Date() } },
       { upsert: true }
     );
     await this.invalidate();
