@@ -28,11 +28,11 @@ export class LoginRateLimitAuthority {
     ]);
   }
 
-  async recordAttempt(ipAddress: string, now = new Date()): Promise<{ count: number; expiresAt: Date }> {
+  async recordAttempt(ipAddress: string, action: "login" | "password" = "login", now = new Date()): Promise<{ count: number; expiresAt: Date }> {
     if (typeof ipAddress !== "string" || !ipAddress.trim()) {
       throw new Error("A resolved client IP is required for login throttling");
     }
-    const ipHash = createHash("sha256").update(ipAddress.trim()).digest("hex");
+    const ipHash = createHash("sha256").update(`${action}:${ipAddress.trim()}`).digest("hex");
     const nextExpiry = new Date(now.getTime() + 15 * 60 * 1000);
     const activeWindow = { $gt: ["$expiresAt", now] };
     const update = [{
@@ -67,9 +67,9 @@ export class LoginRateLimitAuthority {
     return { count: record.count, expiresAt: record.expiresAt };
   }
 
-  async clear(ipAddress: string): Promise<void> {
+  async clear(ipAddress: string, action: "login" | "password" = "login"): Promise<void> {
     if (typeof ipAddress !== "string" || !ipAddress.trim()) return;
-    const ipHash = createHash("sha256").update(ipAddress.trim()).digest("hex");
+    const ipHash = createHash("sha256").update(`${action}:${ipAddress.trim()}`).digest("hex");
     await this.buckets.deleteOne({ ipHash });
   }
 }
