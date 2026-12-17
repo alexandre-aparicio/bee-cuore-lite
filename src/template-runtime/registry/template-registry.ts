@@ -1,6 +1,6 @@
 import type { TemplateManifest, RegisteredTemplate } from "../contracts/manifest.contract.js";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
-import { validateCoreComponentProps } from "../contracts/core-component-props.validator.js";
+import { CORE_COMPONENT_PROP_KEYS, validateCoreComponentProps } from "../contracts/core-component-props.validator.js";
 
 const CORE_COMPONENTS = new Map(CORE_COMPONENT_CATALOG.map(component => [component.id, component]));
 
@@ -98,6 +98,29 @@ export class TemplateRegistry {
       if (ids.has(component.id)) throw new Error(`Duplicate component id: ${component.id}`);
       ids.add(component.id);
       if (component.contractVersion !== 1) throw new Error(`Unsupported component contract: ${component.id}`);
+      if (component.bindingProps !== undefined) {
+        if (!Array.isArray(component.bindingProps)
+          || component.bindingProps.some(key => typeof key !== "string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(key))
+          || new Set(component.bindingProps).size !== component.bindingProps.length) {
+          throw new Error(`Invalid binding prop allowlist: ${component.id}`);
+        }
+        if (component.id.startsWith("bee-ui-")
+          && component.bindingProps.some(key => !(CORE_COMPONENT_PROP_KEYS[component.id] ?? []).includes(key))) {
+          throw new Error(`Core UI binding prop is not declared by its props schema: ${component.id}`);
+        }
+      }
+      if (component.events !== undefined) {
+        if (!Array.isArray(component.events)) throw new Error(`Invalid component events: ${component.id}`);
+        const eventNames = new Set<string>();
+        for (const event of component.events) {
+          if (!event || typeof event.name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(event.name)
+            || eventNames.has(event.name)
+            || !["none", "string", "number", "boolean"].includes(event.payloadType)) {
+            throw new Error(`Invalid or duplicate component event: ${component.id}`);
+          }
+          eventNames.add(event.name);
+        }
+      }
       if (component.accessibility && (typeof component.accessibility.keyboard !== "boolean" || typeof component.accessibility.semantic !== "boolean")) {
         throw new Error(`Invalid accessibility declaration: ${component.id}`);
       }
@@ -166,6 +189,12 @@ export class TemplateRegistry {
         );
         if (normalizeSlotContracts(component.slotContracts) !== normalizeSlotContracts(canonical.slotContracts)) {
           throw new Error(`Core UI typed slot contract mismatch: ${component.id}`);
+        }
+        const normalizeEvents = (items: typeof component.events): string => JSON.stringify(
+          [...(items ?? [])].map(event => [event.name, event.payloadType]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+        );
+        if (normalizeEvents(component.events) !== normalizeEvents(canonical.events)) {
+          throw new Error(`Core UI event contract mismatch: ${component.id}`);
         }
       }
     }
