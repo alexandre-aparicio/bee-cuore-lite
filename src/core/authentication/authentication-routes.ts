@@ -5,6 +5,7 @@ import type { AccountAuthority } from "../identity/account-authority.js";
 import type { CredentialAuthority } from "./credential-authority.js";
 import { InvalidSessionError, type IssuedSession, type SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
+import type { ExecutionContext } from "../execution/execution-context.js";
 
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 10;
@@ -55,7 +56,7 @@ export function registerAuthenticationRoutes(
       return reply.send({ authenticated: false });
     }
 
-    let context;
+    let context: ExecutionContext;
     try {
       context = await sessions.resolve(token, randomUUID());
     } catch (error) {
