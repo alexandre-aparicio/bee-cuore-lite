@@ -167,3 +167,14 @@ El Core compartido añade tres autoridades/contratos iniciales que aplican a amb
 - Lite no consume todavía un paquete/runtime compartido; este repositorio continúa siendo documental.
 
 **Estado de adopción:** contratos y primeras implementaciones existen en la fuente compartida V2; su presencia no acredita que Lite los ejecute. No se ejecutaron tests, builds, Actions, workflows, migraciones ni despliegues.
+
+
+## Corrección normativa — implementación Lite independiente (2026-12-17)
+
+Este documento conserva el inventario histórico, pero quedan sustituidas sus afirmaciones de que Lite no contiene runtime, bootstrap o implementación de identidad. El repositorio Lite mantiene implementación propia e independiente; no consume un Core compartido en runtime.
+
+La implementación inspeccionada contiene bootstrap idempotente del Owner, Tenant Authority, Membership Authority, Account Authority, Credential Authority, Session Authority, rutas de autenticación/membership y Template Runtime SSR. Esto no equivale a declarar cerrada la fase: quedan brechas de seguridad, ciclo de credenciales/sesiones, autorización, superficies funcionales y servicios comunes.
+
+Reglas actuales: un Tenant único que es la única organización conceptual; nombre inicial `tenant`; un Owner; credenciales iniciales `OWNER_EMAIL` + `OWNER_PASSWORD`; sin Organization/CustomerCompany separada ni Platform Identity/Control Plane. Location sigue pendiente de aprobación.
+
+El backlog vigente, con criterios de aceptación y estado por punto, es [FIX Lite — cierre de paridad](fix-lite-parity.md). Sus estados prevalecen sobre los estados históricos de esta fase.
