@@ -69,14 +69,20 @@ export function registerAuthenticationRoutes(
       return reply.send({ authenticated: false });
     }
 
-    const [account, tenant, membership] = await Promise.all([
+    const [account, tenant] = await Promise.all([
       accounts.findManyByIds([context.principal.id]),
-      tenants.getInstallationTenant(),
-      memberships.resolveCurrent(context)
+      tenants.getInstallationTenant()
     ]);
     const activeAccount = account.find(item => item._id === context.principal.id && item.status === "active");
     if (!activeAccount || !tenant || tenant._id !== context.tenantId || tenant.state !== "active") {
       return reply.send({ authenticated: false });
+    }
+    let membership;
+    try {
+      membership = await memberships.resolveCurrent(context);
+    } catch (error) {
+      if (error instanceof MembershipNotFoundError) return reply.send({ authenticated: false });
+      throw error;
     }
     return reply.send({
       authenticated: true,
