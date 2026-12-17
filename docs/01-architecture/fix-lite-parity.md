@@ -118,6 +118,14 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 ### C06 — Scope del browser runtime
 - **Estado:** implementado estáticamente para Lite monoinquilino. El Dashboard inicializa `BeeLiteTemplateRuntime` con scope estable `lite`, sin exponer IDs internos de Tenant; el almacenamiento local de preferencias queda aislado por origen e instalación.
 
+### Estado actualizado C01, C03, C04 y C07 — 17-12-2026
+- **C01 — Parcial.** El shell mantiene navegación derivada del manifest y existe `/dashboard/settings` para activar/desactivar plantillas con autorización Owner/Admin. Se eliminó el enlace ficticio de Catálogo. La composición dinámica de módulos/páginas sigue pendiente del Module Runtime; no se ha simulado.
+- **C03 — Parcial, primera implementación funcional.** Lite dispone ahora de una autoridad propia `LitePublicSiteAuthority`, separada del Public Site Registry de plataforma de Cuore. Mantiene un borrador por Tenant único, publicaciones inmutables numeradas, publicación/retirada y una pantalla `/dashboard/public` para editar título, descripción, locale y plantilla. No incluye dominios personalizados: el sitio se sirve en `/public` y usa el host actual como canonical.
+- **C04 — Parcial, SSR y caché implementados.** `/public` solo sirve la última publicación validada; renderiza SSR con la versión exacta del manifest y la composición persistida. Caché L1 acotada por proceso y L2 en Mongo con TTL de 60 segundos. Publicar/retirar invalida la caché compartida y la caché local del proceso que ejecuta la operación; otras instancias dejan de usar la versión anterior por la clave de publicación y el estado compartido. Falta instrumentar invalidación durable/eventos y verificar comportamiento multiinstancia.
+- **C07 — Implementado en código, pendiente de verificación.** La composición se guarda en el borrador y se copia a una publicación versionada inmutable. Se valida contra el manifest tanto al guardar/publicar como al leer para SSR.
+- **Límite deliberado:** no se han copiado dominios, DNS TXT, identidad de plataforma, Super Organization, MFA de plataforma ni rutas del Control Plane de Cuore. La identidad pública de Lite pertenece a su único Tenant.
+- **Verificación:** cambios confirmados mediante lectura estática y SHA en GitHub. No se han ejecutado tests, builds, typechecks ni Actions.
+
 ### C05 — Locale en renderer
 - **Estado:** implementado estáticamente y alineado con el contrato Cuore: `SurfaceRenderOptions` admite locale validado y renderiza el atributo HTML `lang`; Dashboard y Public propagan `es` como locale inicial Lite. La selección/configuración de locale por instalación queda pendiente de una autoridad de preferencias.
 
