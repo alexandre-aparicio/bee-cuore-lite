@@ -157,3 +157,47 @@ document.addEventListener("click", event => {
 });
 
 initializeDialogs();
+
+if (document.body?.getAttribute("data-bee-page-id") === "dashboard-ui-reference") {
+  const status = document.getElementById("bee-ui-reference-status");
+  const announce = message => { if (status) status.textContent = message; };
+  registerIntentHandlers("dashboard-ui-reference", {
+    "reference-action": () => announce("La intención del botón llegó al handler de la página."),
+    "reference-value-change": (detail, component) => announce(`Valor recibido: ${String(detail.eventPayload ?? "")}`),
+    "reference-checked-change": detail => announce(`Checkbox: ${detail.eventPayload ? "marcado" : "desmarcado"}`),
+    "reference-active-tab": (detail, component) => {
+      component?.querySelectorAll("[data-tab-id]").forEach(tab => {
+        const active = tab.getAttribute("data-tab-id") === detail.eventPayload;
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.setAttribute("tabindex", active ? "0" : "-1");
+      });
+      announce(`Pestaña activa: ${String(detail.eventPayload ?? "")}`);
+    },
+    "reference-page-change": (detail, component) => {
+      const info = component?.querySelector("[aria-live]");
+      if (info) info.textContent = `Página ${detail.eventPayload}`;
+      announce(`Página solicitada: ${detail.eventPayload}`);
+    },
+    "reference-page-size": detail => announce(`Tamaño de página solicitado: ${detail.eventPayload}`),
+    "reference-notification-select": (detail, component) => {
+      const item = Array.from(component?.querySelectorAll("[data-notification-id]") ?? [])
+        .find(node => node.getAttribute("data-notification-id") === detail.eventPayload);
+      item?.setAttribute("data-selected", "true");
+      announce(`Notificación seleccionada: ${String(detail.eventPayload ?? "")}`);
+    },
+    "reference-notification-read": (detail, component) => {
+      const item = Array.from(component?.querySelectorAll("[data-notification-id]") ?? [])
+        .find(node => node.getAttribute("data-notification-id") === detail.eventPayload);
+      item?.setAttribute("data-read", "true");
+      announce(`Notificación marcada como leída: ${String(detail.eventPayload ?? "")}`);
+    },
+    "reference-notification-show-all": (_detail, component) => {
+      component?.setAttribute("data-show-all-requested", "true");
+      announce("Solicitud de mostrar todas las notificaciones recibida.");
+    },
+    "reference-notification-read-all": (_detail, component) => {
+      component?.querySelectorAll("li[data-notification-id]").forEach(item => item.setAttribute("data-read", "true"));
+      announce("Todas las notificaciones marcadas como leídas.");
+    }
+  });
+}
