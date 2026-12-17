@@ -278,7 +278,7 @@ const BEE_UI_ICON_PATHS: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const BEE_UI_ICON_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  "circle-user": "user", "chart-no-axes-combined": "chart-no-axes-combined",
+  "circle-user": "user", "chart-no-axes-combined": "chart-no-axes-combined", "trash-2": "trash",
   "door-open": "door-open", "arrow-right-from-line": "arrow-right-from-line",
   "log-out": "log-out", dashboard: "layout-dashboard", organization: "building2",
   company: "building2", teams: "users-round", roles: "shield-check",
