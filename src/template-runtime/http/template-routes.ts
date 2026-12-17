@@ -249,7 +249,10 @@ form.addEventListener("submit",async event=>{
 
   app.get<{ Querystring: { template?: string } }>("/dashboard", async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
-    if (!context) return reply.code(401).send("Tenant authentication required");
+    if (!context) {
+      const requestedPath = request.raw.url ?? "/dashboard";
+      return reply.redirect(303, `/login?next=${encodeURIComponent(requestedPath)}`);
+    }
     let preferences;
     try {
       preferences = await tenantTemplates.get(context);
