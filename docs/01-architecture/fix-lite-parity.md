@@ -107,7 +107,10 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** parcialmente implementado. Existen revocación por token/principal/Tenant, expiración persistida con TTL y revocación tras cambio de contraseña. No se introduce refresh token; falta un flujo explícito de revocación administrativa de sesiones y evidencia de comportamiento distribuido.
 
 ### A10 — Contrato de autorización privado
-- **Estado:** implementado estáticamente en rutas de autenticación, membership y preferencias de plantillas. Cookie HttpOnly y Bearer resuelven el mismo `ExecutionContext`; mutaciones por cookie exigen origen propio. Pendiente de verificación de ejecución.
+- **Estado:** implementado estáticamente en rutas de autenticación, membership y preferencias de plantillas. Cookie HttpOnly y Bearer resuelven el mismo `ExecutionContext`; mutaciones por cookie exigen origen propio. Los IDs de Tenant no se aceptan como scope de autorización del cliente: el Tenant se obtiene de la sesión y de la autoridad local. Pendiente de verificación de ejecución.
+
+### B01 — Roles canónicos
+- **Estado:** parcialmente alineado. Lite ya admite `manager` en el API y replica las reglas de Cuore: Owner puede administrar roles no-Owner; Admin solo puede gestionar Manager/Member/Guest. `custom` permanece sin asignación porque no existe todavía un registro/policy engine de roles personalizados.
 
 ### Configuración de proxy para despliegues
 
