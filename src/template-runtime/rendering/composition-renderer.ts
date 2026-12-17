@@ -1,5 +1,16 @@
-import type { ComponentCompositionNode, TemplateComponentContract } from "../contracts/component.contract.js";
+import type {
+  ComponentCompositionNode,
+  TemplateComponentContract,
+  TemplateJsonValue,
+  TemplateValueBinding
+} from "../contracts/component.contract.js";
 import type { TemplateManifest } from "../contracts/manifest.contract.js";
+import { getCoreUiRenderer } from "./core-ui-renderer.registry.js";
+
+export interface CompositionRenderContext {
+  /** Page-owned data only. It is never inferred from request bodies or template manifests. */
+  readonly pageData?: Readonly<Record<string, unknown>>;
+}
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, character => ({
@@ -8,53 +19,40 @@ function escapeHtml(value: string): string {
 }
 
 function safeHref(value: unknown): string | null {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return null;
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")
+    || /[\u0000-\u001f]/.test(value)) return null;
   return value;
 }
 
-const ELEMENTS: Readonly<Record<string, string>> = Object.freeze({
-  "bee-ui-app-shell": "div",
-  "bee-ui-topbar": "header",
-  "bee-ui-sidebar": "aside",
-  "bee-ui-navigation-menu": "nav",
-  "bee-ui-page": "main",
-  "bee-ui-page-header": "header",
-  "bee-ui-breadcrumbs": "nav",
-  "bee-ui-page-title": "h1",
-  "bee-ui-page-description": "p",
-  "bee-ui-page-identity": "section",
-  "bee-ui-search-field": "label",
-  "bee-ui-filter-select": "label",
-  "bee-ui-page-actions": "div",
-  "bee-ui-action-button": "button",
-  "bee-ui-text-input": "input",
-  "bee-ui-textarea": "textarea",
-  "bee-ui-select": "select",
-  "bee-ui-checkbox": "input",
-  "bee-ui-read-only-field": "output",
-  "bee-ui-form-field": "label",
-  "bee-ui-form-section": "fieldset",
-  "bee-ui-form-actions": "div",
-  "bee-ui-form-layout": "div",
-  "bee-ui-card": "section",
-  "bee-ui-panel": "section",
-  "bee-ui-catalog": "section",
-  "bee-ui-catalog-card": "article",
-  "bee-ui-catalog-table": "div",
-  "bee-ui-data-list": "ul",
-  "bee-ui-tabs": "nav",
-  "bee-ui-avatar-stack": "div",
-  "bee-ui-catalog-card-identity": "header",
-  "bee-ui-icon": "span",
-  "bee-ui-empty-state": "section",
-  "bee-ui-loading-state": "p",
-  "bee-ui-error-state": "section",
-  "bee-ui-notice": "aside",
-  "bee-ui-badge": "span",
-  "bee-ui-dialog": "section",
-  "bee-ui-pagination": "nav",
-  "bee-ui-notification-center": "section"
-});
+function resolvePath(data: Readonly<Record<string, unknown>> | undefined, path: readonly string[]): unknown {
+  let value: unknown = data;
+  for (const segment of path) {
+    if (!value || typeof value !== "object" || Array.isArray(value)
+      || segment === "__proto__" || segment === "prototype" || segment === "constructor") return undefined;
+    value = (value as Record<string, unknown>)[segment];
+  }
+  return value;
+}
+
+function resolveBindings(
+  node: ComponentCompositionNode,
+  context: CompositionRenderContext
+): Readonly<Record<string, unknown>> {
+  const props: Record<string, unknown> = { ...(node.props ?? {}) };
+  for (const [key, binding] of Object.entries(node.bindings?.props ?? {})) {
+    if (binding.kind === "literal") props[key] = binding.value;
+    else {
+      const resolved = resolvePath(context.pageData, binding.path);
+      if (resolved !== undefined) props[key] = resolved;
+      else if (binding.fallback !== undefined) props[key] = binding.fallback;
+    }
+  }
+  return props;
+}
+
+function textValue(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? escapeHtml(String(value)) : "";
+}
 
 function textFor(componentId: string, props: Readonly<Record<string, unknown>>): string {
   const preferred: Readonly<Record<string, readonly string[]>> = {
@@ -62,92 +60,190 @@ function textFor(componentId: string, props: Readonly<Record<string, unknown>>):
     "bee-ui-page-description": ["description", "text", "label"],
     "bee-ui-page-identity": ["title", "description", "eyebrow"],
     "bee-ui-action-button": ["label"],
-    "bee-ui-read-only-field": ["label"],
+    "bee-ui-read-only-field": ["label", "value"],
     "bee-ui-form-field": ["label"],
     "bee-ui-form-section": ["title", "description"],
     "bee-ui-empty-state": ["title", "description"],
     "bee-ui-loading-state": ["label"],
     "bee-ui-error-state": ["title", "description"],
     "bee-ui-notice": ["text", "label"],
-    "bee-ui-catalog-card-identity": ["title", "subtitle"],
+    "bee-ui-catalog-card-identity": ["title", "subtitle", "version"],
     "bee-ui-icon": ["name"]
   };
   const keys = preferred[componentId] ?? ["text", "title", "label", "description"];
-  return keys.flatMap(key => typeof props[key] === "string" && props[key] ? [escapeHtml(props[key] as string)] : []).join(" ");
+  return keys.map(key => textValue(props[key])).filter(Boolean).join(" ");
 }
 
 function renderAttributes(componentId: string, props: Readonly<Record<string, unknown>>): string {
   const attributes: string[] = [];
   const map: Readonly<Record<string, string>> = {
     id: "id", placeholder: "placeholder", value: "value", type: "type",
-    rows: "rows", required: "required", disabled: "disabled",
-    autocomplete: "autocomplete", describedBy: "aria-describedby",
-    ariaLabel: "aria-label", labelledBy: "aria-labelledby",
-    invalid: "aria-invalid", role: "role"
+    rows: "rows", autocomplete: "autocomplete", describedBy: "aria-describedby",
+    ariaLabel: "aria-label", labelledBy: "aria-labelledby", invalid: "aria-invalid",
+    role: "role", forId: "for"
   };
   for (const [key, attribute] of Object.entries(map)) {
     const value = props[key];
-    if (value === undefined || value === null || value === false) continue;
-    if (typeof value === "string" || typeof value === "number") {
+    if (value === undefined || value === null || typeof value === "object") continue;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
       attributes.push(`${attribute}="${escapeHtml(String(value))}"`);
-    } else if (value === true && ["required", "disabled"].includes(key)) {
-      attributes.push(attribute);
     }
   }
-  if (componentId === "bee-ui-checkbox" && props.checked === true) attributes.push("checked");
-  if (componentId === "bee-ui-action-button" && props.disabled === true) attributes.push("disabled");
+  for (const key of ["required", "disabled", "checked", "multiple"]) {
+    if (props[key] === true) attributes.push(key);
+  }
+  if (props.invalid === true) attributes.push('aria-invalid="true"');
   if (componentId === "bee-ui-action-button" && props.type === undefined) attributes.push('type="button"');
-  if (componentId === "bee-ui-notice" && typeof props.tone === "string") {
+  if (componentId === "bee-ui-dialog" && props.open === true) attributes.push("open");
+  if (typeof props.tone === "string" && ["bee-ui-notice", "bee-ui-badge"].includes(componentId)) {
     attributes.push(`data-tone="${escapeHtml(props.tone)}"`);
   }
-  if (componentId === "bee-ui-badge" && typeof props.tone === "string") {
-    attributes.push(`data-tone="${escapeHtml(props.tone)}"`);
+  return attributes.length ? " " + [...new Set(attributes)].join(" ") : "";
+}
+
+function renderOptions(value: unknown, selected: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value.flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const option = item as Record<string, unknown>;
+    if (typeof option.value !== "string" && typeof option.value !== "number") return [];
+    const isSelected = String(option.value) === String(selected);
+    return [`<option value="${escapeHtml(String(option.value))}"${isSelected ? " selected" : ""}${option.disabled === true ? " disabled" : ""}>${textValue(option.label ?? option.value)}</option>`];
+  }).join("");
+}
+
+function renderNavigation(props: Readonly<Record<string, unknown>>): string {
+  const items = Array.isArray(props.items) ? props.items : [];
+  const links = items.flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const entry = item as Record<string, unknown>;
+    const href = safeHref(entry.href);
+    if (typeof entry.id !== "string" || typeof entry.label !== "string" || !href) return [];
+    const icon = typeof entry.icon === "string" ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>` : "";
+    return [`<a class="bee-ui-navigation-menu__item" href="${escapeHtml(href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
+  }).join("");
+  const variant = ["horizontal", "compact"].includes(String(props.variant)) ? props.variant : "sidebar";
+  return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" data-navigation-variant="${variant}" aria-label="Navegación principal">${links}</nav>`;
+}
+
+function renderBreadcrumbs(props: Readonly<Record<string, unknown>>): string {
+  const items = Array.isArray(props.items) ? props.items : [];
+  const content = items.flatMap((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const entry = item as Record<string, unknown>;
+    if (typeof entry.label !== "string") return [];
+    const href = safeHref(entry.href);
+    const current = entry.current === true || index === items.length - 1;
+    const label = escapeHtml(entry.label);
+    return [current || !href ? `<span aria-current="page">${label}</span>` : `<a href="${escapeHtml(href)}">${label}</a>`];
+  }).join('<span aria-hidden="true">/</span>');
+  return `<nav aria-label="Migas de pan" class="bee-ui-breadcrumbs">${content}</nav>`;
+}
+
+function renderTable(props: Readonly<Record<string, unknown>>): string {
+  const columns = Array.isArray(props.columns) ? props.columns : [];
+  const rows = Array.isArray(props.rows) ? props.rows : [];
+  const headers = columns.flatMap(column => {
+    if (!column || typeof column !== "object" || Array.isArray(column)) return [];
+    const item = column as Record<string, unknown>;
+    return typeof item.key === "string" ? [`<th scope="col">${textValue(item.label ?? item.key)}</th>`] : [];
+  }).join("");
+  const body = rows.map(row => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) return "";
+    const record = row as Record<string, unknown>;
+    return `<tr>${columns.map(column => {
+      if (!column || typeof column !== "object" || Array.isArray(column)) return "<td></td>";
+      const key = (column as Record<string, unknown>).key;
+      return `<td>${typeof key === "string" ? textValue(record[key]) : ""}</td>`;
+    }).join("")}</tr>`;
+  }).join("");
+  const empty = rows.length ? "" : `<p class="bee-ui-catalog-table__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</p>`;
+  return `<div class="bee-ui-catalog-table"><table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>${empty}</div>`;
+}
+
+function renderDataList(props: Readonly<Record<string, unknown>>): string {
+  const items = Array.isArray(props.items) ? props.items : [];
+  if (!items.length) return `<ul class="bee-ui-data-list"><li>${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
+  return `<ul class="bee-ui-data-list">${items.map(item => `<li>${textValue(item && typeof item === "object" && !Array.isArray(item) ? (item as Record<string, unknown>).label ?? (item as Record<string, unknown>).value : item)}</li>`).join("")}</ul>`;
+}
+
+function renderSpecial(
+  componentId: string,
+  tag: string,
+  props: Readonly<Record<string, unknown>>,
+  attributes: string,
+  children: string
+): string | null {
+  if (componentId === "bee-ui-navigation-menu") return renderNavigation(props);
+  if (componentId === "bee-ui-breadcrumbs") return renderBreadcrumbs(props);
+  if (componentId === "bee-ui-catalog-table") return renderTable(props);
+  if (componentId === "bee-ui-data-list" || componentId === "bee-ui-avatar-stack") return renderDataList(props);
+  if (componentId === "bee-ui-filter-select" || componentId === "bee-ui-select") {
+    return `<select${attributes} class="${componentId}" data-bee-component="${componentId}">${renderOptions(props.options, props.value)}${children}</select>`;
   }
-  return attributes.length ? ` ${attributes.join(" ")}` : "";
+  if (componentId === "bee-ui-tabs") {
+    const items = Array.isArray(props.items) ? props.items : [];
+    const buttons = items.flatMap(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const entry = item as Record<string, unknown>;
+      if (typeof entry.id !== "string" || typeof entry.label !== "string") return [];
+      const active = entry.active === true || entry.id === props.activeId;
+      return [`<button type="button" role="tab" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}" data-tab-id="${escapeHtml(entry.id)}">${escapeHtml(entry.label)}</button>`];
+    }).join("");
+    return `<nav class="bee-ui-tabs" data-bee-component="bee-ui-tabs" aria-label="${textValue(props.ariaLabel ?? "Pestañas")}"><div role="tablist">${buttons}</div></nav>`;
+  }
+  if (componentId === "bee-ui-pagination") {
+    const current = Number.isInteger(props.page) && Number(props.page) > 0 ? Number(props.page) : 1;
+    const total = Number.isInteger(props.totalPages) && Number(props.totalPages) > 0 ? Number(props.totalPages) : 1;
+    return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"><button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><span aria-live="polite">Página ${current} de ${total}</span><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button></nav>`;
+  }
+  if (componentId === "bee-ui-notification-center") {
+    const items = Array.isArray(props.items) ? props.items : [];
+    const limit = Number.isInteger(props.maxVisible) && Number(props.maxVisible) > 0 ? Number(props.maxVisible) : 10;
+    const list = items.slice(0, limit).map(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return "";
+      const entry = item as Record<string, unknown>;
+      return `<li data-notification-id="${textValue(entry.id)}"><strong>${textValue(entry.title)}</strong><p>${textValue(entry.description)}</p></li>`;
+    }).join("");
+    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"><ul>${list}</ul>${children}</section>`;
+  }
+  if (componentId === "bee-ui-dialog") {
+    return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}</dialog>`;
+  }
+  if (componentId === "bee-ui-search-field") {
+    return `<label class="bee-ui-search-field" data-bee-component="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search"${attributes}></label>`;
+  }
+  if (componentId === "bee-ui-action-button") return `<button class="bee-ui-action-button" data-bee-component="bee-ui-action-button"${attributes}>${textFor(componentId, props)}${children}</button>`;
+  if (tag === "input") return `<input class="${componentId}" data-bee-component="${componentId}"${attributes}>`;
+  if (tag === "textarea") return `<textarea class="${componentId}" data-bee-component="${componentId}"${attributes}>${textValue(props.value)}${children}</textarea>`;
+  return null;
 }
 
 export function renderCompositionToHtml(
   root: ComponentCompositionNode,
-  manifest: TemplateManifest
+  manifest: TemplateManifest,
+  context: CompositionRenderContext = {}
 ): string {
   const components = new Map<string, TemplateComponentContract>(manifest.components.map(item => [item.id, item]));
 
   const renderNode = (node: ComponentCompositionNode): string => {
     const component = components.get(node.componentId);
-    if (!component) return "";
-    const tag = ELEMENTS[node.componentId] ?? "div";
-    const props = node.props ?? {};
-
-    if (node.componentId === "bee-ui-navigation-menu") {
-      const items = Array.isArray(props.items) ? props.items : [];
-      const links = items.flatMap(item => {
-        if (!item || typeof item !== "object" || Array.isArray(item)) return [];
-        const entry = item as Record<string, unknown>;
-        const href = safeHref(entry.href);
-        if (typeof entry.id !== "string" || typeof entry.label !== "string" || !href) return [];
-        const icon = typeof entry.icon === "string"
-          ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>`
-          : "";
-        return [`<a href="${escapeHtml(href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
-      });
-      const variant = props.variant === "horizontal" || props.variant === "compact" ? props.variant : "sidebar";
-      return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" data-navigation-variant="${variant}" aria-label="Navegación principal">${links.join("")}</nav>`;
-    }
-
-    const className = node.componentId;
-    const attributes = ` class="${className}" data-bee-component="${escapeHtml(node.componentId)}"${renderAttributes(node.componentId, props)}`;
-    const children = Object.entries(node.slots ?? {}).map(([slot, nodes]) => {
-      if (!(component.slots ?? []).includes(slot)) return "";
+    const renderer = getCoreUiRenderer(node.componentId);
+    if (!component || !renderer) return "";
+    const props = resolveBindings(node, context);
+    const attributes = renderAttributes(node.componentId, props);
+    const slots = Object.entries(node.slots ?? {});
+    const children = slots.map(([slot, nodes]) => {
+      const contract = component.slotContracts?.find(item => item.name === slot);
+      if (!contract || contract.mode !== "projection") return "";
       const slotNodes = Array.isArray(nodes) ? nodes.map(renderNode).join("") : "";
-      return `<div data-bee-slot="${escapeHtml(slot)}">${slotNodes}</div>`;
+      return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="projection">${slotNodes}</div>`;
     }).join("");
+    const special = renderSpecial(node.componentId, renderer.tag, props, attributes, children);
+    if (special !== null) return special;
     const text = textFor(node.componentId, props);
-    if (tag === "input") return `<input${attributes}>`;
-    if (tag === "textarea" || tag === "select") return `<${tag}${attributes}>${children}</${tag}>`;
-    if (node.componentId === "bee-ui-action-button") {
-      return `<button${attributes}>${text}${children}</button>`;
-    }
-    return `<${tag}${attributes}>${text}${children}</${tag}>`;
+    if (renderer.voidElement) return `<${renderer.tag} class="${node.componentId}" data-bee-component="${escapeHtml(node.componentId)}"${attributes}>`;
+    return `<${renderer.tag} class="${node.componentId}" data-bee-component="${escapeHtml(node.componentId)}"${attributes}>${text}${children}</${renderer.tag}>`;
   };
 
   return renderNode(root);
