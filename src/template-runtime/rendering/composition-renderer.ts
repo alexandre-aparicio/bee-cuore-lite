@@ -117,7 +117,11 @@ function renderAttributes(componentId: string, props: Readonly<Record<string, un
   if (componentId === "bee-ui-action-button" && props.loading === true) {
     attributes.push("disabled", 'aria-busy="true"');
   }
-  if (componentId === "bee-ui-dialog" && props.open === true) attributes.push("open");
+  if (componentId === "bee-ui-dialog") {
+    if (props.open === true) attributes.push('data-bee-open="true"');
+    if (props.closeOnEscape === false) attributes.push('data-bee-close-on-escape="false"');
+    if (props.closeOnBackdrop === false) attributes.push('data-bee-close-on-backdrop="false"');
+  }
   if (typeof props.tone === "string" && ["bee-ui-notice", "bee-ui-badge"].includes(componentId)) {
     attributes.push(`data-tone="${escapeHtml(props.tone)}"`);
   }
@@ -283,7 +287,9 @@ function renderSpecial(
     return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${empty}<footer><button type="button" data-notification-show-all>${textValue(props.showAllLabel ?? "Ver todas")}</button><button type="button" data-notification-mark-all>${textValue(props.markAllReadLabel ?? "Marcar todas como leídas")}</button></footer>${children}</section>`;
   }
   if (componentId === "bee-ui-dialog") {
-    return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}</dialog>`;
+    const label = typeof props.ariaLabel === "string" ? ` aria-label="${escapeHtml(props.ariaLabel)}"` : "";
+    const labelledBy = typeof props.labelledBy === "string" ? ` aria-labelledby="${escapeHtml(props.labelledBy)}"` : "";
+    return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${label}${labelledBy}${attributes}>${children}<button type="button" data-bee-dialog-close aria-label="Cerrar diálogo">Cerrar</button></dialog>`;
   }
   if (componentId === "bee-ui-search-field") {
     return `<label class="bee-ui-search-field"><span>${textValue(props.label ?? "Buscar")}</span><input type="search" class="bee-ui-search-field__input" data-bee-component="bee-ui-search-field"${attributes}></label>`;
