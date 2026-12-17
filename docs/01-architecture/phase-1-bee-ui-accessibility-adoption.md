@@ -1,5 +1,8 @@
 # Fase 1 — adopción de auditoría de accesibilidad Bee UI
 
+
+> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Antes de continuar, actualizarlo y no marcar como hecho nada que no tenga código y evidencia.
+
 - Fecha: 15-12-2026.
 - Autoridad de implementación: `alexandre-aparicio/bee-cuore`, rama `v2`.
 - Alcance: revisión estática de los contratos de formularios compartidos y registro de los criterios de adopción Lite.
