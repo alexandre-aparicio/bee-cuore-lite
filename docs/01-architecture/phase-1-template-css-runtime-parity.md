@@ -9,7 +9,7 @@
 
 ## 1. Decisión arquitectónica
 
-Bee Cuore Lite mantiene una implementación backend independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core ni código con Cuore. Se ha añadido un módulo JS de navegador y entrega de CSS, pero aún no existe una aplicación frontend que lo importe/ejecute. La integración deberá respetar el contrato CSS descrito aquí, sin afirmar que ya se comparte el runtime de UI.
+Bee Cuore Lite mantiene una implementación independiente, alineada con los contratos de manifests, catálogo y composición de V2. No comparte core, Angular ni renderer frontend con Cuore. Su shell SSR genera HTML desde composición y carga sus runtimes JS de navegador para CSS y eventos; la integración visual Lite es propia y no depende de una SPA compartida.
 
 La diferencia Lite se expresa mediante Edition Profile, capabilities, entitlements y topología de instalación. No modifica los contratos de componentes, manifests, estilos ni ciclo de vida del runtime. Lite incorpora su propia capa SSR/HTML y bridge de eventos; no comparte Angular ni el renderer frontend de Cuore.
 
@@ -123,7 +123,7 @@ Para evitar porcentajes subjetivos, se usa una rúbrica fija de 12 hitos de igua
 
 ## Reauditoría de renderer Lite (17-12-2026)
 
-La auditoría inicial de este documento quedó desactualizada: Lite sí dispone de renderer SSR recursivo. Se incorporó el registro explícito de los 41 IDs, renderizado semántico SSR, y bridge cliente que emite `bee:template-intent`. Dashboard y Public utilizan el renderer; los handlers de página, slots template/part, interactividad completa y verificación de navegador permanecen pendientes. Ver `lite-bee-ui-renderer-audit.md` y el TODO maestro.
+La auditoría inicial de este documento quedó desactualizada: Lite dispone de renderer SSR recursivo, handlers allowlisted por pageId, slots template/part y bindings pageData conectados estáticamente. La ruta `/dashboard/ui-reference` valida y renderiza los 41 IDs con datos de muestra. La cobertura de comportamiento completa y la verificación de navegador permanecen pendientes. Ver `lite-bee-ui-renderer-audit.md` y el TODO maestro.
 
 
 ## Reauditoría de implementación Bee UI Lite — 17-12-2026
