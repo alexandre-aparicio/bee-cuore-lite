@@ -89,9 +89,15 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - **Estado:** implementado en login, logout con cookie y mutaciones de preferencias de plantilla; pendiente de verificación de ejecución. Se valida `Origin` o, en su ausencia, `Referer` contra el origen externo calculado por Fastify tras aplicar la lista de proxies confiables. Las solicitudes Bearer explícitas conservan su contrato API.
 
 ### A04 — Respuestas de autenticación no cacheables
-- **Estado:** parcialmente implementado: login y logout emiten `Cache-Control: no-store`. El resto de endpoints de sesión quedará cubierto al completar A06.
+- **Estado:** implementado en login, logout y `GET /auth/session` mediante `Cache-Control: no-store`; pendiente de verificación de ejecución.
 
-### A05–A10
+### A05 — Un único transporte de sesión de navegador
+- **Estado:** pendiente de inventariar clientes/SDK. Login todavía devuelve `accessToken` además de la cookie HttpOnly; no se retirará hasta cerrar compatibilidad de consumidores.
+
+### A06 — Endpoint de sesión actual
+- **Estado:** implementado en código. `GET /auth/session` resuelve cookie/Bearer, valida sesión, cuenta, Tenant y membership, y devuelve solo el contexto mínimo; no devuelve el token. Pendiente de verificación de ejecución.
+
+### A07–A10
 - **Estado:** pendiente. No se marcan como realizados por existir parcialmente en código.
 
 ### Configuración de proxy para despliegues\n\n`BEE_TRUSTED_PROXIES` acepta una lista separada por comas de IP o CIDR del proxy inmediato (por ejemplo `127.0.0.1,10.0.0.0/8`). Deben declararse las direcciones reales observadas por el proceso Lite; no copiar rangos de ejemplo sin verificar la topología. Si no se configura, no se confía en cabeceras reenviadas y una terminación TLS externa debe configurarse de forma coherente con la topología antes de habilitar cookies seguras.\n\n## 4. Reglas de implementación
