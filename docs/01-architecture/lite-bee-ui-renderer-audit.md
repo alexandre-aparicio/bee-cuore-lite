@@ -1,76 +1,98 @@
 # Auditoría e implementación del renderer Bee UI — Lite
 
 Fecha: 17-12-2026  
-Rama: `main`  
-HEAD de código al cierre de esta auditoría: `6dcd57b14d3366caae52d63f3ed546d2e87441cb`  
-Referencia Cuore V2 consultada: `ff1a352ab4c96987756c704987dd04e8dc966d1e` (solo lectura).
+Rama: main  
+Referencia Cuore V2 consultada, solo lectura: c2c5bae89e133f0d4c12fce61313b034f793d0e8.
 
-## Resultado de la inspección
+## Dictamen corregido
 
-La afirmación anterior de que Lite no tenía renderizado visual era incorrecta. Antes de este cambio ya existían:
+Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso no significa que carezca de UI o de renderer: Lite tiene una implementación propia SSR/HTML, conectada a Dashboard y Public. El renderer se amplió para materializar el catálogo neutral y sus contratos de slots, bindings y eventos.
 
-- `src/template-runtime/rendering/composition-renderer.ts`: renderer HTML recursivo, con una tabla de etiquetas para los IDs Bee UI.
-- `src/template-runtime/rendering/surface-renderer.ts`: composición del documento HTML y shell SSR de Dashboard/Public.
-- `src/template-runtime/http/template-routes.ts`: el Dashboard genera una composición de página y la renderiza; Public valida la composición publicada y la convierte a HTML; existe también `POST /template-runtime/render-composition`.
-- `assets/template-runtime/browser-runtime.js`: carga/cambio de stylesheet y preferencias visuales del template.
-- `assets/templates/{aura,aura-unstyled,obsidian}`: hojas CSS de paquete.
+## Implementación comprobada estáticamente
 
-Por tanto, ya había renderer SSR y wiring a rutas reales. No había evidencia para decir que Lite carecía de renderizado.
+### 1. Registro y renderer de 41 componentes
 
-## Implementación añadida
+- src/template-runtime/rendering/core-ui-renderer.registry.ts registra explícitamente los 41 IDs de CORE_COMPONENT_CATALOG.
+- El módulo comprueba igualdad exacta del conjunto y rechaza duplicados, faltantes o sobrantes.
+- composition-renderer.ts recorre recursivamente la composición y genera HTML semántico para navegación, página, cabeceras, acciones, formularios, controles, tarjetas, catálogos, listas, tabs, paginación, diálogo, notificaciones y estados.
+- Los componentes que no tienen renderer especializado conservan una representación semántica HTML definida por su entrada de registry. Esto acredita materialización nominal, no que cada comportamiento/prop de los 41 esté completo.
+- Texto, atributos, opciones y destinos se escapan/limitan; los enlaces solo aceptan rutas locales seguras.
 
-1. Nuevo `src/template-runtime/rendering/core-ui-renderer.registry.ts`.
-   - Registro independiente de Lite con una definición explícita para cada uno de los 41 IDs de `CORE_COMPONENT_CATALOG`.
-   - Define elemento HTML semántico, estrategia de render y elementos void.
-   - Comprueba al cargar el módulo que el conjunto del registry coincide exactamente con el catálogo: sin IDs omitidos ni sobrantes.
-   - No importa Angular, código de Cuore ni lógica de templates.
+### 2. Slots tipados
 
-2. Reestructuración de `composition-renderer.ts`.
-   - Resuelve cada nodo mediante el registry explícito; ya no depende de un mapa local de etiquetas.
-   - Mantiene el recorrido recursivo de composición.
-   - Renderiza proyecciones tipadas únicamente cuando el contrato declara `mode: "projection"`; no simula slots `template` o `part` como si fueran proyección.
-   - Escapa texto/atributos, restringe href a rutas locales y rechaza rutas con barras inversas o caracteres de control.
-   - Resuelve bindings literales y rutas `page-data` cuando un consumidor interno proporciona explícitamente `pageData`; no toma datos de request bodies ni de manifests.
-   - Añade renderers semánticos SSR para navegación, breadcrumbs, inputs, selects, botones, tablas/listas, tabs, paginación, dialog y notification center. La cobertura de comportamiento queda limitada por las props actualmente declaradas y permitidas en el contrato.
-- Serializa en el HTML solo las referencias declarativas de acción cuyo evento existe en el contrato del componente; nunca serializa callbacks.
+- projection: proyecta los nodos declarados en el slot.
+- template: utiliza el input nombrado por el contrato, toma la colección desde pageData, repite la composición hija y crea un scope por elemento con la clave declarada, item e index.
+- part: consulta el input declarado por el contrato y materializa la parte solo cuando está activa. La paginación respeta componentOrder y permite reemplazar sus partes size, info y controls.
+- composition-validator.ts valida hijos y cardinalidad en slots projection/template/part; los slots template que se declaran deben contener una composición plantilla.
 
-3. Nuevo `assets/template-runtime/composition-runtime.js`, servido por `/template-runtime/composition-runtime.js` e incluido por `surface-renderer.ts` en Dashboard y Public.
-   - Escucha eventos DOM delegados y emite `bee:template-intent` con `actionId`, evento y payload tipado cuando el contrato pide reenviarlo.
-   - No ejecuta acciones, no resuelve servicios y no sustituye la allowlist del consumidor de página.
+### 3. Datos y bindings
 
-## Qué queda pendiente (no se declara implementado)
+- Los bindings literal y path desde page-data se resuelven durante el render.
+- Dashboard y Public inyectan contexto desde datos construidos por el servidor; Public expone únicamente site y publication derivados de la publicación.
+- CompositionRenderContext.componentData permite aportar datos estructurados por ruta estable del nodo. Solo se aceptan claves de datos expresamente allowlisted por tipo de componente y valores JSON acotados.
+- Esta vía permite que tabla, lista, tabs, paginación y notificaciones reciban datos de la página sin ampliar unilateralmente el allowlist público de props compartido con Cuore.
+- No se acepta pageData desde el body del endpoint público de renderizado.
 
-- Integración de los eventos `bee:template-intent` con allowlists/handlers concretos de cada página. El bridge emite la intención, pero ninguna acción se ejecuta por sí misma.
-- Cableado de eventos `valueChange`, `requested`, tabs, paginación, notificaciones y cierre de dialog a consumidores de página.
-- Resolución de slots `template` y `part` (incluidos `form-layout.field`, `data-list.item` y partes internas de paginación); solo se materializan slots `projection`.
-- Ampliar de forma coordinada los esquemas de props si se necesitan colecciones de filas, items, estado de tabs/paginación y notificaciones. El allowlist actual de Lite coincide con Cuore y no se amplió unilateralmente para no crear deriva de contrato.
-- Conectar `pageData` real desde cada página consumidora; el renderer soporta el contexto, pero las rutas actuales no lo inyectan de forma general.
-- Auditoría visual de los tres paquetes, responsive, accesibilidad y comprobación en navegador.
-- Build, typecheck, tests y HTTP/browser siguen sin ejecutarse por la restricción permanente de no ejecutar esas verificaciones sin autorización.
+### 4. Eventos e intents
 
-## Estado actualizado
+- composition-runtime.js escucha eventos DOM delegados y mapea los 15 eventos tipados declarados por los componentes emisores.
+- El payload se extrae del control/elemento correspondiente y se comprueba como none/string/number/boolean.
+- Se emite bee:template-intent con actionId, nombre de evento y payload opcional.
+- BeeTemplateIntentRegistry ejecuta únicamente handlers registrados explícitamente por pageId; un intent sin handler no ejecuta nada.
+- Dashboard registra navigate-public-site y navigate-template-settings.
+- La página de referencia registra handlers de ejemplo para inputs, checkbox, tabs, paginación, notificaciones y botones.
+- No se serializan callbacks ni se permite que el manifest/composición suministre funciones.
 
-| Requisito | Estado Lite | Evidencia |
+### 5. Componentes interactivos y referencia
+
+- Dialog usa el elemento nativo dialog, showModal(), cierre por Escape/backdrop según contrato, botón de cierre y evento closed.
+- Tabs incorporan navegación de teclado con flechas, Home y End.
+- Paginación y notificaciones renderizan controles con atributos de evento.
+- /dashboard/ui-reference es una ruta autenticada. Genera una composición con los 41 IDs del catálogo, añade datos de muestra server-owned, cubre slots template/part y valida la composición antes de renderizarla.
+- surface-renderer.ts añade estilos estructurales responsive y carga el runtime de composición en Dashboard/Public.
+
+## Cinco frentes solicitados: resultado
+
+| Frente | Estado | Evidencia / límite |
 |---|---|---|
-| Registro visual explícito | HECHO estáticamente | `core-ui-renderer.registry.ts`, cobertura exacta del catálogo al cargar |
-| Renderizador SSR recursivo | HECHO estáticamente | `composition-renderer.ts` consume el registry |
-| Dashboard conectado al renderer | HECHO estáticamente | `template-routes.ts` genera composición Dashboard y llama a `renderCompositionToHtml` |
-| Public conectado al renderer | HECHO estáticamente | Ruta Public valida publicación y llama a `renderCompositionToHtml` |
-| Bridge de eventos cliente | HECHO estáticamente | `composition-runtime.js` emite `bee:template-intent`; handlers/allowlists por página pendientes |
-| Slots projection/template/part | PARCIAL | Projection implementado; template/part pendientes |
-| Bindings page-data | PARCIAL | Resolver implementado, falta inyección general desde páginas |
-| Verificación visual/ejecución | NO VERIFICADO | No se ejecutó navegador, build, typecheck, tests ni HTTP |
+| Handlers de intents | HECHO estáticamente para Dashboard y showcase | Registro allowlisted por pageId; no hay ejecución de handlers no registrados. |
+| Slots template/part | HECHO estáticamente | Renderer y validator conectados; form-layout.field, data-list.item y partes de paginación. |
+| Inyección de pageData | HECHO estáticamente | Dashboard/Public pasan contexto server-owned; componentData por ruta de nodo. |
+| Comportamiento completo de los 41 | PARCIAL | Los 41 tienen entrada de renderer y salida SSR; no todos tienen todas las props/funciones equivalentes. Icon aún no dispone de catálogo gráfico; las colecciones se inyectan mediante componentData porque el allowlist común no declara props públicas de filas/items. |
+| Verificación visual en navegador | NO VERIFICADO | La ruta /dashboard/ui-reference está preparada, pero no se ha abierto en navegador ni se han capturado resultados. |
 
-## Commits
+## Límites explícitos
 
-- `b19e6ffbc76c44c6872dd4bdec72776e9f3f9f9b` — registro explícito de renderers.
-- `fbea18f33089d3d01a7f8d11ef25594040fc36f8` — renderer recursivo conectado al registry y renderers SSR semánticos.
-- `f67db1ad9c938734aba2ff28599ea491d21c5620` — endurecimiento de resolución de rutas.
-- `60afc52f5027c9bfbc90d7c1b797b3ad65de7685` — bridge delegado de eventos.
-- `8463c4254f79a7fd8d6df796f4a4797435789304` — endpoint para servir el bridge.
-- `afb5c92281091412c300edba1433c684c688735d` — inclusión del bridge en Dashboard y Public.
-- `d6b8739b494f73cad976d3c740065f7a8621233d` — actualización de auditoría.
-- `59d8bfbae0e7b845e8eaa851ccc62f8448c43f96` — checklist actualizado.
-- `acf16f7f7a46b5b3bf81130eb7eedd8a694ed566` — corregir evento change para selects.
-- `6dcd57b14d3366caae52d63f3ed546d2e87441cb` — defaults de inputs y botones loading.
+- No se ha modificado Cuore V2. El contrato de props público de Lite sigue alineado con el registro de Cuore; cualquier ampliación de props públicas de colección debe hacerse coordinadamente en ambos repositorios.
+- No se afirma paridad Angular: Lite es SSR/HTML independiente.
+- No se afirma accesibilidad completa ni fidelidad visual de los tres skins hasta verificarlo en navegador.
+- No se ejecutaron build, typecheck, tests, HTTP, navegador, GitHub Actions, workflows ni despliegues.
+- Los estados HECHO de esta auditoría significan implementación y conexión estática, no prueba de ejecución.
 
+## Referencias de código
+
+- src/template-runtime/rendering/core-ui-renderer.registry.ts
+- src/template-runtime/rendering/composition-renderer.ts
+- src/template-runtime/composition/composition-validator.ts
+- src/template-runtime/http/template-routes.ts
+- src/template-runtime/rendering/surface-renderer.ts
+- assets/template-runtime/composition-runtime.js
+- TODO maestro: docs/01-architecture/lite-cuore-parity/phase-1-master-checklist.md
+
+## Commits de implementación de esta tanda
+
+- 81062cd369697211f403b14e71fab9513239450e — render semántico y slots.
+- ac4a9c4d1bc8438793f9233a2bd3929ceff085a6 — registro de handlers allowlisted por página.
+- 7a8d8e6657c12d356ebb1ef4e6d91eb550f824ca — pageId de superficie.
+- 96009115789c918f2becf93de4d3c710abeb5935 / 1750dfae5b8d3045233dd951defed9d32a1d6bf0 — handlers Dashboard y pageData Dashboard/Public.
+- a5d75e3f357ebc87df6f796af5c0298dac0fe162 — acciones Bee UI Dashboard conectadas.
+- 33a4158561afa55315bd6adb5ac679760373c298 — componentData estructurado y acotado.
+- f92ba28e8820b46adb3d454c6a74d6372ff33747 — notificaciones y paginación.
+- 94793d5112cb9148f5251c5bffeebd5ceb3ac901 / 0bbe884a665ce14f5a3eb4b21388c1d78e71b26e — diálogo y lifecycle de navegador.
+- 2b217392747c39649985a69d796d30c42fa2ca5b — slots part y orden de paginación.
+- 795ec354a4d6e9f9a7931666808e49a77cde1f37 — validación de slots template/part.
+- b6a409d5582ee44cc4788b477e805224ece2de8a — item templates de data-list.
+- 4b3eb882fa842a1373ce27e752e10c191357ff59 / faa136b8673794d4d73cbd8a68158c90a3fd6f2c — referencia visual autenticada de los 41 componentes.
+- 95a631320962d0b34e95ecebdecdbdb258670631 — estilos estructurales.
+- cc65f70b35a703ea0c2d00288ba4ac3014b7cc0f / 3e246116d18bac57f6dd38a491c90104b67d5a58 — eventos y handlers de referencia.
+- a1a26e162acc82d807f4e40d40f560db0d6571a8 — navegación por teclado de tabs.
