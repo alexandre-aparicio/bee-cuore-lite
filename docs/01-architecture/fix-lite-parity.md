@@ -115,6 +115,9 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 ### B02 — Owner inmutable y único
 - **Estado:** implementado estáticamente en el modelo actual. Índice único parcial por Tenant para el rol Owner, bootstrap idempotente que no promociona ni sustituye memberships existentes y rutas ordinarias que no permiten degradar, suspender ni revocar al Owner. La transferencia de Owner sigue fuera de alcance hasta definir un flujo explícito y auditable.
 
+### C06 — Scope del browser runtime
+- **Estado:** implementado estáticamente para Lite monoinquilino. El Dashboard inicializa `BeeLiteTemplateRuntime` con scope estable `lite`, sin exponer IDs internos de Tenant; el almacenamiento local de preferencias queda aislado por origen e instalación.
+
 ### C05 — Locale en renderer
 - **Estado:** implementado estáticamente y alineado con el contrato Cuore: `SurfaceRenderOptions` admite locale validado y renderiza el atributo HTML `lang`; Dashboard y Public propagan `es` como locale inicial Lite. La selección/configuración de locale por instalación queda pendiente de una autoridad de preferencias.
 
