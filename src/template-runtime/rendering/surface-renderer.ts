@@ -40,7 +40,9 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     : "null";
   const canonical = options.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}">` : "";
   const navigationVariant = manifest.navigationVariant ?? "sidebar";
-  const stylesheet = `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
+  const stylesheet = options.stylesheet.startsWith("/") && !options.stylesheet.startsWith("//")
+    ? options.stylesheet
+    : `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
   const navigation = renderCompositionToHtml({
     componentId: "bee-ui-navigation-menu",
     props: { items: manifest.navigation, variant: navigationVariant }
