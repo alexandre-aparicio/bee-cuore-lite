@@ -148,6 +148,16 @@ export class LiteTemplatePackageAuthority {
       if (existing.sha256 !== sha256 || JSON.stringify(existing.manifest) !== JSON.stringify(manifest)) {
         throw new Error("An installed template version is immutable and already has different content");
       }
+      if (!this.registry.get(manifest.id, manifest.version)) {
+        this.registry.register(existing.manifest, "package", {
+          status: "installed",
+          stylesheetUrl: `/template-runtime/packages/${encodeURIComponent(manifest.id)}/${encodeURIComponent(manifest.version)}/styles.css`,
+          stylesheetIntegrity: existing.integrity
+        });
+      } else {
+        this.registry.setStatus(manifest.id, manifest.version, "installed");
+      }
+      await this.lifecycle.updateOne({ templateId: manifest.id, version: manifest.version }, { $set: { status: "installed", updatedAt: new Date() } }, { upsert: true });
       return { id: manifest.id, version: manifest.version, sha256, status: "installed" };
     }
     const now = new Date();
@@ -264,7 +274,14 @@ export class LiteTemplatePackageAuthority {
     const state = await this.lifecycle.findOne({ templateId: id, version });
     if (state?.status !== "enabled") return null;
     const record = await this.artifacts.findOne({ templateId: id, version });
-    if (!record || digest(record.css) !== record.sha256 || sri(record.css) !== record.integrity) return null;
+    if (!record || digest(record.css) !== record.sha256 || sri(record.css) !== record.integrity) {
+      await this.lifecycle.updateOne({ templateId: id, version }, { $set: { status: "error", updatedAt: new Date() } });
+      if (this.registry.get(id, version)) this.registry.setStatus(id, version, "error");
+      const replacement = await this.lifecycle.findOne({ templateId: id, status: "enabled", version: { $ne: version } }, { sort: { updatedAt: -1 } });
+      if (replacement) await this.activeVersions.updateOne({ templateId: id, version }, { $set: { version: replacement.version, updatedAt: new Date() } });
+      else await this.activeVersions.deleteOne({ templateId: id, version });
+      return null;
+    }
     return record;
   }
 
@@ -279,7 +296,7 @@ export class LiteTemplatePackageAuthority {
       if (BUILTIN_IDS.has(record.templateId)) continue;
       const pointer = await this.activeVersions.findOne({ templateId: record.templateId, version: record.version });
       const registered = this.registry.get(record.templateId, record.version);
-      if (!pointer || !registered || registered.status !== "enabled") continue;
+      if (!pointer || !registered || registered.status !== "enabled" || !(await this.getStylesheet(record.templateId, record.version))) continue;
       custom.push({
         id: record.templateId, version: record.version,
         defaultMode: registered.manifest.defaultMode ?? "light",
