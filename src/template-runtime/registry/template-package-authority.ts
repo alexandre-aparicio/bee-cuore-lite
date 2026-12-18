@@ -181,6 +181,9 @@ export class LiteTemplatePackageAuthority {
     await this.lifecycle.updateOne({ templateId: id, version }, { $set: { status, updatedAt: now } });
     this.registry.setStatus(id, version, status);
     if (status === "enabled") {
+      const previous = await this.lifecycle.find({ templateId: id, status: "enabled", version: { $ne: version } }).toArray();
+      await this.lifecycle.updateMany({ templateId: id, status: "enabled", version: { $ne: version } }, { $set: { status: "disabled", updatedAt: now } });
+      for (const item of previous) if (this.registry.get(id, item.version)) this.registry.setStatus(id, item.version, "disabled");
       await this.activeVersions.updateOne({ templateId: id }, { $set: { version, updatedAt: now } }, { upsert: true });
     } else {
       const pointer = await this.activeVersions.findOne({ templateId: id });
@@ -228,6 +231,9 @@ export class LiteTemplatePackageAuthority {
       this.registry.setStatus(id, version, "enabled");
     }
     const now = new Date();
+    const previous = await this.lifecycle.find({ templateId: id, status: "enabled", version: { $ne: version } }).toArray();
+    await this.lifecycle.updateMany({ templateId: id, status: "enabled", version: { $ne: version } }, { $set: { status: "disabled", updatedAt: now } });
+    for (const item of previous) if (this.registry.get(id, item.version)) this.registry.setStatus(id, item.version, "disabled");
     await this.lifecycle.updateOne(
       { templateId: id, version },
       { $set: { status: "enabled", updatedAt: now } },
