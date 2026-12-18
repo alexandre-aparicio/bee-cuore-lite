@@ -244,8 +244,8 @@ export function registerMemberRoutes(
   app.patch<{ Params: { memberMask: string }; Body: { status: MembershipState } }>("/tenant/members/:memberMask/status", {
     schema: {
       params: {
-        type: "object", required: ["userId"], additionalProperties: false,
-        properties: { userId: { type: "string", minLength: 1, maxLength: 128 } }
+        type: "object", required: ["memberMask"], additionalProperties: false,
+        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, format: "uuid" } }
       },
       body: {
         type: "object", required: ["status"], additionalProperties: false,
