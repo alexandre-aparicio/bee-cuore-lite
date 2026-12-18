@@ -49,13 +49,13 @@
 | CTR-01 | Contrato versionado de Template Manifest. | HECHO | HECHO | `src/template-runtime/contracts/manifest.contract.ts`. |
 | CTR-02 | Contrato versionado de componente. | HECHO | HECHO | `src/template-runtime/contracts/component.contract.ts`. |
 | CTR-03 | Contrato de composición. | HECHO | HECHO | Contratos de composición y nodos. |
-| CTR-04 | Catálogo neutral de componentes `bee-ui-*`. | HECHO — 41 IDs localizados | HECHO estáticamente — catálogo de 41 IDs + registro SSR independiente de 41 renderers | `core-components.ts`, `core-ui-renderer.registry.ts`, `composition-renderer.ts`; no implica paridad Angular ni validación visual. |
+| CTR-04 | Catálogo neutral de componentes `bee-ui-*`. | HECHO — 41 IDs + 41 renderers Angular | HECHO — 41 IDs + 41 renderers SSR | Ambos registran exactamente los 41 IDs del catálogo neutral. Cuore usa registry Angular; Lite usa registry SSR propio. No se comparte implementación. |
 | CTR-05 | Validador de manifest, versiones y compatibilidad. | HECHO estáticamente | HECHO estáticamente | Registry y contratos. |
 | CTR-06 | Validación de nodos, profundidad, tamaño y propiedades permitidas. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`; endpoints limitan el body a 256 KiB. |
-| CTR-07 | Contratos tipados para todos los slots reales. | HECHO — 28/28 componentes que declaran slots tienen contratos tipados | HECHO estáticamente — 28/28 componentes con slots cubiertos | Lite: 28/28 contratos tipados; `composition-renderer.ts` materializa projection, template y part; `composition-validator.ts` valida hijos de slots tipados, cardinalidad y composición del template. No se afirma verificación de navegador. |
-| CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | HECHO — contrato JSON/path page-data + intents declarativos, validación de allowlist y rechazo de callbacks | HECHO estáticamente — contrato, validación y resolución de datos conectados | Lite: `composition-renderer.ts` resuelve literal y path `page-data`; Dashboard y Public inyectan contexto desde datos de página de servidor; `componentData` permite datos estructurados por ruta estable de nodo con allowlist de claves y límites JSON. Los intents se serializan solo para eventos declarados. No se aceptan callbacks ni datos de autorización desde request body. Auditoría estática; no ejecutado en navegador. |
-| CTR-09 | Contrato de eventos/intenciones de UI. | PARCIAL | HECHO estáticamente — bridge delegado y handlers allowlisted conectados | Lite: 11 componentes emisores/15 eventos tipados; `composition-runtime.js` valida payloads y emite `bee:template-intent`; `BeeTemplateIntentRegistry` ejecuta únicamente handlers registrados por pageId. Dashboard registra navegación allowlisted; `/dashboard/ui-reference` conecta handlers de inputs, checkbox, tabs, paginación, notificaciones y botones. No se ejecutó navegador. |
-| CTR-10 | Catálogo, registro de componentes y manifests contienen exactamente el mismo conjunto. | HECHO estáticamente — 41 IDs únicos y conjuntos coincidentes | HECHO — 41 IDs exactos entre catálogo, registro de props y manifests; paridad con Cuore verificada | Lite: `CORE_COMPONENT_CATALOG` contiene 41 IDs únicos; `CORE_COMPONENT_PROP_KEYS` contiene exactamente los mismos 41, sin faltantes ni sobrantes; `TemplateRegistry` construye su lookup desde el catálogo canónico y valida cada esquema de props; los tres manifests built-in referencian directamente `CORE_COMPONENT_CATALOG`. Comparación estática con Cuore V2 `8495a33`: catálogo 41/41 y registro de props 41/41, conjuntos idénticos. Añadido `scripts/audit-template-component-parity.mjs` y comando `npm run audit:template-components`. Lite no usa Angular ni comparte el renderer de Cuore: dispone de renderer SSR independiente. Registro explícito de los 41 renderers y su cobertura se documentan en `lite-bee-ui-renderer-audit.md`; la paridad estructural no certifica comportamiento interactivo ni fidelidad visual. Auditoría estática; script añadido pero no ejecutado, sin build/tests/typecheck/HTTP/browser. |
+| CTR-07 | Contratos tipados para todos los slots reales. | HECHO — 28/28 componentes con slots tipados | HECHO — 28/28 componentes con slots tipados y materializados | Los modos projection/template/part, cardinalidad y ubicación de claves están validados. `slotKey` tiene el mismo contrato en ambos; los templates keyed exigen claves únicas y los templates individuales una única definición sin clave. |
+| CTR-08 | Contrato declarativo y seguro de bindings de datos/acciones. | HECHO estáticamente | HECHO estáticamente | Ambos aceptan literales JSON acotados y paths `page-data` con fallback; props limitadas al allowlist público común; intents declarativos sin callbacks. Cuore resuelve bindings en el outlet Angular; Lite resuelve datos en SSR y conserva `componentData` server-owned allowlisted como canal suplementario. |
+| CTR-09 | Contrato de eventos/intenciones de UI. | HECHO estáticamente — 11 emisores/15 eventos conectados al outlet Angular | HECHO estáticamente — 11 emisores/15 eventos conectados al bridge SSR | Cuore valida output/payload y `allowedIntents` por página. Lite valida payload tipado, emite `bee:template-intent` y ejecuta solo handlers registrados por `pageId`. Ejecución real en navegador NO VERIFICADA. |
+| CTR-10 | Catálogo, allowlists y registro de renderers contienen exactamente el mismo conjunto. | HECHO estáticamente — 41 IDs en catálogo, props y renderers Angular | HECHO estáticamente — 41 IDs en catálogo, props y renderers SSR | Los tres manifests built-in reutilizan `CORE_COMPONENT_CATALOG`; ambos tienen los mismos 41 IDs y las mismas props públicas por componente. Registro de renderer específico por edición. |
 
 ## 3. Registry, resolución y lifecycle
 
@@ -98,26 +98,26 @@
 
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
-| UI-01 | Shell reutilizable: app-shell, topbar, sidebar y navegación. | HECHO en código Angular | PARCIAL — shell SSR y navegación derivados de manifest; falta interactividad/composición cliente general | Lite: `surface-renderer.ts`, `composition-renderer.ts` y registry independiente. |
-| UI-02 | Page, page-header, page-title, page-description, page-identity y breadcrumbs. | HECHO en código Angular | PARCIAL — renderer SSR semántico y recursivo; faltan interacciones y cobertura visual completa | Lite: registry + `composition-renderer.ts`. |
-| UI-03 | Page-actions y action-button. | HECHO en código Angular | HECHO estáticamente — SSR + intents allowlisted de Dashboard | `composition-renderer.ts`, `composition-runtime.js`, handlers de `/dashboard`. |
-| UI-04 | Search-field y filter-select. | HECHO en código Angular | HECHO estáticamente — controles SSR y eventos de valor conectados en referencia | `composition-renderer.ts` + handler `reference-value-change`; ejecución visual no verificada. |
-| UI-05 | Text-input, textarea, select y checkbox. | HECHO en código Angular | PARCIAL — controles SSR, estados HTML nativos e intents conectados; asociación accesible completa no verificada | `composition-renderer.ts`; referencia interactiva `dashboard/ui-reference`. |
-| UI-06 | Form-field, form-layout, form-section y form-actions. | HECHO en código Angular | HECHO estáticamente — slots projection/template y render semántico SSR | `composition-renderer.ts`; `form-layout.field` se repite desde `pageData.templates`. |
-| UI-07 | Card, panel y catálogo. | HECHO en código Angular | HECHO estáticamente — contenedores semánticos y estilos estructurales | `composition-renderer.ts` + `surface-renderer.ts`; sin prueba visual. |
-| UI-08 | Catalog-card, catalog-table y data-list. | HECHO en código Angular | PARCIAL — tabla/lista SSR con datos confiables por contexto; no se amplió el allowlist común | `componentData` permite columnas/filas/items por ruta de nodo; `data-list.item` usa template slot y `pageData.itemTemplate`. Las props públicas siguen alineadas con Cuore. |
-| UI-09 | Tabs y paginación. | HECHO en código Angular | HECHO estáticamente — eventos, partes tipadas y teclado | `composition-renderer.ts` respeta `componentOrder`; `composition-runtime.js` conecta tabs, pageChange/pageSizeChange y navegación por teclado. |
-| UI-10 | Dialog y notification-center. | HECHO en código Angular | HECHO estáticamente — dialog nativo modal y eventos de notificación | `composition-renderer.ts` + `composition-runtime.js`; `showModal`, Escape, backdrop, cierre y handlers allowlisted. No verificado en navegador. |
-| UI-11 | Empty-state, loading-state, error-state y notice. | HECHO en código Angular | HECHO estáticamente — SSR semántico y roles status/alert | `composition-renderer.ts` + estilos estructurales; accesibilidad de ejecución no verificada. |
-| UI-12 | Badge, icon, avatar-stack y read-only-field. | HECHO en código Angular | HECHO estáticamente — SSR semántico y catálogo SVG de iconos | `composition-renderer.ts`: 62 glifos SVG; aliases cubren todos los nombres del mapa de iconos de Cuore V2; avatar-stack usa iniciales accesibles. Ejecución visual NO VERIFICADA. |
-| UI-13 | Registro único de renderers visuales. | HECHO — registry Angular | HECHO estáticamente — registry independiente con 41 IDs y guard de cobertura exacta | Lite: `src/template-runtime/rendering/core-ui-renderer.registry.ts`; sin Angular. |
-| UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | PARCIAL — revisar discrepancia de inventario de Cuore | HECHO estáticamente — 41/41 renderers y 41/41 esquemas; props allowlisted consumidas | Lite: renderer SSR consume todas las props declaradas; colecciones se inyectan por `componentData` server-owned allowlisted; iconos alineados con el mapa de nombres de Cuore. No acredita ejecución ni fidelidad visual en navegador. |
-| UI-15 | No duplicar componentes por template. | HECHO como arquitectura de Cuore | HECHO estáticamente — registry común neutral; CSS permanece en paquetes | Lite: un renderer independiente de Aura/Aura Unstyled/Obsidian. |
-| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — requiere auditoría de uso | HECHO estáticamente — renderer recibe composición y datos de página; no accede a DB, servicios ni permisos | Handlers y allowlists son propiedad de cada pageId, no de los componentes. |
+| UI-01 | Shell reutilizable: app-shell, topbar, sidebar y navegación. | HECHO estáticamente — componentes Angular conectados | HECHO estáticamente — SSR semántico y navegación desde manifest | Cuore usa Angular; Lite renderiza shell y navegación desde su registry SSR. Ejecución visual NO VERIFICADA. |
+| UI-02 | Page, page-header, page-title, page-description, page-identity y breadcrumbs. | HECHO estáticamente — componentes Angular conectados | HECHO estáticamente — SSR semántico y recursivo | Mismo catálogo neutral y props públicas; renderers independientes. |
+| UI-03 | Page-actions y action-button. | HECHO estáticamente | HECHO estáticamente — SSR + intents allowlisted | Eventos `requested` conectados a handlers de página, sin callbacks suministrados por templates. |
+| UI-04 | Search-field y filter-select. | HECHO estáticamente | HECHO estáticamente — controles SSR y eventos de valor | Controles y payloads tipados declarados en catálogo. |
+| UI-05 | Text-input, textarea, select y checkbox. | HECHO estáticamente | HECHO estáticamente — controles SSR y eventos tipados | Labels/ARIA y comportamiento real de navegador siguen sujetos a verificación dinámica. |
+| UI-06 | Form-field, form-layout, form-section y form-actions. | HECHO estáticamente | HECHO estáticamente — projection y template keyed por `slotKey` | `form-layout.rows` repite las plantillas correspondientes a cada campo; renderer SSR y outlet Angular conservan el mismo contrato. |
+| UI-07 | Card, panel y catálogo. | HECHO estáticamente | HECHO estáticamente — contenedores SSR semánticos | Renderers neutrales independientes del skin. |
+| UI-08 | Catalog-card, catalog-table y data-list. | HECHO estáticamente | HECHO estáticamente — props públicas comunes y template SSR de lista | `columns/rows` son props públicas comunes de tabla; `data-list.itemTemplate` repite una plantilla única con contexto `item/index`. `componentData` puede aportar colecciones server-owned suplementarias. |
+| UI-09 | Tabs y paginación. | HECHO estáticamente | HECHO estáticamente — tabs y paginación SSR con eventos | Props comunes `tabs/activeId` y `page/pageCount/totalItems/pageSize`; orden de partes y eventos declarados. |
+| UI-10 | Dialog y notification-center. | HECHO estáticamente | HECHO estáticamente — dialog nativo y notificaciones SSR | Escape/backdrop/cierre e intents allowlisted; navegador NO VERIFICADO. |
+| UI-11 | Empty-state, loading-state, error-state y notice. | HECHO estáticamente | HECHO estáticamente — HTML semántico y roles status/alert | La semántica estática está implementada; lector de pantalla NO VERIFICADO. |
+| UI-12 | Badge, icon, avatar-stack y read-only-field. | HECHO estáticamente | HECHO estáticamente — SSR y catálogo SVG de iconos | Lite dispone de 62 glifos y aliases contrastados con el mapa de Cuore. |
+| UI-13 | Registro único de renderers visuales. | HECHO — registry Angular de 41 IDs | HECHO — registry SSR independiente de 41 IDs | Los registros no importan entre sí y cubren exactamente el catálogo neutral. |
+| UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | HECHO estáticamente — 41/41 | HECHO estáticamente — 41/41 | Catálogo, allowlists públicas y registro de renderer cubren los mismos 41 IDs; allowlists de props idénticas. Verificación de ejecución NO VERIFICADA. |
+| UI-15 | No duplicar componentes por template. | HECHO como arquitectura | HECHO estáticamente — renderer único independiente del skin | Aura, Aura Unstyled y Obsidian cambian presentación, no catálogo ni lógica del renderer. |
+| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — falta auditoría de adopción completa | PARCIAL — falta auditoría de adopción completa | Los componentes no deben acceder a repositorios, DB ni autoridades; handlers/allowlists pertenecen a cada página. |
 
-**Inventario localizado en Cuore:** `apps/web/src/app/ui/components/` y `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. El inventario `COMPONENTS.md` debe reconciliar el número 40/41.
+**Inventario localizado en Cuore:** `apps/web/src/app/ui/components/` y `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. Catálogo, allowlist de props y registry Angular contienen exactamente 41 IDs.
 
-**Inventario localizado en Lite:** `src/template-runtime/catalog/core-components.ts`. El árbol actual no contiene `apps/web` ni una familia equivalente de componentes visuales interactivos.
+**Inventario localizado en Lite:** `src/template-runtime/catalog/core-components.ts`, `src/template-runtime/rendering/core-ui-renderer.registry.ts` y `src/template-runtime/rendering/composition-renderer.ts`. Lite implementa un renderer SSR propio de 41 IDs; no usa Angular ni comparte runtime de Cuore.
 
 ## 6. Composition Runtime y renderer dinámico
 
@@ -126,14 +126,14 @@
 | CMP-01 | Composición declarativa versionada. | HECHO | HECHO | Contratos y nodos de composición. |
 | CMP-02 | Validación recursiva de árbol y límites. | HECHO estáticamente | HECHO estáticamente | `composition-validator.ts`. |
 | CMP-03 | Validar IDs contra catálogo/registry/manifest. | HECHO estáticamente | HECHO estáticamente | Rechazar componentes no registrados. |
-| CMP-04 | Validar props y slots contra contrato canónico. | PARCIAL — cobertura tipada incompleta | PARCIAL — cobertura tipada incompleta | Declarar todos los slots reales, modos y cardinalidades. |
-| CMP-05 | Renderer Angular recursivo de `ComponentCompositionNode`. | NO HECHO | NO APLICA — Lite no usa Angular; su renderer SSR independiente se controla en CMP-06 | Cuore necesita outlet/renderer Angular; Lite implementa HTML SSR propio. |
-| CMP-06 | Renderer Lite recursivo que materialice componentes reales. | NO APLICA | HECHO estáticamente — 41 renderers semánticos SSR y página de referencia | `composition-renderer.ts`, `core-ui-renderer.registry.ts`, `/dashboard/ui-reference`. No es Angular; implementación Lite independiente. |
-| CMP-07 | Slots projection/template/part implementados y conectados. | PARCIAL — contratos para tres componentes especiales; outlet no implementado | HECHO estáticamente — projection/template/part renderizados según contrato | `composition-renderer.ts` repite template slots desde `pageData`, resuelve part slots por `componentOrder`; `composition-validator.ts` valida hijos y cardinalidad. |
-| CMP-08 | Bindings declarativos de datos, valores y acciones. | NO HECHO | HECHO estáticamente — pageData inyectado desde consumidores y datos estructurados allowlisted | Dashboard y Public pasan contexto server-owned; `componentData` cubre tablas, listas, tabs, paginación y notificaciones por path estable. Intents se tratan en CMP-09. |
-| CMP-09 | Eventos de componentes retornan intención a la página consumidora. | NO HECHO como contrato dinámico general | HECHO estáticamente — bridge, allowlist por pageId y handlers concretos | Dashboard registra dos acciones de navegación; `/dashboard/ui-reference` registra handlers de formularios, tabs, paginación y notificaciones. No se aceptan callbacks ni actionIds sin handler registrado. |
+| CMP-04 | Validar props y slots contra contrato canónico. | HECHO estáticamente | HECHO estáticamente | Catálogo, allowlists, slots, modos y cardinalidades validados contra contratos tipados; allowlists públicas de props idénticas. |
+| CMP-05 | Renderer Angular recursivo de `ComponentCompositionNode`. | HECHO estáticamente — outlet dinámico conectado al root | NO APLICA — Lite no usa Angular | Cuore resuelve los 41 IDs con `CORE_UI_COMPONENT_RENDERERS`, slots projection/template/part, bindings e intents. Browser/build NO VERIFICADOS. |
+| CMP-06 | Renderer Lite recursivo que materialice componentes reales. | NO APLICA — Cuore no usa renderer SSR Lite | HECHO estáticamente — registry y renderer SSR de 41 componentes | `composition-renderer.ts` consume `core-ui-renderer.registry.ts`, materializa slots, pageData y componentData. Navegador NO VERIFICADO. |
+| CMP-07 | Slots projection/template/part implementados y conectados. | HECHO estáticamente — outlet Angular | HECHO estáticamente — renderer SSR independiente | Projection recursiva; `form-layout.templates` usa mapa keyed por `slotKey`; `data-list.itemTemplate` usa template único sin clave y contexto `item/index`; `part` deriva inputs/orden. Validador común exige cardinalidad, claves únicas y evita colisiones. |
+| CMP-08 | Bindings declarativos de datos, valores y acciones. | HECHO estáticamente — outlet resuelve props y payloads | HECHO estáticamente — SSR resuelve pageData y componentData | Datos de página server-owned; props públicas allowlisted; datos estructurados adicionales solo por `componentData` acotado en Lite. |
+| CMP-09 | Eventos de componentes retornan intención a la página consumidora. | HECHO estáticamente — outputs Angular y allowlists por página | HECHO estáticamente — bridge DOM y handlers allowlisted por `pageId` | 11 componentes emisores/15 eventos tipados; actionId debe estar declarado y autorizado. No hay callbacks desde composición/manifest. |
 | CMP-10 | Estados de error/fallback de composición inválida. | PARCIAL | PARCIAL | Error acotado y seguro; nunca romper todo el shell. |
-| CMP-11 | Página de referencia renderizada desde composición dinámica. | NO HECHO — la referencia localizada es estática | HECHO estáticamente — showcase autenticado con los 41 componentes y slots especiales | `/dashboard/ui-reference` construye composición desde `CORE_COMPONENT_CATALOG`, valida y renderiza con datos de muestra server-owned. |
+| CMP-11 | Página de referencia renderizada desde composición dinámica. | HECHO estáticamente — referencia monta el outlet dinámico | HECHO estáticamente — `/dashboard/ui-reference` valida y renderiza los 41 componentes | Ambos usan catálogo, registry, bindings y handlers de su propia edición. Navegador NO VERIFICADO. |
 | CMP-12 | Misma composición funcional en Aura, Aura Unstyled y Obsidian. | NO VERIFICADO | NO HECHO | Cambia presentación, no estructura ni lógica. |
 
 ## 7. Dashboard, Public y navegación
@@ -142,9 +142,9 @@
 |---|---|---|---|---|
 | SUR-01 | Dashboard usa Template Runtime desde su entrada. | HECHO estáticamente — entrada autenticada monta composición de Dashboard en outlet dinámico y usa el manifest activo; páginas de módulos siguen pendientes en SUR-07 | HECHO estáticamente — Dashboard SSR + shell + browser composition runtime | Cuore: root Angular conecta Template Runtime y composición dinámica. Lite: `/dashboard` usa renderer; `surface-renderer.ts` carga CSS y `composition-runtime.js`. |
 | SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | HECHO estáticamente — componente Angular reutilizable recibe navegación y variante del manifest activo | HECHO estáticamente — navegación manifest renderizada por renderer neutral | `bee-ui-navigation-menu` en registry y composición SSR. |
-| SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO como componentes | HECHO estáticamente — SSR neutral y acciones conectadas a handlers de Dashboard | `bee-ui-page-header`, `bee-ui-breadcrumbs`, `bee-ui-page-actions`, `bee-ui-action-button`. |
+| SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO estáticamente — componentes Angular | HECHO estáticamente — SSR neutral y handlers de Dashboard | `bee-ui-page-header`, `bee-ui-breadcrumbs`, `bee-ui-page-actions`, `bee-ui-action-button`. |
 | SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
-| SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | PARCIAL | HECHO estáticamente para SSR — misma registry/renderer y pageData público server-owned | Ruta `/public` valida publicación, inyecta `site`/`publication` y renderiza con la registry Lite. |
+| SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | HECHO estáticamente — validación y SSR con composición común | HECHO estáticamente — misma registry/renderer SSR y pageData público server-owned | Public valida publicación y composición; no depende del shell privado de Dashboard. |
 | SUR-06 | Superficies public y dashboard aíslan assets correctamente. | PARCIAL | PARCIAL | CSS de dashboard no debe filtrarse a public. |
 | SUR-07 | Navegación, formularios, catálogos y feedback consumen Bee UI. | PARCIAL | PARCIAL — renderer/catálogo existen; varias páginas siguen usando HTML específico | Auditoría de adopción por ruta pendiente. |
 
@@ -196,28 +196,24 @@
 
 ## 11. Bloqueos y decisiones explícitas
 
-1. **Renderer dinámico Cuore:** sigue pendiente el outlet/renderer Angular recursivo en Cuore. Lite ya tiene renderer SSR independiente, registro exacto de 41 componentes, slots, datos de página y bridge de intents; su verificación de ejecución en navegador sigue pendiente.
-2. **Lite UI:** la capa SSR/HTML independiente está implementada y conectada en Dashboard/Public, con página de referencia de 41 componentes, handlers allowlisted y catálogo de iconos alineado con Cuore. Quedan sin verificar la ejecución en navegador, accesibilidad efectiva y fidelidad visual de los tres skins.
-3. **Slots y bindings:** en Lite, projection/template/part, pageData y componentData están conectados estáticamente; en Cuore el outlet y la resolución dinámica continúan pendientes. No extrapolar el estado de una edición a la otra.
-4. **Lifecycle:** un registry que registra manifests no equivale a instalar, habilitar, seleccionar, actualizar, deshabilitar, desinstalar y hacer rollback.
-5. **CSS Lite:** el repositorio contiene CSS y `browser-runtime.js`; no describirlo como ausente. La integración con un shell UI completo y la selección persistente siguen pendientes.
-6. **40/41 componentes:** el código actual contiene 41 IDs/componentes según la inspección de árbol; hay documentación que aún dice 40. Reconciliar inventario y manifests antes de declarar cobertura.
-7. **Location:** no implementar ni alterar el modelo de Location durante esta fase sin aprobación explícita.
-8. **Independencia:** Lite es monoinquilino y autónomo; no importar el Core de Cuore ni copiar su implementación Angular como dependencia compartida.
-
+1. **CORE:** CORE-01..06 están HECHOS estáticamente en ambas ediciones. Cuore es multitenant; Lite es standalone/single-tenant. Mantener sus autoridades, persistencia y bootstraps independientes.
+2. **CTR:** CTR-01..10 están HECHOS estáticamente en ambas ediciones. Catálogo, contrato de composición, validador y allowlists públicas de props están alineados; cada edición mantiene su propio renderer.
+3. **Renderer:** Cuore materializa composición mediante Angular; Lite genera SSR/HTML mediante registry propio. Son implementaciones diferentes con el mismo contrato funcional; no se debe describir a Lite como carente de renderer.
+4. **Slots:** `slotKey` está presente en ambos contratos. `form-layout.templates` requiere claves únicas; `data-list.itemTemplate` requiere una única definición sin clave. La semántica y las reglas de validación son comunes.
+5. **Datos de colecciones:** las props públicas comunes incluyen `columns/rows`, `tabs/activeId`, paginación y `notification-center.items`. Lite conserva `componentData` como canal adicional server-owned, allowlisted y acotado; no sustituye el contrato público.
+6. **Verificación:** build, typecheck, tests, HTTP, navegador, accesibilidad efectiva y fidelidad visual siguen NO VERIFICADOS. No se ejecutan sin autorización explícita.
+7. **Lifecycle y otros hitos:** la instalación/actualización/rollback persistente de paquetes y Module Runtime universal no forman parte del cierre CORE/CTR; Module Runtime continúa en Fase 6.
+8. **Location:** no implementar ni alterar el modelo de Location durante esta fase sin aprobación explícita.
+9. **Independencia:** Lite es monoinquilino y autónomo; no importa el Core de Cuore ni depende de su implementación Angular.
 ## 12. Orden obligatorio de ejecución
 
-1. Revalidar HEAD y estado real de este checklist en ambos repositorios.
-2. Cerrar y versionar el contrato completo de composición: slots, modos, cardinalidad, bindings y eventos.
-3. Implementar en Cuore el outlet/renderer Angular recursivo usando los componentes existentes; no crear una segunda familia de componentes.
-4. Completar la cobertura de slots/props del catálogo y corregir el inventario 40/41.
-5. Completar la cobertura de comportamiento de Lite sobre su renderer SSR independiente, manteniendo el contrato de props alineado con Cuore.
-6. Verificar en navegador el browser runtime, shell, menú, apariencia, responsive y accesibilidad de Lite; conectar cualquier scope autenticado que siga pendiente.
-7. Completar lifecycle persistente y fallback de paquetes en ambas ediciones.
-8. Cerrar aislamiento CSS, Tailwind, responsive, accesibilidad y locale.
-9. Ejecutar verificaciones únicamente con autorización expresa y registrar evidencia.
-10. Auditar paridad final requisito por requisito. No declarar Fase 1 cerrada mientras haya tareas críticas NO HECHAS o verificaciones obligatorias pendientes.
-
+1. Consultar este TODO maestro y revalidar HEAD/rutas de ambas ramas antes de cada trabajo de Fase 1.
+2. Mantener CORE-01..06 y CTR-01..10 alineados en contratos, documentación y código; actualizar evidencia en el mismo cambio.
+3. Preservar el contrato común de slots, bindings, props e intents; no introducir diferencias accidentales entre ediciones.
+4. Mantener los renderers independientes: outlet Angular en Cuore y SSR/HTML en Lite. Cualquier cambio debe cubrir la misma semántica observable.
+5. Auditar adopción de Bee UI en páginas reales, lifecycle de paquetes, CSS, accesibilidad, responsive y locale según sus hitos específicos.
+6. Ejecutar build, typecheck, tests, HTTP, navegador o despliegue únicamente con autorización expresa y registrar evidencia.
+7. No declarar Fase 1 cerrada mientras existan requisitos críticos NO HECHOS o verificaciones obligatorias NO VERIFICADAS.
 ## 13. Historial de auditoría
 
 | Fecha | Cuore V2 | Lite | Resultado |
