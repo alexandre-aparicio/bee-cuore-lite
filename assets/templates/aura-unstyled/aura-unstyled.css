@@ -11,3 +11,7 @@ html[data-bee-active-mode="dark"].bee-template-aura-unstyled {
   --bee-ui-text: #f9fafb; --bee-ui-muted: #9ca3af; --bee-ui-border: #4b5563;
   --bee-ui-accent: #d1d5db; --bee-ui-focus: #9ca3af; --bee-ui-nav-active: #374151;
 }
+
+.bee-template-aura-unstyled :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--bee-ui-focus,var(--bee-ui-accent,#5145d8));outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.bee-template-aura-unstyled *,.bee-template-aura-unstyled *::before,.bee-template-aura-unstyled *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(forced-colors:active){.bee-template-aura-unstyled :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid Highlight;outline-offset:3px}}
