@@ -1,10 +1,10 @@
 # Fase 1 — diferencias aprobadas entre Bee Cuore V2 y Bee Cuore Lite
 
-Este registro satisface G06 del TODO maestro. Solo contiene diferencias deliberadas por topología, edición o distribución; no autoriza divergencias accidentales de contratos compartidos.
+Este registro es histórico de Fase 1 y queda subordinado a los TODO maestros por fase. Cuore y Lite mantienen implementaciones independientes; Location física permanece BLOQUEADA hasta aprobación explícita.
 
 | Área | Bee Cuore V2 | Bee Cuore Lite | Clasificación y límite |
 |---|---|---|---|
-| Topología Tenant | Multiorganización y multitenant; una CustomerCompany puede tener varios Tenants y cada Tenant su Owner. | Instalación standalone con exactamente un Tenant y un Owner; múltiples Locations dentro del Tenant. | Diferencia aprobada de topología. No cambia el aislamiento ni permite crear una entidad Organization separada en Lite. |
+| Topología Tenant | Multiorganización y multitenant; una CustomerCompany puede tener varios Tenants y cada Tenant su Owner. | Instalación standalone con exactamente un Tenant y un Owner; Location física bloqueada. | Diferencia aprobada de topología. No autoriza Location física ni permite crear una entidad Organization separada en Lite. |
 | Identidad de plataforma | Platform Identity, PlatformMembership, Super Admin y Control Plane. Super Organization no es Tenant cliente. | Sin Platform Identity, Super Organization ni Control Plane multi-tenant. | Diferencia aprobada de alcance de producto. |
 | Bootstrap y administración | Plataforma crea organizaciones y provisiona Tenants/Owners. | Bootstrap local de un Tenant y su Owner inicial. | Diferencia aprobada de operación. |
 | Renderer Bee UI | Renderers Angular standalone y outlet dinámico en la aplicación web. | Renderers SSR/HTML propios y bridge de eventos de navegador. | Diferencia aprobada de tecnología de presentación. Deben conservar los mismos IDs, props, slots, eventos y comportamiento contractual. |
