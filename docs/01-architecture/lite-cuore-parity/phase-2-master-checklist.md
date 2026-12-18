@@ -79,7 +79,7 @@
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | CRED-01 | Cambio autenticado de contraseña con verificación de contraseña actual y revocación de sesiones. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | Ambas ediciones exponen POST /auth/password; validan sesión humana, contraseña actual, política 12–1024, compare-and-set y revocación de todas las sesiones. Cuore añade el endpoint; Lite conserva el suyo y registra updatedAt. Sin verificación HTTP/concurrencia. |
-| CRED-02 | Recuperación de contraseña/Owner con token de un solo uso, hash, caducidad, límites y auditoría. | PARCIAL | PARCIAL | HECHO | HECHO | Credential Authority genera token aleatorio de 256 bits, persiste solo SHA-256, expira en 30 min, limita a 3/account/h, consume atómicamente una vez y audita solicitud/finalización. Falta adaptador de entrega de correo, endpoints anti-enumeración/confirmación y revocación de sesiones tras reset; no exponer token en API. |
+| CRED-02 | Recuperación de contraseña/Owner con token de un solo uso, hash, caducidad, límites y auditoría. | PARCIAL | PARCIAL | HECHO | HECHO | Credential Authority genera token aleatorio de 256 bits, persiste solo SHA-256, expira en 30 min, limita atómicamente a 3/account/bucket horario UTC, consume atómicamente una vez y audita solicitud/finalización. Falta adaptador de entrega de correo, endpoints anti-enumeración/confirmación y revocación de sesiones tras reset; no exponer token en API. |
 
 ## 6. AUTH — Autenticación, login y protección contra abuso
 
