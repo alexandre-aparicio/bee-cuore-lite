@@ -887,10 +887,10 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/public")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
-      && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
-    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
+    const template = resolvedTemplate.template;
+    const browserPackage = resolvedTemplate.browserPackage;
+    if (!template || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
 
     const publicTemplates = registry.list().filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"))
       .sort((left, right) => Number(Boolean(right.manifest.defaultFor?.includes("public"))) - Number(Boolean(left.manifest.defaultFor?.includes("public"))) || left.manifest.id.localeCompare(right.manifest.id));
