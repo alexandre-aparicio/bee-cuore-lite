@@ -172,7 +172,7 @@
 | SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | HECHO estáticamente | HECHO estáticamente | Cuore: outlet recibe composición, pageData y handlers allowlisted; Lite: CompositionRenderContext recibe pageData/pageId/componentData acotado. Ningún renderer recibe DB, secretos, SessionAuthority ni autoridad de permisos. |
 | SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | HECHO estáticamente — paquetes/composiciones no ejecutan código arbitrario | Instalación acepta manifest+CSS, rechaza assets ejecutables/imports/URLs/escapes; composition validator admite solo bindings declarativos e intents, sin callbacks; no eval/Function/innerHTML. |
 | SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | HECHO estáticamente — CSS por root class y assets versionados | Built-ins se validan al arrancar y CSS de paquetes al instalar; todos los selectores deben anclarse al root class exacto; assets se resuelven por ID/versión y no se comparten hojas entre skins. |
-| SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | PARCIAL | No dejar aplicación en estado visual roto. |
+| SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | HECHO estáticamente — fallback SSR/browser y respuestas fail-closed | Browser prueba paquetes habilitados y cambia a alternativa; SSR usa composición error-state, fallback public por defaultFor y 500/503 genéricos si falla el shell; miembros/configuración también capturan errores del renderer. |
 | SEC-06 | Límites de tamaño, profundidad, nodos y props. | HECHO estáticamente | HECHO estáticamente | Confirmar límites efectivos y coherencia entre HTTP/validador. |
 | PERF-01 | Carga diferida de assets cuando proceda. | PARCIAL | PARCIAL | Medir, no asumir. |
 | PERF-02 | Render determinista para misma versión/configuración. | NO VERIFICADO | NO VERIFICADO | Pruebas de repetibilidad. |
@@ -498,3 +498,11 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - SEC-03: los paquetes instalables son manifest+CSS; no admiten JavaScript ni assets adicionales. CSS bloquea imports, URLs, escapes y constructos ejecutables. Las composiciones solo aceptan valores declarativos y action intents ligados a eventos declarados; no aceptan callbacks. Auditoría de renderer/bridge sin `eval`, `Function`, `innerHTML` ni `outerHTML`.
 - SEC-04: las hojas built-in se validan al arrancar y las hojas custom al instalar; cada selector debe quedar anclado al token exacto del root class del paquete. Los assets se sirven mediante rutas específicas/versionadas. `structural.css` es el CSS neutral compartido del shell, no una hoja de skin.
 - **SEC-01, SEC-03 y SEC-04 Lite: HECHOS estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la comprobación dinámica sigue NO VERIFICADA.
+
+
+### Cierre estático SEC-05 — Bee Cuore Lite (18-12-2026)
+
+- Browser runtime intenta la selección, y ante fallo de carga CSS prueba secuencialmente otras plantillas habilitadas; SRI fallido no se considera carga correcta. Si no queda ninguna, falla de forma explícita.
+- Dashboard, Miembros, Configuración, Referencia y gestión Public convierten errores de composición/renderizado en estados controlados o HTTP 500 genérico. Se añadieron capturas explícitas alrededor del renderizado de Miembros y Configuración para evitar errores sin manejar.
+- El sitio público resuelve fallback compatible por `defaultFor`, renderiza un estado accesible `role=alert` si la composición no es válida y devuelve 503 sin cache ante fallo de shell. Artefactos custom con hash/SRI inválido se marcan `error` y se excluyen del catálogo.
+- No se exponen stacks ni detalles internos en respuestas controladas. **SEC-05 Lite: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la ejecución sigue NO VERIFICADA.

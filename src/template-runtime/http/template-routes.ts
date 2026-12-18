@@ -615,13 +615,18 @@ form.addEventListener("submit",async event=>{
         failed = true;
       }
     }
-    const html = renderTemplateSurface({
-      surface: "dashboard", pageId: "dashboard-members", locale: "es", tenantScope: "lite",
-      manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+    let html: string;
+    try {
+      html = renderTemplateSurface({
+        surface: "dashboard", pageId: "dashboard-members", locale: "es", tenantScope: "lite",
+        manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
-      title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
-      brand: "Bee Cuore Lite", templateSelector: true, content
-    });
+        title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
+        brand: "Bee Cuore Lite", templateSelector: true, content
+      });
+    } catch {
+      return reply.code(500).header("Cache-Control", "no-store").send({ error: "Members surface is unavailable" });
+    }
     reply.header("Cache-Control", "no-store");
     return reply.code(failed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
@@ -781,19 +786,24 @@ form.addEventListener("submit",async event=>{
         return `<li class="bee-lite-template-row"><div><strong>${escape(item.manifest.displayName)}</strong><p>${escape(item.manifest.id)} · v${escape(item.manifest.version)}${selected ? " · Activa" : ""}</p></div><button type="button" data-template-id="${escape(item.manifest.id)}" data-enabled="${enabled ? "true" : "false"}">${enabled ? "Desactivar" : "Activar"}</button></li>`;
       }).join("");
     const content = `<main class="bee-ui-page"><header><h1>Configuración</h1><p>Gestiona las plantillas disponibles en esta instalación.</p></header><section aria-labelledby="templates-heading"><h2 id="templates-heading">Plantillas del Dashboard</h2><p>La plantilla activa se cambia desde el selector superior. Mantén al menos una plantilla habilitada.</p><ul class="bee-lite-template-list">${templateRows}</ul><p id="bee-lite-template-status" role="status" aria-live="polite"></p></section></main><style>.bee-lite-template-list{list-style:none;padding:0;display:grid;gap:.75rem;max-width:48rem}.bee-lite-template-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid var(--bee-ui-border,#e5e7eb);border-radius:.65rem;background:var(--bee-ui-surface,#fff)}.bee-lite-template-row p{margin:.25rem 0 0;color:var(--bee-ui-muted,#64748b);font-size:.875rem}.bee-lite-template-row button{padding:.55rem .8rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit;cursor:pointer}</style><script>const statusNode=document.getElementById("bee-lite-template-status");document.querySelectorAll("[data-template-id]").forEach(button=>button.addEventListener("click",async()=>{button.disabled=true;statusNode.textContent="Guardando…";const id=button.dataset.templateId;const enabled=button.dataset.enabled!=="true";try{const response=await fetch("/tenant/template-preferences/"+encodeURIComponent(id),{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({enabled})});if(!response.ok)throw new Error("No tienes permiso o no se pudo actualizar la plantilla.");window.location.reload();}catch(error){statusNode.textContent=error instanceof Error?error.message:"No se pudo actualizar la plantilla.";button.disabled=false;}}));</script>`;
-    const html = renderTemplateSurface({
-      surface: "dashboard",
-      locale: "es",
-      tenantScope: "lite",
-      manifest: registered.manifest,
-      stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+    let html: string;
+    try {
+      html = renderTemplateSurface({
+        surface: "dashboard",
+        locale: "es",
+        tenantScope: "lite",
+        manifest: registered.manifest,
+        stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
-      title: "Configuración · Bee Cuore Lite",
-      description: "Configuración de la instalación.",
-      brand: "Bee Cuore Lite",
-      templateSelector: true,
-      content
-    });
+        title: "Configuración · Bee Cuore Lite",
+        description: "Configuración de la instalación.",
+        brand: "Bee Cuore Lite",
+        templateSelector: true,
+        content
+      });
+    } catch {
+      return reply.code(500).header("Cache-Control", "no-store").send({ error: "Template settings surface is unavailable" });
+    }
     reply.header("Cache-Control", "no-store");
     return reply.type("text/html; charset=utf-8").send(html);
   });
