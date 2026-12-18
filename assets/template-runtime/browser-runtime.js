@@ -418,6 +418,8 @@ export class BeeLiteTemplateRuntime {
   }
 
   #readMode(defaultMode) {
+    const serverRenderedMode = this.#document.documentElement?.dataset?.beeActiveMode;
+    if (serverRenderedMode === "light" || serverRenderedMode === "dark") return serverRenderedMode;
     if (this.#tenantScope) {
       try {
         const storage = this.#document.defaultView?.localStorage;
