@@ -24,7 +24,7 @@ Ambas Credential Authorities implementan la base de recuperación:
 2. Persistencia exclusiva de SHA-256 del token; nunca se persiste el token bearer.
 3. Caducidad de 30 minutos.
 4. Un único token activo por cuenta: emitir otro consume los anteriores.
-5. Límite de tres solicitudes por cuenta en una ventana móvil de una hora.
+5. Límite atómico de tres solicitudes por cuenta y bucket horario UTC, con limpieza TTL del contador.
 6. Consumo atómico mediante filtro que exige token no consumido y no caducado; el mismo token no puede completar dos resets concurrentes.
 7. Tras completar el reset, se consumen los demás tokens pendientes de esa cuenta.
 8. Auditoría durable de solicitud y finalización, sin secretos.
