@@ -5,6 +5,7 @@ La implementación Lite es independiente de Bee Cuore. Este directorio contiene 
 ## Seguimiento obligatorio
 
 - [TODO maestro de Fase 1](./phase-1-master-checklist.md).
+- [TODO maestro de Fase 2](./phase-2-master-checklist.md).
 - [Auditoría estática de paridad](./phase-1-static-parity-audit.md).
 - [Diferencias aprobadas entre ediciones](./phase-1-approved-edition-differences.md).
 
