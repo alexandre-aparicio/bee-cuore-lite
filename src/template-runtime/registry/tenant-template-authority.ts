@@ -8,6 +8,7 @@ interface PreferenceRecord {
   readonly enabledTemplateIds: readonly string[];
   readonly selectedTemplateId: string;
   readonly updatedAt: Date;
+  readonly customCssByTemplate?: Readonly<Record<string, string>>;
 }
 
 export interface TemplatePreferences {
@@ -112,6 +113,36 @@ export class TenantTemplateAuthority {
       .sort((left, right) => left.manifest.id.localeCompare(right.manifest.id))[0]?.manifest.id
       ?? this.registry.list().filter(item => available.includes(item.manifest.id) && item.manifest.layouts.includes(surface))
         .sort((left, right) => left.manifest.id.localeCompare(right.manifest.id))[0]?.manifest.id;
+  }
+
+
+  async getCustomCss(context: ExecutionContext, templateId: string): Promise<string> {
+    const tenantId = this.#tenantId(context);
+    if (!this.registry.list().some(item => item.manifest.id === templateId && item.status === "enabled" && item.manifest.layouts.includes("dashboard"))) {
+      throw new Error("Dashboard template is not enabled");
+    }
+    const record = await this.preferences.findOne({ tenantId });
+    return record?.customCssByTemplate?.[templateId] ?? "";
+  }
+
+  async setCustomCss(context: ExecutionContext, templateId: string, css: string): Promise<string> {
+    await this.#assertManager(context);
+    const normalized = validateTenantCustomCss(templateId, css);
+    if (!this.registry.list().some(item => item.manifest.id === templateId && item.status === "enabled" && item.manifest.layouts.includes("dashboard"))) {
+      throw new Error("Dashboard template is not enabled");
+    }
+    const current = await this.get(context);
+    const field = "customCssByTemplate." + templateId;
+    await this.preferences.updateOne(
+      { tenantId: context.tenantId! },
+      {
+        $set: { updatedAt: new Date(), ...(normalized ? { [field]: normalized } : {}) },
+        ...(!normalized ? { $unset: { [field]: "" } } : {}),
+        $setOnInsert: { enabledTemplateIds: [...current.enabledTemplateIds], selectedTemplateId: current.selectedTemplateId }
+      },
+      { upsert: true }
+    );
+    return normalized;
   }
 
   #tenantId(context: ExecutionContext): string {
