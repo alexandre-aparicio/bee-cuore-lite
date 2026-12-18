@@ -96,6 +96,34 @@ function registerIntentHandlers(pageId, handlers) {
   };
 }
 
+function showIntentFallback(target) {
+  const component = target instanceof Element ? target.closest("[data-bee-component]") : null;
+  if (!component) return;
+  const section = document.createElement("section");
+  section.className = "bee-ui-error-state";
+  section.setAttribute("data-bee-composition-fallback", "");
+  section.setAttribute("role", "alert");
+  section.setAttribute("tabindex", "-1");
+  const heading = document.createElement("h2");
+  heading.textContent = "No se pudo completar esta acción";
+  const description = document.createElement("p");
+  description.textContent = "La sección no está disponible en este momento. Puedes volver a intentarlo.";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "Reintentar";
+  retry.addEventListener("click", () => window.location.reload(), { once: true });
+  section.append(heading, description, retry);
+  component.replaceWith(section);
+  section.focus();
+}
+
+document.addEventListener("click", event => {
+  const target = event.target instanceof Element ? event.target.closest("[data-bee-fallback-retry]") : null;
+  if (!target) return;
+  target.setAttribute("disabled", "");
+  window.location.reload();
+});
+
 document.addEventListener("bee:template-intent", event => {
   const detail = event instanceof CustomEvent ? event.detail : null;
   if (!detail || typeof detail.actionId !== "string" || typeof detail.eventName !== "string") return;
@@ -109,10 +137,10 @@ document.addEventListener("bee:template-intent", event => {
       eventPayload: detail.eventPayload
     }), event.target);
     if (result && typeof result.then === "function") {
-      result.catch(() => {});
+      Promise.resolve(result).catch(() => showIntentFallback(event.target));
     }
   } catch {
-    // A page handler failure must not break the surrounding surface.
+    showIntentFallback(event.target);
   }
 });
 
