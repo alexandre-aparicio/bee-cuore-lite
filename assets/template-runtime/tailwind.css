@@ -1,0 +1,10 @@
+@layer theme, utilities;
+
+/* Keep Tailwind utilities isolated from the structural shell and template skins. */
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@custom-variant dark (&:where([data-bee-active-mode="dark"], [data-bee-active-mode="dark"] *));
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+
+/* Lite owns its scan roots; no Cuore workspace or shared source dependency. */
+@source "../../src";
+@source "../";
