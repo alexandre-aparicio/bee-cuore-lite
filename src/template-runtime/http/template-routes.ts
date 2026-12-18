@@ -841,7 +841,11 @@ form.addEventListener("submit",async event=>{
     try {
       const context = await requireTenantManager(request);
       const template = registry.get(request.body.templateId, request.body.templateVersion);
-      if (!template || !template.manifest.layouts.includes("public")) return reply.code(404).send({ error: "Public template version is not registered" });
+      if (!template || template.status !== "enabled" || !template.manifest.layouts.includes("public")) return reply.code(404).send({ error: "Public template version is not globally enabled" });
+      const availablePackages = await packages.listBrowserPackages();
+      if (!availablePackages.some(item => item.id === template.manifest.id && item.version === template.manifest.version)) {
+        return reply.code(409).send({ error: "Public template assets are unavailable" });
+      }
       const issues = validateComposition(request.body.composition, template.manifest);
       if (issues.length) return reply.code(422).send({ error: "Public composition is invalid", issues });
       return reply.send(await publicSite.saveDraft({ ...request.body, actorId: context.principal.id }));
@@ -1089,7 +1093,7 @@ form.addEventListener("submit",async event=>{
     }
   }, async (request, reply) => {
     const template = registry.get(request.body.templateId, request.body.version);
-    if (!template || !template.manifest.layouts.includes(request.body.surface)) {
+    if (!template || template.status !== "enabled" || !template.manifest.layouts.includes(request.body.surface)) {
       return reply.code(404).send({ rendered: false, error: "Template surface is not registered" });
     }
     const issues = validateComposition(request.body.composition, template.manifest);
