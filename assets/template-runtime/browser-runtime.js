@@ -63,6 +63,7 @@ export class BeeLiteTemplateRuntime {
         rootClass: descriptor.rootClass,
         stylesheetUrl: typeof descriptor.stylesheetUrl === "string" && descriptor.stylesheetUrl.startsWith("/") && !descriptor.stylesheetUrl.startsWith("//") ? descriptor.stylesheetUrl : null,
         stylesheetIntegrity: typeof descriptor.stylesheetIntegrity === "string" && /^sha256-[A-Za-z0-9+/]+=*$/.test(descriptor.stylesheetIntegrity) ? descriptor.stylesheetIntegrity : null,
+        defaultFor: Array.isArray(descriptor.defaultFor) ? descriptor.defaultFor.filter(value => value === "dashboard" || value === "public") : [],
         defaultMode: descriptor.defaultMode,
         navigationVariant: descriptor.navigationVariant
       }));
@@ -96,8 +97,21 @@ export class BeeLiteTemplateRuntime {
         ? storedTemplateId
         : templateId;
     if (!this.#packages.has(initialTemplateId)) throw new Error("Requested Lite template is not registered");
-    await this.activate(initialTemplateId);
-    return this.list();
+    if (await this.activate(initialTemplateId)) return this.list();
+    const fallbackCandidates = this.list().sort((left, right) => {
+      const leftDefault = left.defaultFor?.includes("dashboard") ? 1 : 0;
+      const rightDefault = right.defaultFor?.includes("dashboard") ? 1 : 0;
+      return rightDefault - leftDefault || left.id.localeCompare(right.id);
+    });
+    for (const candidate of fallbackCandidates) {
+      if (candidate.id === initialTemplateId) continue;
+      if (!await this.activate(candidate.id)) continue;
+      if (this.#serverPreferencesAvailable) {
+        try { await this.select(candidate.id); } catch { /* Keep the working local fallback. */ }
+      }
+      return this.list();
+    }
+    throw new Error("No enabled Lite template stylesheet could be activated");
   }
 
   list() {
