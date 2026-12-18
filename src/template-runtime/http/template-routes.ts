@@ -64,6 +64,26 @@ export function registerTemplateRoutes(
     }
   };
 
+  const resolveDashboardTemplate = async (selectedTemplateId: string, enabledTemplateIds: readonly string[]) => {
+    const browserPackages = await packages.listBrowserPackages();
+    const candidates = registry.list()
+      .filter(item => item.status === "enabled" && item.manifest.layouts.includes("dashboard")
+        && enabledTemplateIds.includes(item.manifest.id))
+      .sort((left, right) =>
+        Number(Boolean(right.manifest.defaultFor?.includes("dashboard"))) - Number(Boolean(left.manifest.defaultFor?.includes("dashboard")))
+        || left.manifest.id.localeCompare(right.manifest.id)
+      );
+    const selected = candidates.find(item => item.manifest.id === selectedTemplateId
+      && browserPackages.some(asset => asset.id === item.manifest.id && asset.version === item.manifest.version));
+    const template = selected ?? candidates.find(item =>
+      browserPackages.some(asset => asset.id === item.manifest.id && asset.version === item.manifest.version)
+    );
+    const browserPackage = template
+      ? browserPackages.find(item => item.id === template.manifest.id && item.version === template.manifest.version)
+      : undefined;
+    return { template, browserPackage };
+  };
+
   app.get("/tenant/template-preferences", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
@@ -385,11 +405,10 @@ form.addEventListener("submit",async event=>{
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
     const templateId = preferences.selectedTemplateId;
-    const registered = registry.list().find(item => item.status === "enabled" && item.manifest.id === templateId
-      && item.manifest.layouts.includes("dashboard")
-      && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === templateId && item.version === registered?.manifest.version);
-    if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const resolvedTemplate = await resolveDashboardTemplate(templateId, preferences.enabledTemplateIds);
+    const registered = resolvedTemplate.template;
+    const browserPackage = resolvedTemplate.browserPackage;
+    if (!registered || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
     const dashboardComposition: ComponentCompositionNode = {
       componentId: "bee-ui-page",
       slots: {
@@ -452,10 +471,10 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/members")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.status === "enabled" && item.manifest.id === preferences.selectedTemplateId
-      && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
-    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
+    const template = resolvedTemplate.template;
+    const browserPackage = resolvedTemplate.browserPackage;
+    if (!template || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
 
     let rows: Readonly<Record<string, unknown>>[] = [];
     let memberOptions: Readonly<Record<string, unknown>>[] = [];
@@ -602,11 +621,10 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/ui-reference")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.status === "enabled" && item.manifest.id === preferences.selectedTemplateId
-      && item.manifest.layouts.includes("dashboard")
-      && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
-    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
+    const template = resolvedTemplate.template;
+    const browserPackage = resolvedTemplate.browserPackage;
+    if (!template || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
 
     const sampleProps: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
       "bee-ui-navigation-menu": { items: [{ id: "home", label: "Inicio", href: "/dashboard" }], variant: "compact" },
@@ -739,11 +757,10 @@ form.addEventListener("submit",async event=>{
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
     const templateId = preferences.selectedTemplateId;
-    const registered = registry.list().find(item => item.status === "enabled" && item.manifest.id === templateId
-      && item.manifest.layouts.includes("dashboard")
-      && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === templateId && item.version === registered?.manifest.version);
-    if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
+    const resolvedTemplate = await resolveDashboardTemplate(templateId, preferences.enabledTemplateIds);
+    const registered = resolvedTemplate.template;
+    const browserPackage = resolvedTemplate.browserPackage;
+    if (!registered || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
     const escape = (value: string): string => value.replace(/[&<>"']/g, character => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[character] ?? character);
