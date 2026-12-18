@@ -42,7 +42,7 @@
 | GOV-04 | Reconciliar documentos históricos que aún hablan de Core compartido, Organization Lite o migración V1. | NO APLICA | NO APLICA | HECHO | HECHO | Reescritas la especificación normativa Cuore y la adopción Lite; README de ambos corregidos; ADR histórico rotulado como supersedido; se elimina la afirmación de core/runtime compartido y se aclara que V1 no se migra. |
 | GOV-05 | Mantener una matriz de paridad con diferencias intencionales y brechas reales. | HECHO | HECHO | HECHO | HECHO | Creada `phase-2-parity-matrix.md` en ambos repositorios con el mismo contenido: topología, ownership, contratos comunes, diferencias aprobadas y evidencias enlazadas al TODO. |
 | GOV-06 | Respetar la decisión de no migrar datos V1 y conservar V1 intacta. | NO APLICA | NO APLICA | HECHO | HECHO | La especificación Cuore y la adopción Lite declaran explícitamente que Fase 2 no importa, copia, transforma ni migra datos de producción V1; auditorías V1 quedan solo como referencia histórica. |
-| GOV-07 | No implementar Location sin aprobación explícita del modelo físico. | BLOQUEADO | BLOQUEADO | HECHO | HECHO | La matriz y ambas especificaciones mantienen bloqueados modelo físico, authorities, APIs, UI, memberships y transferencias. No se ha creado código de Location. |
+| GOV-07 | No implementar Location sin aprobación explícita del modelo físico. | BLOQUEADO | BLOQUEADO | HECHO | HECHO | La matriz y ambas especificaciones mantienen bloqueados modelo físico, authorities, APIs, UI, memberships y transferencias. No se ha creado el modelo físico, colección, authority, API, UI, membership ni transferencia de Location; campos opcionales reservados no autorizan su uso. |
 
 ## 2. EDT — Edition Profile
 
