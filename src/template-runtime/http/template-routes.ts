@@ -92,6 +92,46 @@ export function registerTemplateRoutes(
     catch { return reply.code(403).send({ error: "Lite template preferences are unavailable" }); }
   });
 
+
+  app.get<{ Params: { templateId: string } }>("/tenant/template-preferences/:templateId/custom.css", {
+    schema: { params: { type: "object", required: ["templateId"], additionalProperties: false,
+      properties: { templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      const css = await tenantTemplates.getCustomCss(context, request.params.templateId);
+      reply.header("Content-Type", "text/css; charset=utf-8");
+      reply.header("X-Content-Type-Options", "nosniff");
+      return reply.send(css);
+    } catch {
+      return reply.code(404).send({ error: "Tenant custom CSS is unavailable" });
+    }
+  });
+
+  app.put<{ Params: { templateId: string }; Body: { css: string } }>("/tenant/template-preferences/:templateId/custom.css", {
+    bodyLimit: 32768,
+    schema: {
+      params: { type: "object", required: ["templateId"], additionalProperties: false,
+        properties: { templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } },
+      body: { type: "object", required: ["css"], additionalProperties: false,
+        properties: { css: { type: "string", maxLength: 32768 } } }
+    }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      const css = await tenantTemplates.setCustomCss(context, request.params.templateId, request.body.css);
+      return reply.send({ templateId: request.params.templateId, css, saved: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Tenant custom CSS could not be saved";
+      return reply.code(422).send({ error: message });
+    }
+  });
+
   app.put<{ Body: { selectedTemplateId: string } }>("/tenant/template-preferences/selection", {
     schema: { body: { type: "object", required: ["selectedTemplateId"], additionalProperties: false,
       properties: { selectedTemplateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
