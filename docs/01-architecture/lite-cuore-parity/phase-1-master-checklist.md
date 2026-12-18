@@ -64,7 +64,7 @@
 | REG-01 | Registry de templates integrado en servidor. | HECHO | HECHO | `src/template-runtime/registry/template-registry.ts`. |
 | REG-02 | Manifests built-in Aura, Aura Unstyled y Obsidian. | HECHO | HECHO | `builtin-template-manifests.ts`. |
 | REG-03 | Registro defensivo, copia y congelación de manifests. | HECHO estáticamente | HECHO estáticamente | Inspeccionar implementación del registry. |
-| REG-04 | Descubrimiento por manifest/registry, sin lista condicional en Core. | PARCIAL — revisar todas las rutas | PARCIAL — revisar todas las rutas | No acoplar lógica base a nombres de template. |
+| REG-04 | Descubrimiento por manifest/registry, sin lista condicional en Core. | HECHO estáticamente — rutas y superficies resuelven manifests por TemplateRegistry; no hay catálogo condicional de nombres en Core | PARCIAL — revisar todas las rutas | Cuore: `template-routes.ts`, `public-site-routes.ts`, `surface-renderer.ts`, `tenant-template-authority.ts`; fallback nominal queda REG-08. |
 | REG-05 | Resolución por ID y versión y compatibilidad runtime/template. | PARCIAL | PARCIAL | Completar validación de compatibilidad y versiones soportadas. |
 | REG-06 | Estados installed/enabled/disabled/error persistentes. | NO HECHO como lifecycle completo | NO HECHO como lifecycle completo | El estado inicial installed no acredita enable/disable persistente. |
 | REG-07 | Selección de template persistente y scoped. | PARCIAL | NO HECHO | Preferencia de usuario/instalación/Tenant, sin colisiones entre tenants. |
@@ -403,3 +403,13 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - SUR-06: Dashboard y Public se renderizan como superficies diferenciadas, con `data-bee-surface`, metadatos SEO/noindex apropiados y stylesheet versionada por template.
 - SUR-07: `/dashboard/members` y `/dashboard/public` están enlazadas en los tres manifests built-in. Las rutas SSR renderizan composiciones Bee UI; sus intents consumen APIs autenticadas de miembros y sitio público con permisos/feedback. Lite mantiene implementación independiente.
 - No se ejecutaron builds, typechecks, tests, HTTP, navegador, GitHub Actions ni despliegues. La verificación visual y las transiciones reales de template siguen pendientes.
+
+
+### Auditoría REG-04 — columna Cuore V2 (18-12-2026)
+
+- Se revisaron las rutas del Template Runtime, el registry, la autoridad de preferencias por Tenant, el renderer de superficies, las rutas de publicación pública, el composition root y el árbol TypeScript de Core/Template Runtime.
+- `TemplateRegistry` registra manifests validados y expone `get(id, version)` / `list()`. El endpoint `GET /template-runtime/templates` descubre los paquetes desde `registry.list()`; la validación y renderizado de composición resuelven el manifest mediante ID/versión del mismo registry.
+- Las rutas de sitio público resuelven la versión publicada mediante `templates.get(publication.templateId, publication.templateVersion)`. El renderer de superficies recibe un `TemplateManifest` y obtiene navegación, variante, layouts y assets desde él. La autoridad Tenant calcula las plantillas disponibles desde `registry.list()` y filtra por capacidades/layout, no por una lista de IDs.
+- No se encontró una lista condicional de nombres de plantilla en Core ni una rama de renderizado por Aura/Obsidian. La lista `BUILTIN_TEMPLATE_MANIFESTS` es el punto explícito de registro de paquetes built-in, no una selección condicional dentro de Core.
+- Se mantienen localizados para REG-08 los fallbacks nominales actuales (`aura` como fallback en preferencias Tenant y en `GET /public`); no se consideran una carencia del mecanismo de descubrimiento y no se modifican en REG-04.
+- **REG-04 Cuore: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues. La implementación Lite no se modificó; su columna propia REG-04 sigue PARCIAL.
