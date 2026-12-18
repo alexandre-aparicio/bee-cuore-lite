@@ -310,7 +310,7 @@ export class LiteTemplatePackageAuthority {
     const state = await this.lifecycle.findOne({ templateId: id, version });
     if (state?.status !== "enabled") return null;
     const record = await this.artifacts.findOne({ templateId: id, version });
-    if (!record || digest(record.css) !== record.sha256 || sri(record.css) !== record.integrity) {
+    if (!record || artifactDigest(record.manifest, record.css) !== record.sha256 || sri(record.css) !== record.integrity) {
       await this.lifecycle.updateOne({ templateId: id, version }, { $set: { status: "error", updatedAt: new Date() } });
       if (this.registry.get(id, version)) this.registry.setStatus(id, version, "error");
       const replacement = await this.lifecycle.findOne({ templateId: id, status: "enabled", version: { $ne: version } }, { sort: { updatedAt: -1 } });
