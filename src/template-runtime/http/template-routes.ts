@@ -111,7 +111,7 @@ export function registerTemplateRoutes(
   });
 
   app.put<{ Params: { templateId: string }; Body: { css: string } }>("/tenant/template-preferences/:templateId/custom.css", {
-    bodyLimit: 32768,
+    bodyLimit: 65536,
     schema: {
       params: { type: "object", required: ["templateId"], additionalProperties: false,
         properties: { templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } },
