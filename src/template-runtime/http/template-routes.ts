@@ -855,6 +855,7 @@ form.addEventListener("submit",async event=>{
     } catch {
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
+    const appearanceMode = await tenantTemplates.getAppearanceMode(context);
     const templateId = preferences.selectedTemplateId;
     const resolvedTemplate = await resolveDashboardTemplate(templateId, preferences.enabledTemplateIds);
     const registered = resolvedTemplate.template;
