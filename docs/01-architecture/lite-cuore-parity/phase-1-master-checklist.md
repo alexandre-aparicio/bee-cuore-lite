@@ -14,7 +14,7 @@
 
 - **Rama de referencia Cuore:** `alexandre-aparicio/bee-cuore:v2`.
 - **Rama de referencia Lite:** `alexandre-aparicio/bee-cuore-lite:main`.
-- **Última referencia de ramas consultada en la auditoría CTR-10 Lite (2026-12-17):** Cuore V2 `5685b9a8ee4829704b4b70e962e8608a38001dfb` (solo referencia de paridad; sin cambios en Cuore); Lite `b838e93e6a237760365a2a6119e9a884c786e26c` (implementación y auditoría CTR-10).
+- **Última base de código inspeccionada para la reconciliación CORE/CTR (18-12-2026):** Cuore V2 `e2db36c6fa6e76605aaeb312c589037da126f0ad` (solo referencia); Lite main tras los cambios de paridad `a6616483dedabcddd51e68ae4e10640aab08a2dd`.
 - **Alcance:** Fase 1 — Core mínimo, Bee UI, Template Runtime, paquetes visuales, CSS, composición y primera experiencia ejecutable.
 - **Arquitectura:** repositorios y runtimes independientes. Los contratos y comportamientos comunes deben ser equivalentes; Lite no importa ni comparte la implementación Core de Cuore.
 - **No incluido sin aprobación:** cambios de modelo de Location, ejecución de GitHub Actions/workflows, tests, builds, typechecks, instalaciones, migraciones o despliegues.
@@ -146,7 +146,7 @@
 | SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
 | SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | HECHO estáticamente — validación y SSR con composición común | HECHO estáticamente — misma registry/renderer SSR y pageData público server-owned | Public valida publicación y composición; no depende del shell privado de Dashboard. |
 | SUR-06 | Superficies public y dashboard aíslan assets correctamente. | PARCIAL | PARCIAL | CSS de dashboard no debe filtrarse a public. |
-| SUR-07 | Navegación, formularios, catálogos y feedback consumen Bee UI. | PARCIAL | PARCIAL — renderer/catálogo existen; varias páginas siguen usando HTML específico | Auditoría de adopción por ruta pendiente. |
+| SUR-07 | Navegación, formularios, catálogos y feedback consumen Bee UI. | PARCIAL | PARCIAL | Ambos tienen Bee UI y renderer; falta auditar y completar la adopción en todas las páginas funcionales reales. |
 
 ## 8. Apariencia, accesibilidad, responsive e internacionalización
 
@@ -324,3 +324,15 @@ Las auditorías anteriores que describían a Lite como carente de renderer visua
 - Lite mantiene su implementación SSR independiente y SUR-01 HECHO estáticamente. No se copiaron componentes ni runtime entre repositorios.
 - Commits Cuore: `2f238499814b22e7587b552596a40a84f27c09b9` (composición de Dashboard), `d8fae9cc9a6d7281ca0065fd4422a70a0b8d46de` (root autenticado), `f49e14361d45067f090829353edf2af2101d03c7`, `9306ee2a3c0920bab031591c4bc052cfd13639cf` y `49edf8dcde1d397a00dd8747f1d0426aee4618e2` (navegación de Aura, Aura Unstyled y Obsidian).
 - Verificación estática de código y commits; no se ejecutaron build, tests, typecheck, GitHub Actions, navegador, HTTP ni despliegues. El renderizado en ejecución queda NO VERIFICADO.
+
+
+### Auditoría consolidada CORE/CTR — 18-12-2026
+
+- Ramas auditadas: Cuore V2 (v2) y Bee Cuore Lite (main). Lite mantiene Core, renderer SSR y browser runtime propios; Cuore conserva su implementación multitenant y renderer Angular. No se introducen imports cruzados ni dependencia de Angular en Lite.
+- CORE: CORE-01..CORE-06 se mantienen HECHOS estáticamente en ambas ediciones. CORE-05 significa separación de Template Runtime y Module Runtime; no declara implementado el Module Runtime universal, que sigue en Fase 6.
+- CTR: CTR-01..CTR-10 quedan HECHOS estáticamente en ambos repositorios. El catálogo neutral es byte-identical (41 IDs); component.contract.ts y composition-validator.ts también son byte-identical. Los 41 allowlists públicos de props coinciden exactamente, sin diferencias de claves ni orden. Cuore registra 41 renderers Angular y Lite 41 renderers SSR independientes. Ambos catálogos declaran 28 componentes con slots.
+- Correcciones Lite: se añadió slotKey al tipo de composición y se adoptó la misma validación de Cuore; se alinearon las props públicas columns/rows, tabs/activeId, page/pageCount/totalItems/pageSize y notification-center.items; el renderer SSR ahora selecciona templates keyed de form-layout por campo, repite el template único de data-list con item/index, consume tabs/activeId y replica el rango de paginación de Cuore. Se añadió responsive para filas de formulario.
+- Auditoría automática: scripts/audit-template-component-parity.mjs ahora compara catálogo, contrato de composición, validador, allowlists exactas y registros de renderer. El script se actualizó, pero no se ejecutó.
+- Documentación sincronizada: filas CORE/CTR/UI/CMP/SUR-03/SUR-05/SUR-07, inventarios, bloqueos y orden de trabajo se reconciliaron en ambos TODO maestros. Se actualizaron lite-bee-ui-renderer-audit.md y phase-1-template-css-runtime-parity.md en Lite. Los registros históricos que describen a Lite sin renderer, sin slots template/part o sin handlers quedan superados y no representan el estado vigente.
+- Verificación: auditoría estática de código y documentación. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions, workflows ni despliegues. El funcionamiento en ejecución, accesibilidad efectiva y fidelidad visual siguen NO VERIFICADOS.
+- Pendiente fuera del cierre CORE/CTR: CMP-10 Lite sigue PARCIAL; CMP-12 y varias tareas de CSS/skin/accesibilidad continúan separadas; SUR-04 Lite y SUR-06 Lite siguen PARCIAL; SUR-07 sigue PARCIAL en ambas por la adopción incompleta en páginas de negocio.
