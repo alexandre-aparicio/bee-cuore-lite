@@ -36,7 +36,7 @@ El bootstrap local debe coordinar, con authorities propias:
 5. Membership Owner activa para ese Tenant.
 6. Activación/readiness únicamente cuando todos los pasos requeridos estén consistentes.
 
-Debe ser idempotente, resistente a concurrencia/takeover, recuperable tras fallo parcial y auditable. Cualquier segundo Tenant debe rechazarse a nivel de authority/índice, independientemente del canal de entrada. Las credenciales iniciales no se registran.
+Debe ser idempotente, resistente a concurrencia/takeover, recuperable tras fallo parcial y auditable. Cualquier segundo Tenant debe rechazarse a nivel de authority/índice, independientemente del canal de entrada. Las credenciales iniciales no se registran. La implementación actual usa `BootstrapCoordinator` con lease, fencing token, subject fingerprint y checkpoints para Tenant, Owner account/credential, Owner membership y activación; readiness vuelve a comprobar Tenant único activo, Owner activo y credencial existente. La ausencia de secretos en todos los logs/traces requiere un gate dinámico y no se presume por esta descripción.
 
 ## 4. Identidad, sesión y contexto
 
