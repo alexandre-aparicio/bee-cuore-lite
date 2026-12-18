@@ -15,6 +15,7 @@ interface LitePasswordCredential {
   readonly hash: string;
   readonly parameters: { readonly N: number; readonly r: number; readonly p: number };
   readonly createdAt: Date;
+  readonly updatedAt?: Date;
 }
 
 /**
@@ -115,7 +116,7 @@ export class CredentialAuthority {
         salt,
         hash: derived.toString("hex"),
         parameters: { N: SCRYPT_OPTIONS.N, r: SCRYPT_OPTIONS.r, p: SCRYPT_OPTIONS.p },
-        createdAt: new Date()
+        updatedAt: new Date()
       } }
     );
     if (result.modifiedCount !== 1) {
