@@ -14,3 +14,7 @@ html[data-bee-active-mode="light"].bee-template-obsidian {
   --bee-ui-danger-surface: #fff1f2; --bee-ui-nav-active: #f5f3ff;
   --bee-ui-shadow-card: 0 8px 28px rgb(15 23 42 / 5%);
 }
+
+.bee-template-obsidian :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--bee-ui-focus,var(--bee-ui-accent,#5145d8));outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.bee-template-obsidian *,.bee-template-obsidian *::before,.bee-template-obsidian *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(forced-colors:active){.bee-template-obsidian :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid Highlight;outline-offset:3px}}
