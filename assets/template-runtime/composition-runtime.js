@@ -204,6 +204,140 @@ document.addEventListener("keydown", event => {
   tabs[next]?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 });
 
+if (document.body?.getAttribute("data-bee-page-id") === "dashboard-public-site") {
+  const pageId = "dashboard-public-site";
+  const byId = id => document.getElementById(id);
+  const status = byId("bee-public-status");
+  const announce = message => {
+    if (status) {
+      status.textContent = message;
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+    }
+  };
+  const formControls = () => ["bee-public-template", "bee-public-title", "bee-public-description", "bee-public-locale"]
+    .map(byId).filter(Boolean);
+  const setReadOnly = () => {
+    for (const control of [...formControls(), ...document.querySelectorAll('[data-bee-intents*="save-public-site-draft"],[data-bee-intents*="publish-public-site"],[data-bee-intents*="unpublish-public-site"]')]) {
+      control.setAttribute("disabled", "");
+    }
+  };
+  const api = async (url, method = "GET", body) => {
+    const response = await fetch(url, {
+      method, credentials: "same-origin",
+      headers: { "Accept": "application/json", "Content-Type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      const error = new Error(typeof payload.error === "string" ? payload.error : "La operación no se pudo completar.");
+      error.status = response.status;
+      throw error;
+    }
+    return response.status === 204 ? null : response.json();
+  };
+  const readValues = () => ({
+    templateId: byId("bee-public-template")?.value ?? "",
+    title: byId("bee-public-title")?.value ?? "",
+    description: byId("bee-public-description")?.value ?? "",
+    locale: byId("bee-public-locale")?.value ?? "es"
+  });
+  const defaultComposition = values => ({
+    componentId: "bee-ui-page",
+    slots: {
+      header: [{ componentId: "bee-ui-page-header", slots: {
+        default: [{ componentId: "bee-ui-page-title", props: { title: values.title } }]
+      }}],
+      default: [{ componentId: "bee-ui-page-description", props: { description: values.description } }]
+    }
+  });
+  const updateText = (node, values) => {
+    if (!node || typeof node !== "object") return node;
+    const next = { ...node };
+    if (next.componentId === "bee-ui-page-title") next.props = { ...(next.props || {}), title: values.title };
+    if (next.componentId === "bee-ui-page-description") next.props = { ...(next.props || {}), description: values.description };
+    if (next.slots && typeof next.slots === "object") {
+      next.slots = Object.fromEntries(Object.entries(next.slots).map(([name, nodes]) =>
+        [name, Array.isArray(nodes) ? nodes.map(child => updateText(child, values)) : nodes]));
+    }
+    return next;
+  };
+  let loadedComposition = null;
+  let loadedTemplateKey = "";
+  let publicTemplates = [];
+  api("/template-runtime/templates").then(result => {
+    publicTemplates = (result.items || []).map(item => item.manifest).filter(manifest => Array.isArray(manifest.layouts) && manifest.layouts.includes("public"));
+  }).then(() => api("/tenant/public-site")).then(data => {
+    const draft = data.draft;
+    if (draft) {
+      const template = byId("bee-public-template");
+      if (template) template.value = draft.templateId;
+      if (byId("bee-public-title")) byId("bee-public-title").value = draft.title;
+      if (byId("bee-public-description")) byId("bee-public-description").value = draft.description;
+      if (byId("bee-public-locale")) byId("bee-public-locale").value = draft.locale;
+      loadedComposition = draft.composition;
+      loadedTemplateKey = draft.templateId + "@" + draft.templateVersion;
+    }
+    announce(data.publication
+      ? "Sitio publicado · versión " + data.publication.version
+      : draft ? "Borrador cargado. Guarda los cambios antes de publicar." : "Todavía no hay una publicación activa.");
+  }).catch(error => {
+    announce(error.message);
+    if (error.status === 401) window.location.assign("/login?next=%2Fdashboard%2Fpublic");
+    if (error.status === 403) setReadOnly();
+  });
+  registerIntentHandlers(pageId, {
+    "open-public-site": () => window.open("/public", "_blank", "noopener"),
+    "save-public-site-draft": async () => {
+      const values = readValues();
+      if (!values.templateId || !values.title.trim() || !values.description.trim()) {
+        announce("Completa la plantilla, el título y la descripción.");
+        return;
+      }
+      announce("Guardando borrador…");
+      try {
+        const manifest = publicTemplates.find(item => item.id === values.templateId);
+        if (!manifest) throw new Error("La plantilla pública seleccionada no está disponible.");
+        const templateKey = manifest.id + "@" + manifest.version;
+        const composition = loadedComposition && loadedTemplateKey === templateKey
+          ? updateText(loadedComposition, values)
+          : defaultComposition(values);
+        const saved = await api("/tenant/public-site/draft", "PUT", {
+          templateId: manifest.id, templateVersion: manifest.version,
+          locale: values.locale, title: values.title.trim(),
+          description: values.description.trim(), composition
+        });
+        loadedComposition = saved.composition;
+        loadedTemplateKey = templateKey;
+        announce("Borrador guardado correctamente.");
+      } catch (error) {
+        announce(error.message);
+        if (error.status === 403) setReadOnly();
+      }
+    },
+    "publish-public-site": async () => {
+      announce("Publicando sitio…");
+      try {
+        const result = await api("/tenant/public-site/publish", "POST", {});
+        announce("Sitio publicado · versión " + result.version + ".");
+      } catch (error) {
+        announce(error.message);
+        if (error.status === 403) setReadOnly();
+      }
+    },
+    "unpublish-public-site": async () => {
+      announce("Retirando publicación…");
+      try {
+        await api("/tenant/public-site/publication", "DELETE");
+        announce("La publicación se ha retirado.");
+      } catch (error) {
+        announce(error.message);
+        if (error.status === 403) setReadOnly();
+      }
+    }
+  });
+}
+
 if (document.body?.getAttribute("data-bee-page-id") === "dashboard-ui-reference") {
   const status = document.getElementById("bee-ui-reference-status");
   const announce = message => { if (status) status.textContent = message; };
