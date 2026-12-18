@@ -1,3 +1,5 @@
+> **Resultado supersedido (2026-12-18):** la hipótesis de que Lite necesitaba localizar o integrar un runtime compartido desde Cuore es obsoleta. El repositorio `bee-cuore-lite`, rama `main`, contiene su runtime y authorities independientes. Cuore y Lite no comparten paquetes ni runtime; la referencia Cuore sirve solo para contratos. Este informe se conserva como evidencia histórica de descubrimiento y no debe usarse como instrucción vigente.
+
 # Auditoría de descubrimiento del runtime — Bee Cuore Lite
 
 - Fecha: 15-12-2026.
@@ -54,10 +56,10 @@ La integración de Lite requiere identificar el repositorio de software que real
 - [x] Inspeccionar todas las ramas del repositorio Lite.
 - [x] Contar fuentes/configuración ejecutable reconocible en cada árbol.
 - [x] Revisar los repositorios conectados disponibles.
-- [ ] Identificar y confirmar el repositorio de runtime Lite o el mecanismo oficial de distribución del Core compartido.
+- [ ] Identificar y auditar la implementación propia del runtime Lite en `bee-cuore-lite/main`.
 - [ ] Fijar rama y commit fuente.
 - [ ] Comparar dependencias, contratos, manifests y perfil de edición.
-- [ ] Integrar los componentes/runtime compartidos sin fork.
+- [ ] Mantener implementación Lite independiente y auditar paridad contractual sin importar el runtime Cuore.
 - [ ] Build y validaciones solo con autorización expresa.
 
 ## 5. Restricciones
