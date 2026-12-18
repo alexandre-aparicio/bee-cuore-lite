@@ -12,6 +12,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     id: "aura",
     version: "1.0.6",
     defaultMode: "light",
+    defaultFor: ["dashboard", "public"],
     displayName: "Aura",
     runtimeRange: "^1.0.0",
     entrypoints: ["application"],
