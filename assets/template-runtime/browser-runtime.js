@@ -80,8 +80,7 @@ export class BeeLiteTemplateRuntime {
         && typeof preferences.selectedTemplateId === "string") {
         this.#enabledTemplateIds = new Set(preferences.enabledTemplateIds.filter(id => next.has(id)));
         serverSelectedTemplateId = preferences.selectedTemplateId;
-        this.#serverPreferencesAvailable = this.#enabledTemplateIds.size > 0
-          && this.#enabledTemplateIds.has(serverSelectedTemplateId);
+        this.#serverPreferencesAvailable = this.#enabledTemplateIds.size > 0;
       }
     }
     if (!this.#serverPreferencesAvailable) this.#enabledTemplateIds = new Set(next.keys());
@@ -96,9 +95,10 @@ export class BeeLiteTemplateRuntime {
       const rightDefault = right.defaultFor?.includes("dashboard") ? 1 : 0;
       return rightDefault - leftDefault || left.id.localeCompare(right.id);
     })[0];
-    const initialTemplateId = this.#serverPreferencesAvailable
+    const initialTemplateId = this.#serverPreferencesAvailable && serverSelectedTemplateId
+      && this.#enabledTemplateIds.has(serverSelectedTemplateId)
       ? serverSelectedTemplateId
-      : storedTemplateId && this.#enabledTemplateIds.has(storedTemplateId)
+      : !this.#serverPreferencesAvailable && storedTemplateId && this.#enabledTemplateIds.has(storedTemplateId)
         ? storedTemplateId
         : typeof templateId === "string" && this.#enabledTemplateIds.has(templateId)
           ? templateId
