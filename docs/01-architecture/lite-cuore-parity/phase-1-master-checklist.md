@@ -134,7 +134,7 @@
 | CMP-09 | Eventos de componentes retornan intención a la página consumidora. | HECHO estáticamente — outputs Angular y allowlists por página | HECHO estáticamente — bridge DOM y handlers allowlisted por `pageId` | 11 componentes emisores/15 eventos tipados; actionId debe estar declarado y autorizado. No hay callbacks desde composición/manifest. |
 | CMP-10 | Estados de error/fallback de composición inválida. | PARCIAL | PARCIAL | Error acotado y seguro; nunca romper todo el shell. |
 | CMP-11 | Página de referencia renderizada desde composición dinámica. | HECHO estáticamente — referencia monta el outlet dinámico | HECHO estáticamente — `/dashboard/ui-reference` valida y renderiza los 41 componentes | Ambos usan catálogo, registry, bindings y handlers de su propia edición. Navegador NO VERIFICADO. |
-| CMP-12 | Misma composición funcional en Aura, Aura Unstyled y Obsidian. | NO VERIFICADO | NO HECHO | Cambia presentación, no estructura ni lógica. |
+| CMP-12 | Misma composición funcional en Aura, Aura Unstyled y Obsidian. | HECHO estáticamente — catálogo y renderer común en los tres paquetes | HECHO estáticamente — catálogo y renderer SSR común en los tres paquetes | Los manifests built-in reutilizan el catálogo canónico de 41 componentes; los renderers no bifurcan lógica por nombre de skin. Los paquetes cambian CSS/presentación, no estructura ni lógica. Verificación visual en navegador NO VERIFICADA. |
 
 ## 7. Dashboard, Public y navegación
 
@@ -143,9 +143,9 @@
 | SUR-01 | Dashboard usa Template Runtime desde su entrada. | HECHO estáticamente — entrada autenticada monta composición de Dashboard en outlet dinámico y usa el manifest activo; páginas de módulos siguen pendientes en SUR-07 | HECHO estáticamente — Dashboard SSR + shell + browser composition runtime | Cuore: root Angular conecta Template Runtime y composición dinámica. Lite: `/dashboard` usa renderer; `surface-renderer.ts` carga CSS y `composition-runtime.js`. |
 | SUR-02 | Menú Dashboard es componente reutilizable y configurable por template/manifest. | HECHO estáticamente — componente Angular reutilizable recibe navegación y variante del manifest activo | HECHO estáticamente — navegación manifest renderizada por renderer neutral | `bee-ui-navigation-menu` en registry y composición SSR. |
 | SUR-03 | Header, breadcrumbs y acciones son reutilizables. | HECHO estáticamente — componentes Angular | HECHO estáticamente — SSR neutral y handlers de Dashboard | `bee-ui-page-header`, `bee-ui-breadcrumbs`, `bee-ui-page-actions`, `bee-ui-action-button`. |
-| SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | PARCIAL | PARCIAL | Renderer dinámico y selección persistente pendientes. |
+| SUR-04 | Dashboard puede cambiar template sin cambiar lógica/datos. | HECHO estáticamente — composición/datos independientes; selección Tenant persistente | HECHO estáticamente — composición SSR independiente; selección Tenant persistente y runtime actualiza CSS/navegación | Cambiar template altera manifest, stylesheet y navegación, no la composición ni los datos de página. Persistencia y transición real en navegador NO VERIFICADAS. |
 | SUR-05 | Public utiliza el mismo contrato de presentación aplicable. | HECHO estáticamente — validación y SSR con composición común | HECHO estáticamente — misma registry/renderer SSR y pageData público server-owned | Public valida publicación y composición; no depende del shell privado de Dashboard. |
-| SUR-06 | Superficies public y dashboard aíslan assets correctamente. | PARCIAL | PARCIAL | CSS de dashboard no debe filtrarse a public. |
+| SUR-06 | Superficies public y dashboard aíslan assets correctamente. | HECHO estáticamente — shell y assets separados por superficie | HECHO estáticamente — shell SSR separado y stylesheet por superficie | Cada documento carga su stylesheet versionado y scope de skin; Dashboard runtime limpia hoja/clases al abandonar o sustituir paquete. Verificación HTTP/navegador NO VERIFICADA. |
 | SUR-07 | Navegación, formularios, catálogos y feedback consumen Bee UI. | PARCIAL | PARCIAL | Ambos tienen Bee UI y renderer; falta auditar y completar la adopción en todas las páginas funcionales reales. |
 
 ## 8. Apariencia, accesibilidad, responsive e internacionalización
@@ -169,7 +169,7 @@
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | SEC-01 | Manifest/template no puede decidir autorización ni Tenant. | PARCIAL — auditoría completa pendiente | PARCIAL — auditoría completa pendiente | La autorización permanece en backend/página. |
-| SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | PARCIAL — binding runtime pendiente | HECHO estáticamente — renderer recibe composición y datos de página acotados, sin DB/servicios/autoridad | Lite: `CompositionRenderContext` solo admite `pageData`, `pageId` y `componentData`; las colecciones se filtran por allowlist y JSON bounded. Auditoría estática. |
+| SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | HECHO estáticamente | HECHO estáticamente | Cuore: outlet recibe composición, pageData y handlers allowlisted; Lite: CompositionRenderContext recibe pageData/pageId/componentData acotado. Ningún renderer recibe DB, secretos, SessionAuthority ni autoridad de permisos. |
 | SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | PARCIAL — revisar runtime navegador | No usar eval ni scripts no confiables. |
 | SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | PARCIAL; ejecución NO VERIFICADA | Verificar colisiones y salida de superficie. |
 | SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | PARCIAL | No dejar aplicación en estado visual roto. |
