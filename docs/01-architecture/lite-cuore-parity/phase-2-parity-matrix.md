@@ -44,7 +44,7 @@
 |---|---|---|
 | Installation | Identidad estable, persistida y no elegible por el cliente | Una instalación Lite frente a despliegues multi-tenant Cuore |
 | Bootstrap | Idempotente, durable, protegido contra concurrencia/takeover y sin secretos en logs | Cuore provisiona Control Plane; Lite provisiona su Tenant y Owner |
-| Account / Credential | Separación de perfil, credencial y estado; hash seguro y lifecycle revocable | Cuenta global de plataforma solo en Cuore |
+| Account / Credential | Separación de perfil, credencial y estado; unicidad de email normalizado; credencial scrypt versionada; deshabilitación revoca sesiones e impide nuevas emisiones | Cuore usa namespace global y estados enabled/disabled; Lite namespace local y estados active/disabled |
 | Authentication | Credenciales verificadas antes de emitir sesión; límites antiabuso | Adaptadores/proveedores pueden diferir, garantías no |
 | Session | Token opaco, hash persistido, expiración y revocación verificadas por servidor | Platform sessions solo en Cuore |
 | Membership | Tenant efectivo derivado de contexto confiable; estado y Owner protegidos | Cuore permite memberships en varios Tenants; Lite solo en uno |
