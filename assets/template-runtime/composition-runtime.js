@@ -344,6 +344,7 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard-members") {
   const statusSelect = document.getElementById("bee-member-status");
   const statusNode = document.getElementById("bee-members-status");
   const actions = Array.from(document.querySelectorAll(".bee-ui-form-actions .bee-ui-action-button"));
+  const loadMoreButton = document.querySelector('[data-bee-intents*="load-more-members"]');
   let selectedMember = "";
   const setControls = enabled => {
     if (roleSelect) roleSelect.disabled = !enabled;
@@ -352,6 +353,53 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard-members") {
   };
   setControls(false);
   registerIntentHandlers("dashboard-members", {
+    "load-more-members": async () => {
+      const cursor = statusNode?.dataset.nextCursor || "";
+      if (!cursor || !memberSelect) return;
+      if (loadMoreButton) loadMoreButton.disabled = true;
+      if (statusNode) statusNode.textContent = "Cargando más miembros…";
+      try {
+        const response = await fetch("/tenant/members?limit=100&cursor=" + encodeURIComponent(cursor), {
+          credentials: "same-origin", headers: { Accept: "application/json" }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !Array.isArray(payload.items)) {
+          throw new Error(payload.error || "No se pudieron cargar más miembros.");
+        }
+        const body = document.querySelector(".bee-ui-catalog-table tbody");
+        for (const member of payload.items) {
+          const account = member.account || {};
+          const name = account.displayName || account.email || "Miembro";
+          const role = member.role === "owner" ? "Owner" : member.role === "custom" ? "Personalizado" : member.role;
+          const state = member.status === "active" ? "Activo" : member.status === "suspended" ? "Suspendido" : "Revocado";
+          const option = document.createElement("option");
+          option.value = member.id;
+          option.textContent = account.email && account.displayName ? name + " · " + account.email : name;
+          option.disabled = member.role === "owner" || member.role === "custom";
+          memberSelect.append(option);
+          if (body) {
+            const row = document.createElement("tr");
+            for (const value of [name, account.email || "—", role, state]) {
+              const cell = document.createElement("td");
+              cell.textContent = String(value);
+              row.append(cell);
+            }
+            body.append(row);
+          }
+        }
+        const nextCursor = typeof payload.nextCursor === "string" ? payload.nextCursor : "";
+        if (statusNode) {
+          statusNode.dataset.nextCursor = nextCursor;
+          statusNode.textContent = nextCursor
+            ? "Se han cargado más miembros. Puedes continuar."
+            : "Todos los miembros están cargados.";
+        }
+        if (loadMoreButton) loadMoreButton.disabled = !nextCursor;
+      } catch (error) {
+        if (statusNode) statusNode.textContent = error instanceof Error ? error.message : "No se pudieron cargar más miembros.";
+        if (loadMoreButton) loadMoreButton.disabled = false;
+      }
+    },
     "member-selected": detail => {
       selectedMember = typeof detail.eventPayload === "string" ? detail.eventPayload : "";
       const selectedOption = memberSelect?.selectedOptions?.[0];
