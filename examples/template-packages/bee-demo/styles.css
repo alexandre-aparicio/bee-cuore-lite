@@ -1,0 +1,2 @@
+.bee-template-bee-demo { --bee-template-accent: #6d5dfc; }
+.bee-template-bee-demo .bee-ui-page { border-color: var(--bee-template-accent); }
