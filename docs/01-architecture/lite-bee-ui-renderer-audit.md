@@ -22,7 +22,7 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 ### 2. Slots tipados
 
 - projection: proyecta los nodos declarados en el slot.
-- template: utiliza el input nombrado por el contrato, toma la colección desde pageData, repite la composición hija y crea un scope por elemento con la clave declarada, item e index.
+- template: `form-layout.templates` selecciona una composición hija por `slotKey` y la aplica a cada campo de `rows`; `data-list.itemTemplate` usa una única composición sin clave, repetida sobre `items` con `item` e `index` en el contexto de página. El validador exige claves únicas para mapas template y una única definición sin clave para el template individual.
 - part: consulta el input declarado por el contrato y materializa la parte solo cuando está activa. La paginación respeta componentOrder y permite reemplazar sus partes size, info y controls.
 - composition-validator.ts valida hijos y cardinalidad en slots projection/template/part; los slots template que se declaran deben contener una composición plantilla.
 
@@ -30,7 +30,7 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 
 - Los bindings literal y path desde page-data se resuelven durante el render.
 - Dashboard y Public inyectan contexto desde datos construidos por el servidor; Public expone únicamente site y publication derivados de la publicación.
-- CompositionRenderContext.componentData permite aportar datos estructurados por ruta estable del nodo. Solo se aceptan claves de datos expresamente allowlisted por tipo de componente y valores JSON acotados.
+- `CompositionRenderContext.componentData` permite aportar datos estructurados por ruta estable del nodo. Solo se aceptan claves de datos expresamente allowlisted por tipo de componente y valores JSON acotados; cuando se proporciona, es server-owned y prevalece sobre la entrada declarativa del mismo dato de colección.
 - Esta vía permite que tabla, lista, tabs, paginación y notificaciones reciban datos de la página sin ampliar unilateralmente el allowlist público de props compartido con Cuore.
 - No se acepta pageData desde el body del endpoint público de renderizado.
 
@@ -106,3 +106,14 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 - Comprobación estática final: catálogo 41 IDs únicos; renderer 41 IDs únicos; schemas 41 IDs únicos; sin faltantes ni sobrantes. Slots template/part, inyección pageData/componentData y handlers allowlisted se mantienen conectados.
 - Los cuatro frentes de implementación quedan HECHOS estáticamente. El quinto, verificación visual en navegador, continúa NO VERIFICADO: no existe evidencia de apertura de la ruta autenticada ni de capturas/acciones reales. No se simula esa verificación.
 - Cambios finales de código: `d1952917432b881d42e0208bb9e116c7caed2c14`, `e1964b36079f766e84f0d5040b9bce6fa6e571ad`, `c4e55a8804132aa95f02852814399a716cedd70a`, `3aa36b664d8ce568c6dec7369d85a518ddc6817`, `f0008a7d376e8e08e34ed91bf2e340561b97c7f9`, `93631b9f766221f66d68b72bfff1cc379d803fb3`, `1bafb71434104adb5700934d32c7176664b1483a`.
+
+
+## Reconciliación de paridad CORE/CTR — 18-12-2026
+
+- `ComponentCompositionNode` es byte-identical al contrato de Cuore e incluye `slotKey` con la misma semántica: solo se permite en hijos de slots `template`; para `templates` se exige una clave válida y única, mientras que `itemTemplate` acepta exactamente una definición sin clave.
+- `composition-validator.ts` se alinea con el validador de Cuore: ubicación de `slotKey`, unicidad, cardinalidad, contratos de slots y prevención de colisiones entre inputs de slots y props/bindings.
+- `CORE_COMPONENT_PROP_KEYS` contiene los mismos 41 IDs y exactamente las mismas props, en el mismo orden, que Cuore. Se incorporaron a la API pública Lite `columns/rows`, `tabs/activeId`, `page/pageCount/totalItems/pageSize` y `items` para notificaciones.
+- El renderer SSR interpreta `form-layout` con filas y templates seleccionados por `slotKey`; `data-list` repite su template único sobre `items` con contexto `item/index`. Tabs consumen `tabs/activeId` y paginación consume `page/pageCount/totalItems/pageSize` con los mismos valores por defecto y el mismo resumen de rango que el componente Angular.
+- `componentData` sigue disponible para datos de colección server-owned y allowlisted; no sustituye ni cambia los contratos públicos compartidos.
+- La auditoría estructural compara ahora catálogo byte-identical, contrato de composición, validador, allowlists exactas y los 41 IDs de ambos registros de renderers. El script de auditoría se ha ampliado, pero no se ha ejecutado.
+- Todo lo anterior es evidencia estática de código. Build, typecheck, tests, HTTP, navegador, accesibilidad efectiva y fidelidad visual continúan NO VERIFICADOS y no se ejecutaron.
