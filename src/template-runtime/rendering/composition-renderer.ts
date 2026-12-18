@@ -319,7 +319,7 @@ function renderSpecial(
   if (componentId === "bee-ui-app-shell") return `<div class="bee-ui-app-shell" data-bee-component="bee-ui-app-shell"${attributes}>${children}</div>`;
   if (componentId === "bee-ui-topbar") return `<header class="bee-ui-topbar" data-bee-component="bee-ui-topbar"${attributes}>${children}</header>`;
   if (componentId === "bee-ui-sidebar") return `<aside class="bee-ui-sidebar" data-bee-component="bee-ui-sidebar"${attributes}>${children}</aside>`;
-  if (componentId === "bee-ui-page") return `<main class="bee-ui-page" data-bee-component="bee-ui-page"${attributes}>${children}</main>`;
+  if (componentId === "bee-ui-page") return `<main id="bee-main-content" class="bee-ui-page" data-bee-component="bee-ui-page"${attributes}>${children}</main>`;
   if (componentId === "bee-ui-page-header") return `<header class="bee-ui-page-header" data-bee-component="bee-ui-page-header"${attributes}>${children}</header>`;
   if (componentId === "bee-ui-page-actions") {
     const justify = props.startFlex === true && props.endFlex === true ? "space-between"
