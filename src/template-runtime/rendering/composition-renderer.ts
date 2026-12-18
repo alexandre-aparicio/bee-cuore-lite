@@ -463,11 +463,12 @@ export function renderCompositionToHtml(
     if (!component || !renderer) return "";
     const supplementalKeys: Readonly<Record<string, readonly string[]>> = {
       "bee-ui-catalog-table": ["columns", "rows"],
+      "bee-ui-form-layout": ["rows"],
       "bee-ui-data-list": ["items"],
       "bee-ui-avatar-stack": ["items"],
       "bee-ui-notification-center": ["items"],
-      "bee-ui-tabs": ["items", "activeId"],
-      "bee-ui-pagination": ["page", "pageCount", "totalPages", "pageSize"]
+      "bee-ui-tabs": ["tabs", "items", "activeId"],
+      "bee-ui-pagination": ["page", "pageCount", "totalPages", "totalItems", "pageSize", "pageSizeOptions", "componentOrder", "showSize", "showInfo", "showControls"]
     };
     const supplemental = renderContext.componentData?.[nodePath] ?? {};
     const allowedSupplemental = new Set(supplementalKeys[node.componentId] ?? []);
