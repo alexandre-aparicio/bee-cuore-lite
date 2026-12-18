@@ -1017,17 +1017,19 @@ form.addEventListener("submit",async event=>{
         : undefined;
     }
     if (!registered || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site template and fallback are unavailable");
-    const usingFallback = registered.manifest.id !== publication.templateId || registered.manifest.version !== publication.templateVersion;
-    const issues = validateComposition(publication.composition, registered.manifest);
+    const activeTemplate = registered;
+    const activeBrowserPackage = browserPackage;
+    const usingFallback = activeTemplate.manifest.id !== publication.templateId || activeTemplate.manifest.version !== publication.templateVersion;
+    const issues = validateComposition(publication.composition, activeTemplate.manifest);
     const canonicalUrl = `${request.protocol}://${request.hostname}${publication.canonicalPath}`;
     let html: string;
     let renderingFailed = issues.length > 0;
     if (renderingFailed) {
       try {
         html = renderTemplateSurface({
-          surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
-        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
+          surface: "public", locale: publication.locale, manifest: activeTemplate.manifest,
+          stylesheet: activeBrowserPackage.stylesheetUrl ?? activeBrowserPackage.stylesheet,
+        stylesheetIntegrity: activeBrowserPackage.stylesheetIntegrity, title: publication.title,
           description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
           pageId: "public-site", content: renderCompositionFallbackToHtml()
         });
@@ -1037,21 +1039,21 @@ form.addEventListener("submit",async event=>{
     } else {
       try {
         html = usingFallback ? renderTemplateSurface({
-          surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
-          stylesheetIntegrity: browserPackage.stylesheetIntegrity,
+          surface: "public", locale: publication.locale, manifest: activeTemplate.manifest,
+          stylesheet: activeBrowserPackage.stylesheetUrl ?? activeBrowserPackage.stylesheet,
+          stylesheetIntegrity: activeBrowserPackage.stylesheetIntegrity,
           title: publication.title, description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
-          pageId: "public-site", content: renderCompositionToHtml(publication.composition, registered.manifest, {
+          pageId: "public-site", content: renderCompositionToHtml(publication.composition, activeTemplate.manifest, {
             pageId: "public-site",
             pageData: { site: { title: publication.title, description: publication.description, locale: publication.locale } }
           })
         }) : await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
-          surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
-        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
+          surface: "public", locale: publication.locale, manifest: activeTemplate.manifest,
+          stylesheet: activeBrowserPackage.stylesheetUrl ?? activeBrowserPackage.stylesheet,
+        stylesheetIntegrity: activeBrowserPackage.stylesheetIntegrity, title: publication.title,
           description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
           pageId: "public-site",
-          content: renderCompositionToHtml(publication.composition, registered.manifest, {
+          content: renderCompositionToHtml(publication.composition, activeTemplate.manifest, {
             pageId: "public-site",
             pageData: {
               site: { title: publication.title, description: publication.description, locale: publication.locale },
@@ -1063,9 +1065,9 @@ form.addEventListener("submit",async event=>{
         renderingFailed = true;
         try {
           html = renderTemplateSurface({
-            surface: "public", locale: publication.locale, manifest: registered.manifest,
-            stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
-        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
+            surface: "public", locale: publication.locale, manifest: activeTemplate.manifest,
+            stylesheet: activeBrowserPackage.stylesheetUrl ?? activeBrowserPackage.stylesheet,
+        stylesheetIntegrity: activeBrowserPackage.stylesheetIntegrity, title: publication.title,
             description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
             pageId: "public-site", content: renderCompositionFallbackToHtml()
           });
