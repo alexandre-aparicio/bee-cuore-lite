@@ -33,9 +33,11 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   if (!manifest.layouts.includes(surface)) throw new Error(`Template ${manifest.id} does not support ${surface}`);
   const title = escapeHtml(options.title);
   const description = escapeHtml(options.description);
-  const locale = typeof options.locale === "string" && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(options.locale)
-    ? escapeHtml(options.locale)
-    : "es";
+  const configuredLocale = process.env.BEE_LITE_DEFAULT_LOCALE?.trim() || "es-ES";
+  const localeValue = options.locale ?? configuredLocale;
+  const locale = typeof localeValue === "string" && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(localeValue)
+    ? escapeHtml(localeValue)
+    : "es-ES";
   const tenantScope = typeof options.tenantScope === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(options.tenantScope)
     ? JSON.stringify(options.tenantScope)
     : "null";
