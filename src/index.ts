@@ -76,7 +76,7 @@ async function start(): Promise<void> {
     await tenantTemplateAuthority.ensureIndexes();
     const publicSiteAuthority = new LitePublicSiteAuthority(database.db);
     await publicSiteAuthority.ensureIndexes();
-    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority, publicSiteAuthority);
+    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority, publicSiteAuthority, membershipAuthority, accountAuthority);
 
     registerHealthRoutes(app, {
       async ping() {
