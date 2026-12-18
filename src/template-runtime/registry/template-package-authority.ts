@@ -65,7 +65,7 @@ function validateStylesheet(templateId: string, css: string): void {
     throw new Error("Template stylesheet contains a prohibited external or executable construct");
   }
   if (css.includes("\\")) throw new Error("CSS escape sequences are not permitted in installed templates");
-  const root = \`.bee-template-\${templateId}\`;
+  const root = ".bee-template-" + templateId;
   if (!css.includes(root)) throw new Error("Template stylesheet must be scoped to its generated root class");
   const normalizedCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = [...normalizedCss.matchAll(/([^{}]+)\{/g)].map(match => match[1]!.trim());
