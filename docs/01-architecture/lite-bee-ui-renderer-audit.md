@@ -24,14 +24,14 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 - projection: proyecta los nodos declarados en el slot.
 - template: `form-layout.templates` selecciona una composición hija por `slotKey` y la aplica a cada campo de `rows`; `data-list.itemTemplate` usa una única composición sin clave, repetida sobre `items` con `item` e `index` en el contexto de página. El validador exige claves únicas para mapas template y una única definición sin clave para el template individual.
 - part: consulta el input declarado por el contrato y materializa la parte solo cuando está activa. La paginación respeta componentOrder y permite reemplazar sus partes size, info y controls.
-- composition-validator.ts valida hijos y cardinalidad en slots projection/template/part; los slots template que se declaran deben contener una composición plantilla.
+- composition-validator.ts valida hijos, cardinalidad y colisiones en slots projection/template/part. En templates keyed exige slotKey válido y único; en itemTemplate exige una sola composición sin clave.
 
 ### 3. Datos y bindings
 
 - Los bindings literal y path desde page-data se resuelven durante el render.
 - Dashboard y Public inyectan contexto desde datos construidos por el servidor; Public expone únicamente site y publication derivados de la publicación.
 - `CompositionRenderContext.componentData` permite aportar datos estructurados por ruta estable del nodo. Solo se aceptan claves de datos expresamente allowlisted por tipo de componente y valores JSON acotados; cuando se proporciona, es server-owned y prevalece sobre la entrada declarativa del mismo dato de colección.
-- Esta vía permite que tabla, lista, tabs, paginación y notificaciones reciban datos de la página sin ampliar unilateralmente el allowlist público de props compartido con Cuore.
+- Esta vía complementa los allowlists públicos comunes: tabla, tabs, paginación y notificaciones admiten sus props de colección compartidas; data-list recibe items server-owned por componentData.
 - No se acepta pageData desde el body del endpoint público de renderizado.
 
 ### 4. Eventos e intents
@@ -57,14 +57,14 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 | Frente | Estado | Evidencia / límite |
 |---|---|---|
 | Handlers de intents | HECHO estáticamente para Dashboard y showcase | Registro allowlisted por pageId; no hay ejecución de handlers no registrados. |
-| Slots template/part | HECHO estáticamente | Renderer y validator conectados; form-layout.field, data-list.item y partes de paginación. |
+| Slots template/part | HECHO estáticamente | Renderer y validator conectados; form-layout.field keyed por slotKey, data-list.item con template único sin clave y partes de paginación. |
 | Inyección de pageData | HECHO estáticamente | Dashboard/Public pasan contexto server-owned; componentData por ruta de nodo. |
-| Comportamiento/props SSR de los 41 | HECHO estáticamente | 41/41 IDs y 41/41 esquemas; todas las props allowlisted se consumen en el renderer. Tablas/listas/notificaciones reciben colecciones mediante `componentData` server-owned. Iconos: 62 glifos SVG y aliases completos respecto al mapa de nombres de Cuore. La interactividad y el resultado visual en navegador siguen sin verificar. |
+| Comportamiento/props SSR de los 41 | HECHO estáticamente | 41/41 IDs, 41/41 esquemas y allowlists públicas exactamente iguales a Cuore. Tabla, tabs, paginación y notificaciones consumen las props públicas comunes; data-list y datos suplementarios usan `componentData` server-owned. Iconos: 62 glifos SVG y aliases completos respecto al mapa de nombres de Cuore. La interactividad y el resultado visual en navegador siguen sin verificar. |
 | Verificación visual en navegador | NO VERIFICADO | La ruta /dashboard/ui-reference está preparada, pero no se ha abierto en navegador ni se han capturado resultados. |
 
 ## Límites explícitos
 
-- No se ha modificado Cuore V2. El contrato de props público de Lite sigue alineado con el registro de Cuore; cualquier ampliación de props públicas de colección debe hacerse coordinadamente en ambos repositorios.
+- No se ha modificado código de Cuore V2 en esta implementación. El contrato público de props de Lite coincide exactamente con el de Cuore; cualquier cambio futuro deberá actualizar ambos contratos en el mismo ciclo, manteniendo runtimes independientes.
 - No se afirma paridad Angular: Lite es SSR/HTML independiente.
 - No se afirma accesibilidad completa ni fidelidad visual de los tres skins hasta verificarlo en navegador.
 - No se ejecutaron build, typecheck, tests, HTTP, navegador, GitHub Actions, workflows ni despliegues.
