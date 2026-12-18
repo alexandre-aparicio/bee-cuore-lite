@@ -126,7 +126,7 @@ La relación debe entenderse como **un hermano mayor y musculoso (Bee Cuore) y u
 | Módulos | Implementaciones y contratos comunes; distribución, perfil, entitlement y administración según política Lite | Catálogo comercial completo, módulos de sistema y derechos por Tenant |
 | Distribución | Paquetes/capacidades disponibles para Lite; instalación local autorizada | Provisionamiento y lifecycle centralizado de módulos de sistema |
 | Licencias | No requiere licencia de operador SaaS; módulos/capacidades de pago sujetos a licencia propia | Licencia de operador y derechos comerciales por Tenant, módulo o capacidad |
-| Escala | Un Tenant por instalación; puede tener varias localizaciones | Varios Tenants aislados por empresa |
+| Escala | Un Tenant por instalación; Location física bloqueada | Varios Tenants aislados por empresa; Location física bloqueada |
 | Evolución | Runtime independiente; una conversión futura requiere migración explícita entre implementaciones | Runtime independiente; no comparte ni sustituye el runtime de Cuore |
 
 ### 3.1 Lo que Lite comparte y lo que no incorpora
@@ -142,7 +142,7 @@ Lite no incorpora:
 
 Lite conserva:
 - un Tenant operativo y aislamiento server-side;
-- varias localizaciones dentro de ese Tenant;
+- Location física solo tras aprobación explícita del modelo;
 - administración local por Owner/Admin, sujeta a permisos;
 - distribución e instalación de los módulos/capacidades autorizados para Lite;
 - verificación de firma, confianza, compatibilidad, entitlement y autorización;
