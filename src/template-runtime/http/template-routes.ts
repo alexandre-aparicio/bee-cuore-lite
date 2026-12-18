@@ -5,6 +5,8 @@ import type { TenantTemplateAuthority } from "../registry/tenant-template-author
 import type { LitePublicSiteAuthority } from "../registry/public-site-authority.js";
 import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
 import type { AccountAuthority } from "../../core/identity/account-authority.js";
+import type { LiteTemplatePackageAuthority } from "../registry/template-package-authority.js";
+import type { TemplateManifest } from "../contracts/manifest.contract.js";
 import { createMemberCursorReference, createMemberReference } from "../../core/membership/member-reference.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -25,7 +27,8 @@ export function registerTemplateRoutes(
   tenantTemplates: TenantTemplateAuthority,
   publicSite: LitePublicSiteAuthority,
   memberships: MembershipAuthority,
-  accounts: AccountAuthority
+  accounts: AccountAuthority,
+  packages: LiteTemplatePackageAuthority
 ): void {
   const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; referer?: string; host?: string }; protocol: string }): boolean => {
     const authorization = request.headers.authorization;
@@ -117,9 +120,103 @@ export function registerTemplateRoutes(
     return reply.code(issues.length ? 422 : 200).send({ valid: issues.length === 0, issues });
   });
 
+
+  app.post<{ Body: { manifest: TemplateManifest; css: string } }>("/tenant/template-packages", {
+    bodyLimit: 1100000,
+    schema: { body: { type: "object", required: ["manifest", "css"], additionalProperties: false,
+      properties: { manifest: { type: "object" }, css: { type: "string", minLength: 1, maxLength: 1048576 } } } }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      await tenantTemplates.assertCanManage(context);
+      const installed = await packages.install(request.body.manifest, request.body.css);
+      return reply.code(201).send(installed);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Template package could not be installed";
+      return reply.code(message.includes("already has different content") ? 409 : 422).send({ error: message });
+    }
+  });
+
+  app.patch<{ Params: { templateId: string; version: string }; Body: { status: "enabled" | "disabled" | "error" } }>(
+    "/tenant/template-packages/:templateId/:version/status",
+    { schema: {
+      params: { type: "object", required: ["templateId", "version"], additionalProperties: false,
+        properties: { templateId: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 80 }, version: { type: "string", minLength: 1, maxLength: 40 } } },
+      body: { type: "object", required: ["status"], additionalProperties: false,
+        properties: { status: { type: "string", enum: ["enabled", "disabled", "error"] } } }
+    } }, async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+      const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+      if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+      try {
+        await tenantTemplates.assertCanManage(context);
+        await packages.setStatus(request.params.templateId, request.params.version, request.body.status);
+        return reply.send({ id: request.params.templateId, version: request.params.version, status: request.body.status });
+      } catch {
+        return reply.code(422).send({ error: "Template lifecycle transition is invalid" });
+      }
+    }
+  );
+
+  app.delete<{ Params: { templateId: string; version: string } }>(
+    "/tenant/template-packages/:templateId/:version",
+    { schema: { params: { type: "object", required: ["templateId", "version"], additionalProperties: false,
+      properties: { templateId: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 80 }, version: { type: "string", minLength: 1, maxLength: 40 } } } } },
+    async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+      const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+      if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+      try {
+        await tenantTemplates.assertCanManage(context);
+        await packages.uninstall(request.params.templateId, request.params.version);
+        return reply.code(204).send();
+      } catch {
+        return reply.code(422).send({ error: "Template package cannot be uninstalled" });
+      }
+    }
+  );
+
+  app.post<{ Params: { templateId: string; version: string } }>(
+    "/tenant/template-packages/:templateId/:version/rollback",
+    { schema: { params: { type: "object", required: ["templateId", "version"], additionalProperties: false,
+      properties: { templateId: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 80 }, version: { type: "string", minLength: 1, maxLength: 40 } } } } },
+    async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+      const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+      if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+      try {
+        await tenantTemplates.assertCanManage(context);
+        await packages.rollback(request.params.templateId, request.params.version);
+        return reply.send({ id: request.params.templateId, version: request.params.version, status: "enabled" });
+      } catch {
+        return reply.code(422).send({ error: "Rollback artifact is unavailable or invalid" });
+      }
+    }
+  );
+
+  app.get<{ Params: { templateId: string; version: string } }>(
+    "/template-runtime/packages/:templateId/:version/styles.css",
+    { schema: { params: { type: "object", required: ["templateId", "version"], additionalProperties: false,
+      properties: { templateId: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 80 }, version: { type: "string", minLength: 1, maxLength: 40 } } } } },
+    async (request, reply) => {
+      const artifact = await packages.getStylesheet(request.params.templateId, request.params.version);
+      if (!artifact) return reply.code(404).send({ error: "Active template stylesheet is unavailable" });
+      reply.header("Cache-Control", "public, max-age=31536000, immutable");
+      reply.header("ETag", "\"" + artifact.sha256 + "\"");
+      reply.header("X-Content-Type-Options", "nosniff");
+      return reply.type("text/css; charset=utf-8").send(artifact.css);
+    }
+  );
+
   app.get("/template-runtime/packages", async (_request, reply) => {
     reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-    return { schemaVersion: 1, items: listBrowserTemplatePackages(registry) };
+    return { schemaVersion: 1, items: await packages.listBrowserPackages() };
   });
 
   app.get("/template-runtime/browser-runtime.js", async (_request, reply) => {
@@ -190,7 +287,7 @@ export function registerTemplateRoutes(
   app.get("/template-runtime/templates", async (_request, reply) => {
     reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     return {
-      items: registry.list().map(template => ({
+      items: registry.list().filter(template => template.status === "enabled").map(template => ({
         manifest: template.manifest,
         status: template.status,
         source: template.source
@@ -276,7 +373,7 @@ form.addEventListener("submit",async event=>{
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
     const templateId = preferences.selectedTemplateId;
-    const registered = registry.list().find(item => item.manifest.id === templateId
+    const registered = registry.list().find(item => item.status === "enabled" && item.manifest.id === templateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
     const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
@@ -323,7 +420,7 @@ form.addEventListener("submit",async event=>{
         locale: "es",
         tenantScope: "lite",
         manifest: registered.manifest,
-        stylesheet: browserPackage.stylesheet,
+        stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         title: "Dashboard · Bee Cuore Lite",
         description: "Área de trabajo de Bee Cuore Lite.",
         brand: "Bee Cuore Lite",
@@ -342,7 +439,7 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/members")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
+    const template = registry.list().find(item => item.status === "enabled" && item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
     const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
@@ -762,7 +859,7 @@ form.addEventListener("submit",async event=>{
     const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
-    const publicTemplates = registry.list().filter(item => item.manifest.layouts.includes("public"));
+    const publicTemplates = registry.list().filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"));
     const selectedPublic = publicTemplates[0];
     const composition: ComponentCompositionNode = {
       componentId: "bee-ui-page",
