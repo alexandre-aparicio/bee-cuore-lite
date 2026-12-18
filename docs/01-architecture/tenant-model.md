@@ -10,7 +10,7 @@
 
 ## 2. Decisión principal
 
-Una instalación de Bee Cuore Lite mantiene exactamente un Tenant operativo. Ese Tenant es la única organización conceptual de la instalación; no existe entidad física `Organization` o `CustomerCompany` separada. El modelo físico de Locations sigue pendiente de aprobación.
+Una instalación de Bee Cuore Lite mantiene exactamente un Tenant operativo. Ese Tenant es la única organización conceptual de la instalación; no existe entidad física `Organization` o `CustomerCompany` separada. El modelo físico de Location, sus cardinalidades y permisos siguen bloqueados hasta aprobación explícita.
 
 Lite es **single-tenant** y conserva el concepto técnico de Tenant utilizado por Cuore. No se implementa todavía un scope `locationId` ni una entidad Location física.
 
@@ -55,7 +55,7 @@ Relaciona a un usuario con el Tenant y determina su rol y estado de acceso. Aunq
 |---|---|---|
 | Tenants por instalación/plataforma | Uno | Múltiples |
 | Organización separada | No existe; el Tenant es la única organización conceptual | CustomerCompany puede contener varios Tenants |
-| Locations | Pendiente de aprobación del modelo físico | Según el modelo V2 aprobado |
+| Locations | BLOQUEADO hasta aprobación explícita del modelo físico | Según el modelo V2 aprobado |
 | Identificador Tenant | Único y estable | Uno por organización |
 | Contexto activo | Fijo por instalación | Seleccionable y validado por backend |
 | Usuarios | Varios | Varios |
@@ -164,7 +164,7 @@ La migración concreta no está definida en este documento y requiere un diseño
 | Tenant interno en Lite | Se conserva |
 | Número de Tenants | Exactamente uno por instalación |
 | Organización | Una, vinculada al Tenant único |
-| Localizaciones | Varias, todas asignadas al Tenant único |
+| Location física | BLOQUEADO hasta aprobación explícita |
 | Usuarios | Varios |
 | Membership | Se conserva |
 | Contexto de Tenant | Fijo por instalación y validado por backend |
@@ -177,7 +177,7 @@ La migración concreta no está definida en este documento y requiere un diseño
 
 ## 12. Localizaciones y compatibilidad V2
 
-La capacidad multi-localización no convierte Lite en multi-tenant. El modelo físico de V2 mantiene la frontera de seguridad en `tenantId` y utiliza `locationId` como dimensión adicional de negocio/operación. Toda consulta por localización debe comprobar que esa localización pertenece al Tenant resuelto por el servidor. No se crea un Tenant por sede ni se permite cambiar el Tenant mediante un identificador de localización.
+Una futura capacidad de Location no convertiría Lite en multi-tenant. Sin embargo, hasta la aprobación explícita del modelo físico no se implementan `locationId`, consultas por localización, permisos, APIs ni UI. El único scope operativo Lite es el Tenant resuelto por el servidor.
 
 ## 13. Pendiente de implementación y verificación
 
