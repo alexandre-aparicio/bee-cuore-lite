@@ -55,7 +55,7 @@ Relaciona a un usuario con el Tenant y determina su rol y estado de acceso. Aunq
 |---|---|---|
 | Tenants por instalación/plataforma | Uno | Múltiples |
 | Organización separada | No existe; el Tenant es la única organización conceptual | CustomerCompany puede contener varios Tenants |
-| Locations | BLOQUEADO hasta aprobación explícita del modelo físico | Según el modelo V2 aprobado |
+| Location física | BLOQUEADO hasta aprobación explícita del modelo físico | BLOQUEADO hasta aprobación explícita del modelo físico |
 | Identificador Tenant | Único y estable | Uno por organización |
 | Contexto activo | Fijo por instalación | Seleccionable y validado por backend |
 | Usuarios | Varios | Varios |
