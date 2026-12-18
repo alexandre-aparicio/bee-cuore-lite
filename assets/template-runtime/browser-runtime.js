@@ -20,6 +20,7 @@ export class BeeLiteTemplateRuntime {
   #enabledTemplateIds = new Set();
   #serverPreferencesAvailable = false;
   #customCssRequestSequence = 0;
+  #appearanceSaveSequence = 0;
 
   constructor({ document = globalThis.document, fetcher = globalThis.fetch, tenantScope = null } = {}) {
     if (!document || typeof fetcher !== "function") {
@@ -85,6 +86,7 @@ export class BeeLiteTemplateRuntime {
       }
     }
     if (!this.#serverPreferencesAvailable) this.#enabledTemplateIds = new Set(next.keys());
+    await this.#syncServerAppearancePreference();
     const templatesResponse = await this.#fetch("/template-runtime/templates", { headers: { Accept: "application/json" } });
     if (!templatesResponse.ok) throw new Error("Unable to load Lite template navigation manifests");
     const templatesPayload = await templatesResponse.json();
@@ -158,7 +160,7 @@ export class BeeLiteTemplateRuntime {
     this.#syncAppearance();
   }
 
-  setDashboardMode(mode) {
+  setDashboardMode(mode, { persist = true } = {}) {
     if (mode !== "light" && mode !== "dark") return;
     this.#mode = mode;
     this.#sessionModes.set(this.#sessionKey(), mode);
@@ -170,6 +172,7 @@ export class BeeLiteTemplateRuntime {
       }
     }
     this.#syncAppearance();
+    if (persist && this.#serverPreferencesAvailable) void this.#persistServerAppearancePreference(mode);
   }
 
   toggleDashboardMode() {
@@ -198,6 +201,40 @@ export class BeeLiteTemplateRuntime {
     }
     void this.#syncTenantCustomCss(template.id);
     return this.#syncTemplateStylesheet(template, false);
+  }
+
+  async #syncServerAppearancePreference() {
+    if (!this.#serverPreferencesAvailable) return;
+    try {
+      const response = await this.#fetch("/tenant/appearance-preference", {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin"
+      });
+      if (!response.ok) return;
+      const preference = await response.json();
+      if (preference?.mode === "light" || preference?.mode === "dark") {
+        this.setDashboardMode(preference.mode, { persist: false });
+      }
+    } catch {
+      // The local preference remains available when the server cannot be reached.
+    }
+  }
+
+  async #persistServerAppearancePreference(mode) {
+    const sequence = ++this.#appearanceSaveSequence;
+    try {
+      const response = await this.#fetch("/tenant/appearance-preference", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ mode })
+      });
+      if (!response.ok || sequence !== this.#appearanceSaveSequence) return;
+      const payload = await response.json();
+      if (payload?.mode !== mode) throw new Error("Server did not confirm the appearance preference");
+    } catch {
+      // Keep the immediate local experience; a later page load can retry synchronization.
+    }
   }
 
   #isTemplateSurface() {
