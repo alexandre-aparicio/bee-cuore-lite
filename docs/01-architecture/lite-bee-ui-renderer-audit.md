@@ -153,3 +153,14 @@ No se ejecutaron builds, typechecks, tests, peticiones HTTP, navegador, GitHub A
 - No se ha añadido dependencia de Cuore ni se ha compartido su runtime.
 - Commits: `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, `a27a06654d77eac216879c82cc663541f1ea34c3`, `8f0e9d2b04d4084faa1933393a926095f696ebfe`, `95ae05e92ad0f5b109dd87b7337578448919df83` y `f1ef91e12e26ef3f89346ca3901df0a899510a8d`.
 - Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
+
+
+### SUR-07 — administración funcional de miembros del Tenant (18-12-2026)
+
+- Se añadió `GET /dashboard/members`, enlazada desde los tres manifests built-in. La página construye una composición Bee UI SSR con identidad, tabla de miembros, selección, controles de rol/estado, acciones e información de paginación.
+- La ruta está conectada a `MembershipAuthority` y `AccountAuthority`; el composition root registra la página y las rutas API de miembros. Los handlers por `pageId=dashboard-members` llaman a las APIs protegidas para cargar más miembros, actualizar rol y actualizar estado.
+- Las referencias de miembro y cursor son UUID efímeros enmascarados, con TTL y scope principal/Tenant. La API los resuelve en servidor; no expone IDs persistentes ni cursores Mongo. Las mutaciones requieren same-origin cuando usan cookie y las autoridades aplican permisos.
+- La paginación carga páginas adicionales sin devolver el cursor interno. Los controles Owner y roles personalizados protegidos quedan deshabilitados.
+- Referencias de commits: página `2c628b563cdc0065256294daf1bc9dbad65b2207`, navegación `bfb16b75f5d7b7d7d8ecab439e4737e356dcee9d`, handlers `f940c4bafb23f7fadd69f8e327506a22072aadbb`, referencias enmascaradas `87f365297bad7623aebbb63005f46e39e2420340` / `f7a5746ccfe3c66de8d31d7d8054e983dc3df7a8`, paginación `58b404ce85f56ce39d665a1accb13d657c639dd0` / `3a6ea6b24a629dc75ee9bb77b46c4c78a1ea1667`.
+- La gestión del sitio público también consume Bee UI y queda documentada en el apartado SUR-07 anterior.
+- Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
