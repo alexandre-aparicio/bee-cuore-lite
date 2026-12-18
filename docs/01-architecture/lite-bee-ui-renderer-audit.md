@@ -2,7 +2,7 @@
 
 Fecha: 17-12-2026  
 Rama: main  
-HEAD Lite al cierre de código previo a CMP-10: `d7193447096e56095a1c45a2ac1e85c481692ee4`; implementación CMP-10: `f0d987ac723ef9a443088cabd63f284896a0c3c0`.  
+HEAD Lite al cierre de código previo a CMP-10: `d7193447096e56095a1c45a2ac1e85c481692ee4`; implementación CMP-10: `8469438e005487556ec88f26bc54c6caf21632af`.  
 Referencia Cuore V2 consultada, solo lectura: 674d836d4cb8710748eb1e3d580a0605bdc6d048.
 
 ## Dictamen corregido
@@ -125,6 +125,7 @@ Estado: **HECHO estáticamente en Lite**. La ejecución HTTP y navegador permane
 
 - `renderCompositionFallbackToHtml()` genera un fallback SSR local, fijo y accesible con `role="alert"`, foco programático y botón Reintentar. No inserta mensajes de excepción ni stacks en el HTML.
 - `GET /dashboard` y `GET /dashboard/ui-reference` contienen los fallos de validación/renderizado y mantienen el shell de la superficie con el fallback local. Devuelven HTTP 500 sin filtrar detalles internos.
+- Si falla la propia envoltura SSR de Dashboard o UI Reference, la ruta responde con un error JSON genérico 500. Si falla también la envoltura de Public, responde 503 genérico en texto plano; ninguna de estas rutas devuelve la excepción ni el stack.
 - `GET /public` muestra el fallback dentro de la superficie pública si la composición publicada es inválida o el render falla; responde HTTP 503 y `Cache-Control: no-store`, evitando cachear una página de error como publicación válida.
 - `POST /template-runtime/validate-composition` devuelve HTTP 422 para composiciones inválidas. `POST /template-runtime/render-composition` devuelve 422 para validación fallida y un 500 genérico si el renderer falla; no expone stacks.
 - El bridge de intents captura excepciones síncronas y rechazos asíncronos de handlers. Sustituye solo el componente afectado por un fallback `role="alert"` con reintento; el error no rompe el resto del shell.
