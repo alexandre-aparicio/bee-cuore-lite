@@ -450,6 +450,18 @@ function renderSpecial(
   return null;
 }
 
+/**
+ * Accessible, local fallback used when a validated composition cannot be rendered.
+ * The message is intentionally fixed: internal exceptions and stacks never reach HTML.
+ */
+export function renderCompositionFallbackToHtml(): string {
+  return '<section class="bee-ui-error-state" data-bee-composition-fallback role="alert" tabindex="-1">'
+    + '<h2>No se pudo mostrar esta sección</h2>'
+    + '<p>La composición no está disponible en este momento. Puedes volver a intentarlo.</p>'
+    + '<button type="button" data-bee-fallback-retry>Reintentar</button>'
+    + '</section>';
+}
+
 export function renderCompositionToHtml(
   root: ComponentCompositionNode,
   manifest: TemplateManifest,
