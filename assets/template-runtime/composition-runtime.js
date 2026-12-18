@@ -165,14 +165,28 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard") {
 function initializeDialogs() {
   document.querySelectorAll('dialog[data-bee-component="bee-ui-dialog"][data-bee-open="true"]').forEach(dialog => {
     if (!(dialog instanceof HTMLDialogElement) || dialog.open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    let modal = false;
     try {
-      if (typeof dialog.showModal === "function") dialog.showModal();
+      if (typeof dialog.showModal === "function") { dialog.showModal(); modal = dialog.open; }
       else dialog.setAttribute("open", "");
     } catch {
       dialog.setAttribute("open", "");
     }
+    const firstFocusable = dialog.querySelector('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])');
+    firstFocusable?.focus();
     dialog.addEventListener("cancel", event => {
       if (dialog.getAttribute("data-bee-close-on-escape") === "false") event.preventDefault();
+    });
+    dialog.addEventListener("close", () => { if (opener?.isConnected) opener.focus(); });
+    dialog.addEventListener("keydown", event => {
+      if (event.key !== "Tab" || modal) return;
+      const items = Array.from(dialog.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+        .filter(item => item instanceof HTMLElement && item.offsetParent !== null);
+      if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
     dialog.addEventListener("click", event => {
       if (dialog.getAttribute("data-bee-close-on-backdrop") === "false") return;
