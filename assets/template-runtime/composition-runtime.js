@@ -207,7 +207,7 @@ document.addEventListener("keydown", event => {
 if (document.body?.getAttribute("data-bee-page-id") === "dashboard-public-site") {
   const pageId = "dashboard-public-site";
   const byId = id => document.getElementById(id);
-  const status = byId("bee-public-status");
+  const status = document.querySelector('[data-bee-component="bee-ui-notice"]');
   const announce = message => {
     if (status) {
       status.textContent = message;
