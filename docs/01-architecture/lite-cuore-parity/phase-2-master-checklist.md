@@ -32,7 +32,7 @@
 8. No contar tipos huérfanos, documentos, mocks, código no conectado o comportamiento existente solo en la otra edición como implementación.
 
 
-## 2. GOV — Gobierno, decisiones vinculantes y paridad
+## 1. GOV — Gobierno, decisiones vinculantes y paridad
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -44,14 +44,14 @@
 | GOV-06 | Respetar la decisión de no migrar datos V1 y conservar V1 intacta. | NO APLICA | NO APLICA | PARCIAL | PARCIAL | La especificación antigua aún menciona mapping/migración; sustituirlo por instalación nueva independiente y no migración. |
 | GOV-07 | No implementar Location sin aprobación explícita del modelo físico. | BLOQUEADO | BLOQUEADO | HECHO como decisión | HECHO como decisión | Contexto puede reservar el campo; no crear autoridad, colección, endpoints ni UI de Location. |
 
-## 3. EDT — Edition Profile
+## 2. EDT — Edition Profile
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | EDT-01 | Edition Profile estructural resuelto por configuración del servidor, no por el cliente. | HECHO | HECHO | HECHO | HECHO | src/core/edition/edition-profile.ts en ambos; límites de Tenant y Platform Identity distintos por edición. |
 | EDT-02 | Edition Profile no concede permisos ni entitlements comerciales. | PARCIAL | PARCIAL | HECHO | HECHO | Mantener el perfil como topología/estructura; capabilities y entitlements pertenecen a sus authorities posteriores. |
 
-## 4. INS — Identidad de instalación y Bootstrap
+## 3. INS — Identidad de instalación y Bootstrap
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -65,7 +65,7 @@
 | INS-08 | Readiness distingue bootstrap incompleto, recuperación requerida y Tenant/Owner activos. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Lite valida consistencia si bootstrap figura completed; falta contrato integral de readiness/diagnóstico para ambas ediciones. |
 | INS-09 | Ninguna credencial inicial, password o token aparece en logs, errores o telemetría. | NO VERIFICADO | NO VERIFICADO | PARCIAL | PARCIAL | Requiere revisión de todos los logs y ejecución controlada; no inferir por ausencia de logs visibles. |
 
-## 5. ACC — Account Authority y ciclo de vida de cuentas
+## 4. ACC — Account Authority y ciclo de vida de cuentas
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -74,21 +74,21 @@
 | ACC-03 | Password hashing versionado, salt aleatoria, comparación constante y parámetros explícitos. | HECHO | HECHO | HECHO | HECHO | Scrypt y versión 1 en ambos repositorios; no compartir implementación física. |
 | ACC-04 | Deshabilitar una cuenta invalida sesiones y evita nuevas emisiones. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Session Authority comprueba estado de cuenta al resolver; completar y verificar invalidación inmediata en todos los canales. |
 
-## 6. CRED — Credenciales y contraseñas
+## 5. CRED — Credenciales y contraseñas
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | CRED-01 | Cambio autenticado de contraseña con verificación de contraseña actual y revocación de sesiones. | PARCIAL | HECHO | PARCIAL | PARCIAL | Lite implementa /auth/password y revoca sesiones; comprobar paridad de endpoint y comportamiento en Cuore. |
 | CRED-02 | Recuperación de contraseña/Owner con token de un solo uso, hash, caducidad, límites y auditoría. | NO HECHO | NO HECHO | PARCIAL | PARCIAL | No se encontró flujo conectado completo. Definir recuperación segura sin endpoint secreto universal. |
 
-## 7. AUTH — Autenticación, login y protección contra abuso
+## 6. AUTH — Autenticación, login y protección contra abuso
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | AUTH-01 | Login local crea sesión solo tras validar cuenta, credencial, Tenant y Membership. | HECHO | HECHO | PARCIAL | PARCIAL | Rutas /auth/login en ambas ediciones; validar diferencias de rate limit, cookie, proxy y errores. |
 | AUTH-02 | Rate limiting de login y operaciones sensibles, con IP de cliente obtenida de proxy confiable. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Lite tiene LoginRateLimitAuthority; Cuore usa estado de fallos en memoria en la ruta observada. Falta política de proxy y garantías multi-instancia. |
 
-## 8. IDN — Bee Identity y federación de identidades
+## 7. IDN — Bee Identity y federación de identidades
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -96,7 +96,7 @@
 | IDN-01 | Bee Identity posee Parties y atributos personales/empresariales, separado de Account. | NO HECHO | NO HECHO | PARCIAL | PARCIAL | Account no equivale a Party; evitar duplicar personas/empresas en Accounts o módulos. |
 | IDN-02 | Bee Relationships posee relaciones tipadas y temporales entre Parties. | NO HECHO | NO HECHO | PARCIAL | PARCIAL | No se encontró owner/runtime de Relationships implementado en estos repositorios. |
 
-## 9. SES — Session Authority y ciclo de vida de sesiones
+## 8. SES — Session Authority y ciclo de vida de sesiones
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -110,7 +110,7 @@
 | SES-08 | Límites de duración, sesiones simultáneas y política de expiración deslizante. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Hay límites de lifetime; no se acredita política completa de expiración absoluta/deslizante y concurrencia. |
 | SES-09 | Suspensión de Tenant/cuenta revoca o bloquea sesiones en HTTP, streams, jobs y dispositivos. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Session Authority cubre resolución HTTP; falta propagación a canales asíncronos/realtime y credenciales derivadas. |
 
-## 10. MEM — Membership y ciclo de vida de miembros
+## 9. MEM — Membership y ciclo de vida de miembros
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -120,7 +120,7 @@
 | MEM-04 | Cambio de Tenant activo en Cuore exige Membership y autorización del Tenant destino. | PARCIAL | NO APLICA | PARCIAL | HECHO como diferencia | Lite resuelve su único Tenant; Cuore necesita selector/cambio seguro si hay varias memberships. |
 | MEM-05 | Referencias públicas de miembros/cursors son opacas, acotadas y no autorizan por sí mismas. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | Referencias efímeras en rutas de miembros; owner vuelve a autorizar. Verificar expiración y scope en ejecución. |
 
-## 11. ROLE — Roles, Owner e invitaciones
+## 10. ROLE — Roles, Owner e invitaciones
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -128,14 +128,14 @@
 | ROLE-02 | Owner único por Tenant y protección atómica del último Owner. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Lite tiene índice parcial único y bootstrap Owner; falta ciclo completo de transferencia/último Owner. Cuore permite Owner por Tenant; falta probar invariantes globales. |
 | ROLE-03 | Invitación, aceptación, expiración, revocación y reenvío de invitaciones. | NO HECHO | NO HECHO | PARCIAL | PARCIAL | No se encontró flujo completo conectado. |
 
-## 12. TEN — Tenant Authority y ciclo de vida del Tenant
+## 11. TEN — Tenant Authority y ciclo de vida del Tenant
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | TEN-01 | Tenant Authority posee creación, estado, activación y consulta de Tenant. | PARCIAL | PARCIAL | HECHO | HECHO | Autoridades conectadas; lifecycle completo, auditoría y recuperación requieren revisión adicional. |
 | TEN-02 | Tenant suspendido/archivado impide nuevas sesiones y operaciones y define reactivación segura. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Estados y checks existen; completar efectos sobre sesiones, recursos, jobs y credenciales. |
 
-## 13. ORG — Topología de organizaciones y límites por edición
+## 12. ORG — Topología de organizaciones y límites por edición
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -144,13 +144,13 @@
 | ORG-03 | Lite no tiene entidad Organization/CustomerCompany separada: Tenant es su única organización conceptual. | NO APLICA | HECHO como decisión de modelo | HECHO como diferencia | HECHO | No crear Organization Lite para imitar la topología de Cuore. |
 | ORG-04 | Super Organization, Platform User y Platform Membership permanecen fuera del Tenant cliente. | HECHO estáticamente | NO APLICA | HECHO | HECHO como diferencia | Cuore dispone de autoridades de plataforma separadas; Lite no implementa plataforma. |
 
-## 14. LOC — Locations — bloqueado hasta aprobación
+## 13. LOC — Locations — bloqueado hasta aprobación
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
 | LOC-01 | Location Authority, modelo físico, membership y transferencia de Location. | BLOQUEADO | BLOQUEADO | HECHO como decisión | HECHO como decisión | Pendiente de aprobación explícita del modelo físico. No implementar por ahora. |
 
-## 15. CTX — Execution Context y propagación a consumidores
+## 14. CTX — Execution Context y propagación a consumidores
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -161,7 +161,7 @@
 | CTX-05 | Contexto Platform separado de Tenant Context y sin tenantId. | HECHO estáticamente | NO APLICA | HECHO | HECHO como diferencia | Cuore PlatformMembership/Session scope; Lite no emite Platform Context. |
 | CTX-06 | Location context solo puede activarse después de membership/autoridad Location aprobada. | BLOQUEADO | BLOQUEADO | HECHO como decisión | HECHO como decisión | El campo opcional del contrato no habilita autoridad física. |
 
-## 16. PUB — Resolución pública y dominios
+## 15. PUB — Resolución pública y dominios
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -170,7 +170,7 @@
 | PUB-03 | Fast path público: lookup acotado, proyección publicada y sin consultas innecesarias de Membership/ACL/módulos. | PARCIAL | PARCIAL | HECHO | PARCIAL | No fijar SLO numérico sin mediciones; comprobar que Lite resuelve su único Tenant sin discovery multi-tenant. |
 | PUB-04 | Super Empresa pública se resuelve en registry de plataforma, nunca como Tenant ficticio. | HECHO estáticamente | NO APLICA | HECHO | HECHO como diferencia | Exclusivo de Cuore. |
 
-## 17. DAT — Persistencia, integridad y auditoría
+## 16. DAT — Persistencia, integridad y auditoría
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -179,7 +179,7 @@
 | DAT-03 | Auditoría durable de bootstrap, cambios de identidad, Membership, Tenant y Platform. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Cuore tiene auditoría de plataforma en parte del Control Plane; falta cobertura común y eventos durables de todos los owners. |
 | DAT-04 | Workflows cross-owner son idempotentes, recuperables y con compensación/reconciliación explícita. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | BootstrapCoordinator ofrece lease/checkpoints; completar su uso en provisionamiento y recuperación de cada autoridad. |
 
-## 18. SEC — Seguridad, MFA y recuperación
+## 17. SEC — Seguridad, MFA y recuperación
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -189,7 +189,7 @@
 | SEC-04 | Separación de claves para firma, cifrado, tokens y referencias opacas; rotación y versionado. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | La auditoría V1 lo exige; confirmar implementación en owners y configuración de cada edición. |
 | SEC-05 | Protección frente a takeover de bootstrap, replay, enumeración, CSRF y abuso de login. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Hay lease/fencing, controles same-origin y rate limits parciales; falta prueba adversarial integral. |
 
-## 19. DOC — Documentación y cierre de paridad
+## 18. DOC — Documentación y cierre de paridad
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -199,7 +199,7 @@
 | DOC-04 | Matriz de paridad refleja contratos comunes y diferencias de edición autorizadas. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Registrar por requisito evidencia concreta de ambos repositorios y la razón de cada NO APLICA. |
 | DOC-05 | Inventario de API/commands y ownership por autoridad completo. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | No declarar una authority terminada si sus rutas/consumidores no están conectados. |
 
-## 20. VER — Verificación y gates de aceptación
+## 19. VER — Verificación y gates de aceptación
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
@@ -212,7 +212,7 @@
 | VER-07 | Despliegue independiente, health/readiness, backup y rollback de ambas ediciones. | NO VERIFICADO | NO VERIFICADO | HECHO como gate | HECHO como gate | V1 debe permanecer intacta; despliegues requieren autorización expresa. |
 | VER-08 | Comparación de comportamiento y contratos Cuore/Lite con diferencias aprobadas. | NO VERIFICADO | NO VERIFICADO | HECHO como gate | HECHO como gate | La fase conjunta no se cierra si una edición falla un requisito común. |
 
-## 21. Orden obligatorio de ejecución
+## 20. Orden obligatorio de ejecución
 
 1. GOV-04/05 y DOC-02/03: reconciliar especificación y evidencias con las decisiones vigentes.
 2. INS-04..09 y DAT-02/04: cerrar bootstrap/readiness, preflight y recuperación antes de ampliar flujos.
@@ -226,7 +226,7 @@
 10. DAT-01..04 y DOC-01..05: reconciliar integridad, auditoría, ownership, rutas y evidencia.
 11. VER-02..08: ejecutar gates solo con autorización expresa.
 
-## 22. Criterio de cierre de Fase 2
+## 21. Criterio de cierre de Fase 2
 
 La Fase 2 solo se cierra cuando:
 - todos los requisitos comunes están HECHO en código independiente en Cuore y Lite;
