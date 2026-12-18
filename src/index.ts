@@ -17,7 +17,8 @@ import {
 import { registerAuthenticationRoutes } from "./core/authentication/authentication-routes.js";
 import { connectMongo } from "./core/persistence/mongo-connection.js";
 import { registerHealthRoutes } from "./core/health/health-routes.js";
-import { createBuiltinTemplateRegistry } from "./template-runtime/registry/builtin-template-manifests.js";
+import { createBuiltinTemplateRegistry, BUILTIN_TEMPLATE_MANIFESTS } from "./template-runtime/registry/builtin-template-manifests.js";
+import { LiteTemplatePackageAuthority } from "./template-runtime/registry/template-package-authority.js";
 import { registerTemplateRoutes } from "./template-runtime/http/template-routes.js";
 import { TenantTemplateAuthority } from "./template-runtime/registry/tenant-template-authority.js";
 import { LitePublicSiteAuthority } from "./template-runtime/registry/public-site-authority.js";
@@ -72,11 +73,15 @@ async function start(): Promise<void> {
     registerAuthenticationRoutes(app, accountAuthority, credentialAuthority, sessionAuthority, tenantAuthority, membershipAuthority, loginRateLimitAuthority);
 
     const templateRegistry = createBuiltinTemplateRegistry();
+    const packageAuthority = new LiteTemplatePackageAuthority(database.db, templateRegistry);
+    await packageAuthority.ensureIndexes();
+    await packageAuthority.initializeBuiltins(BUILTIN_TEMPLATE_MANIFESTS);
+    await packageAuthority.restorePackages();
     const tenantTemplateAuthority = new TenantTemplateAuthority(database.db, templateRegistry, membershipAuthority);
     await tenantTemplateAuthority.ensureIndexes();
     const publicSiteAuthority = new LitePublicSiteAuthority(database.db);
     await publicSiteAuthority.ensureIndexes();
-    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority, publicSiteAuthority, membershipAuthority, accountAuthority);
+    registerTemplateRoutes(app, templateRegistry, sessionAuthority, tenantTemplateAuthority, publicSiteAuthority, membershipAuthority, accountAuthority, packageAuthority);
 
     registerHealthRoutes(app, {
       async ping() {
