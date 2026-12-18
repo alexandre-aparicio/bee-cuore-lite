@@ -2,8 +2,10 @@
 
 - Autoridad normativa: Bee Cuore `v2`.
 - Repositorio de adopción: `bee-cuore-lite`, rama `main`.
-- Estado: inventario histórico de decisiones y auditorías anteriores. Las referencias a core compartido, entidad Organization de Lite y ausencia de runtime están supersedidas por el addendum normativo del 2026-12-17 y por [FIX Lite](fix-lite-parity.md).
-- Regla: no copiar ni bifurcar el Core para compensar la ausencia de runtime.
+- Estado: inventario de decisiones y auditorías históricas; el estado ejecutable actual se rige por el [TODO maestro de Fase 2](lite-cuore-parity/phase-2-master-checklist.md).
+- Referencia de adopción: Bee Cuore V2, rama v2; implementación Lite independiente en main.
+- Las referencias a core compartido, entidad Organization de Lite y ausencia de runtime están supersedidas por las decisiones normativas vigentes y por [FIX Lite](fix-lite-parity.md).
+- Regla: no copiar ni bifurcar el Core de Cuore; replicar independientemente los contratos y comportamientos aceptados.
 
 ## 1. Perfil Lite no negociable
 
