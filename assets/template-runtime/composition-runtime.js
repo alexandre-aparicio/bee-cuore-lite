@@ -338,6 +338,67 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard-public-site")
   });
 }
 
+if (document.body?.getAttribute("data-bee-page-id") === "dashboard-members") {
+  const memberSelect = document.getElementById("bee-member-target");
+  const roleSelect = document.getElementById("bee-member-role");
+  const statusSelect = document.getElementById("bee-member-status");
+  const statusNode = document.getElementById("bee-members-status");
+  const actions = Array.from(document.querySelectorAll(".bee-ui-form-actions .bee-ui-action-button"));
+  let selectedMember = "";
+  const setControls = enabled => {
+    if (roleSelect) roleSelect.disabled = !enabled;
+    if (statusSelect) statusSelect.disabled = !enabled;
+    actions.forEach(button => { button.disabled = !enabled; });
+  };
+  setControls(false);
+  registerIntentHandlers("dashboard-members", {
+    "member-selected": detail => {
+      selectedMember = typeof detail.eventPayload === "string" ? detail.eventPayload : "";
+      const selectedOption = memberSelect?.selectedOptions?.[0];
+      const enabled = Boolean(selectedMember && selectedOption && !selectedOption.disabled);
+      setControls(enabled);
+    },
+    "update-member-role": async () => {
+      if (!selectedMember || !roleSelect?.value) return;
+      setControls(false);
+      if (statusNode) statusNode.textContent = "Guardando rol…";
+      try {
+        const response = await fetch("/tenant/members/" + encodeURIComponent(selectedMember) + "/role", {
+          method: "PATCH", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ role: roleSelect.value })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "No se pudo actualizar el rol.");
+        if (statusNode) statusNode.textContent = "Rol actualizado.";
+        window.setTimeout(() => window.location.reload(), 500);
+      } catch (error) {
+        if (statusNode) statusNode.textContent = error instanceof Error ? error.message : "No se pudo actualizar el rol.";
+        setControls(true);
+      }
+    },
+    "update-member-status": async () => {
+      if (!selectedMember || !statusSelect?.value) return;
+      setControls(false);
+      if (statusNode) statusNode.textContent = "Guardando estado…";
+      try {
+        const response = await fetch("/tenant/members/" + encodeURIComponent(selectedMember) + "/status", {
+          method: "PATCH", credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ status: statusSelect.value })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "No se pudo actualizar el estado.");
+        if (statusNode) statusNode.textContent = "Estado actualizado.";
+        window.setTimeout(() => window.location.reload(), 500);
+      } catch (error) {
+        if (statusNode) statusNode.textContent = error instanceof Error ? error.message : "No se pudo actualizar el estado.";
+        setControls(true);
+      }
+    }
+  });
+}
+
 if (document.body?.getAttribute("data-bee-page-id") === "dashboard-ui-reference") {
   const status = document.getElementById("bee-ui-reference-status");
   const announce = message => { if (status) status.textContent = message; };
