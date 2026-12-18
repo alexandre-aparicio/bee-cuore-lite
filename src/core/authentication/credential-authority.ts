@@ -63,6 +63,14 @@ export class CredentialAuthority {
         { accountId: 1, createdAt: -1 },
         { name: "lite_password_recovery_tokens_account_created" }
       ),
+      this.recoveryTokens.createIndex(
+        { accountId: 1 },
+        {
+          unique: true,
+          partialFilterExpression: { consumedAt: null },
+          name: "lite_password_recovery_tokens_one_active_per_account"
+        }
+      ),
       this.auditEvents.createIndex(
         { accountId: 1, createdAt: -1 },
         { name: "lite_credential_audit_events_account_created" }
@@ -182,7 +190,7 @@ export class CredentialAuthority {
     });
     if (recent >= 3) throw new Error("Password recovery rate limit exceeded");
     await this.recoveryTokens.updateMany(
-      { accountId: id, consumedAt: null, expiresAt: { $gt: now } },
+      { accountId: id, consumedAt: null },
       { $set: { consumedAt: now } }
     );
     const token = randomBytes(32).toString("base64url");
