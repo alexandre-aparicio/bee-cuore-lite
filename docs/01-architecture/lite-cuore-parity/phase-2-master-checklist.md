@@ -78,8 +78,8 @@
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
-| CRED-01 | Cambio autenticado de contraseña con verificación de contraseña actual y revocación de sesiones. | PARCIAL | HECHO | PARCIAL | PARCIAL | Lite implementa /auth/password y revoca sesiones; comprobar paridad de endpoint y comportamiento en Cuore. |
-| CRED-02 | Recuperación de contraseña/Owner con token de un solo uso, hash, caducidad, límites y auditoría. | NO HECHO | NO HECHO | PARCIAL | PARCIAL | No se encontró flujo conectado completo. Definir recuperación segura sin endpoint secreto universal. |
+| CRED-01 | Cambio autenticado de contraseña con verificación de contraseña actual y revocación de sesiones. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | Ambas ediciones exponen POST /auth/password; validan sesión humana, contraseña actual, política 12–1024, compare-and-set y revocación de todas las sesiones. Cuore añade el endpoint; Lite conserva el suyo y registra updatedAt. Sin verificación HTTP/concurrencia. |
+| CRED-02 | Recuperación de contraseña/Owner con token de un solo uso, hash, caducidad, límites y auditoría. | PARCIAL | PARCIAL | HECHO | HECHO | Credential Authority genera token aleatorio de 256 bits, persiste solo SHA-256, expira en 30 min, limita a 3/account/h, consume atómicamente una vez y audita solicitud/finalización. Falta adaptador de entrega de correo, endpoints anti-enumeración/confirmación y revocación de sesiones tras reset; no exponer token en API. |
 
 ## 6. AUTH — Autenticación, login y protección contra abuso
 
@@ -307,3 +307,13 @@ La Fase 2 solo se cierra cuando:
 - **Límites:** no se añadió endpoint administrativo de disable, registro público, recuperación, MFA ni federación; no son requisitos ACC-01..04 y permanecen en sus bloques correspondientes.
 - **Verificación:** inspección estática de authorities, wiring en constructores e índices. No se ejecutaron tests, build, typecheck, MongoDB, pruebas concurrentes, HTTP ni navegador.
 - **Resultado:** ACC-01..04 cerrados estáticamente en ambas implementaciones; los gates de ejecución/concurrencia permanecen NO VERIFICADOS.
+
+
+## 29. Auditoría CRED — 18-12-2026
+
+- **CRED-01:** HECHO estáticamente en ambas ediciones. Cuore incorpora `POST /auth/password`; Lite conserva el endpoint ya conectado. Ambos validan sesión humana, contraseña actual, política de longitud, rechazo de reutilización, compare-and-set de la credencial y revocación de todas las sesiones. La cookie se invalida cuando el transporte es cookie. Los cambios correctos dejan evento de auditoría sin material secreto.
+- **CRED-02:** PARCIAL en ambas ediciones. Las authorities implementan emisión de token de recuperación, persistencia solo del hash SHA-256, caducidad de 30 minutos, un token activo por cuenta, límite de tres solicitudes por cuenta/hora, consumo atómico de un solo uso y auditoría. El token claro solo se devuelve a un llamador interno para entrega externa.
+- **Bloqueo de cierre CRED-02:** no existe en ninguno de los repositorios un proveedor/canal de correo transaccional configurado. No se expone el token en una respuesta pública ni se finge una entrega. Faltan adaptador de entrega, rutas de solicitud/confirmación con anti-enumeración y revocación de sesiones tras recuperación. Se mantiene PARCIAL hasta integrar esos componentes.
+- **Documentación:** `phase-2-credential-authority.md` creada idéntica en ambos repositorios y enlazada como evidencia de CRED.
+- **Paridad:** ambas ediciones tienen las mismas garantías estáticas en Credential Authority; los almacenes y runtimes permanecen independientes. Lite no implementa recuperación de Platform/Super Admin.
+- **Verificación:** inspección estática de authorities, rutas y wiring. No se ejecutaron build, typecheck, tests, MongoDB, concurrencia, HTTP, navegador ni despliegues.
