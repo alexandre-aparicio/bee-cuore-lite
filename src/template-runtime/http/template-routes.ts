@@ -433,6 +433,7 @@ form.addEventListener("submit",async event=>{
         tenantScope: "lite",
         manifest: registered.manifest,
         stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Dashboard · Bee Cuore Lite",
         description: "Área de trabajo de Bee Cuore Lite.",
         brand: "Bee Cuore Lite",
@@ -589,6 +590,7 @@ form.addEventListener("submit",async event=>{
     const html = renderTemplateSurface({
       surface: "dashboard", pageId: "dashboard-members", locale: "es", tenantScope: "lite",
       manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity,
       title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
       brand: "Bee Cuore Lite", templateSelector: true, content
     });
@@ -715,6 +717,7 @@ form.addEventListener("submit",async event=>{
       html = renderTemplateSurface({
         surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
         brand: "Bee Cuore Lite", templateSelector: true, content
       });
@@ -758,6 +761,7 @@ form.addEventListener("submit",async event=>{
       tenantScope: "lite",
       manifest: registered.manifest,
       stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity,
       title: "Configuración · Bee Cuore Lite",
       description: "Configuración de la instalación.",
       brand: "Bee Cuore Lite",
@@ -940,6 +944,7 @@ form.addEventListener("submit",async event=>{
       html = renderTemplateSurface({
         surface: "dashboard", pageId: "dashboard-public-site", locale: "es", tenantScope: "lite",
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Sitio público · Bee Cuore Lite", description: "Gestión del sitio público.",
         brand: "Bee Cuore Lite", templateSelector: true, content
       });
@@ -968,7 +973,8 @@ form.addEventListener("submit",async event=>{
       try {
         html = renderTemplateSurface({
           surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet, title: publication.title,
+          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
           description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
           pageId: "public-site", content: renderCompositionFallbackToHtml()
         });
@@ -979,7 +985,8 @@ form.addEventListener("submit",async event=>{
       try {
         html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
           surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet, title: publication.title,
+          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
           description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
           pageId: "public-site",
           content: renderCompositionToHtml(publication.composition, registered.manifest, {
@@ -995,7 +1002,8 @@ form.addEventListener("submit",async event=>{
         try {
           html = renderTemplateSurface({
             surface: "public", locale: publication.locale, manifest: registered.manifest,
-            stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet, title: publication.title,
+            stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+        stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
             description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
             pageId: "public-site", content: renderCompositionFallbackToHtml()
           });
