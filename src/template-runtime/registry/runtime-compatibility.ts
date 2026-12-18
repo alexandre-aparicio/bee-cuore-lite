@@ -1,5 +1,9 @@
 export const LITE_TEMPLATE_RUNTIME_VERSION = "1.0.0";
 
+export function isSemanticVersion(value: string): boolean {
+  return parseVersion(value) !== null;
+}
+
 function parseVersion(value: string): readonly [number, number, number] | null {
   const match = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value);
   if (!match) return null;
