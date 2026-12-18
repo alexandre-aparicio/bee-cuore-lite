@@ -179,7 +179,6 @@ export function registerMemberRoutes(
       const accountsById = new Map(
         (await accounts.findManyByIds(page.items.map(item => item.userId)))
           .map(account => [account._id, {
-            id: account._id,
             email: account.email,
             displayName: account.displayName,
             status: account.status
@@ -214,7 +213,7 @@ export function registerMemberRoutes(
     schema: {
       params: {
         type: "object", required: ["memberMask"], additionalProperties: false,
-        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, format: "uuid" } }
+        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" } }
       },
       body: {
         type: "object", required: ["role"], additionalProperties: false,
@@ -245,7 +244,7 @@ export function registerMemberRoutes(
     schema: {
       params: {
         type: "object", required: ["memberMask"], additionalProperties: false,
-        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, format: "uuid" } }
+        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" } }
       },
       body: {
         type: "object", required: ["status"], additionalProperties: false,
