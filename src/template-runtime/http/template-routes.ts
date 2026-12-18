@@ -998,6 +998,7 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/public")}`);
     const preferences = await tenantTemplates.get(context);
+    const appearanceMode = await tenantTemplates.getAppearanceMode(context);
     const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
     const template = resolvedTemplate.template;
     const browserPackage = resolvedTemplate.browserPackage;
@@ -1071,7 +1072,7 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-public-site", tenantScope: "lite",
+        surface: "dashboard", pageId: "dashboard-public-site", tenantScope: "lite", initialMode: appearanceMode,
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Sitio público · Bee Cuore Lite", description: "Gestión del sitio público.",
