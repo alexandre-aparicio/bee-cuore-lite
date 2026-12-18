@@ -70,7 +70,8 @@ function isTemplateActionIntentBinding(value: unknown): value is TemplateActionI
     || !/^[a-z][a-z0-9-]*$/.test(value.actionId)
     || (value.forwardEventPayload !== undefined && typeof value.forwardEventPayload !== "boolean")) return false;
   if (value.payload === undefined) return true;
-  if (!isPlainRecord(value.payload) || Object.keys(value.payload).length > 50) return false;
+  if (!isPlainRecord(value.payload) || Object.keys(value.payload).length > 50
+    || (value.forwardEventPayload === true && Object.prototype.hasOwnProperty.call(value.payload, "eventPayload"))) return false;
   return Object.entries(value.payload).every(([key, binding]) =>
     /^[A-Za-z][A-Za-z0-9_]*$/.test(key) && !UNSAFE_PROP_KEYS.has(key) && isTemplateValueBinding(binding)
   );
@@ -84,7 +85,7 @@ export function validateComposition(
   const issues: CompositionIssue[] = [];
   let visitedNodes = 0;
 
-  const visit = (node: ComponentCompositionNode, path: string, depth: number): void => {
+  const visit = (node: ComponentCompositionNode, path: string, depth: number, allowSlotKey = false): void => {
     visitedNodes += 1;
     if (!node || typeof node !== "object" || Array.isArray(node)) {
       issues.push({ path, message: "Composition node must be an object" });
@@ -101,9 +102,12 @@ export function validateComposition(
       return;
     }
 
-    const unexpectedNodeKeys = Object.keys(node).filter(key => !["componentId", "props", "bindings", "slots"].includes(key));
+    const unexpectedNodeKeys = Object.keys(node).filter(key => !["componentId", "props", "bindings", "slots", "slotKey"].includes(key));
     if (unexpectedNodeKeys.length) {
       issues.push({ path, message: `Composition node contains undeclared keys: ${unexpectedNodeKeys.join(", ")}` });
+    }
+    if (node.slotKey !== undefined && (!allowSlotKey || typeof node.slotKey !== "string" || !/^[a-z][a-zA-Z0-9_-]{0,63}$/.test(node.slotKey))) {
+      issues.push({ path, message: "slotKey is only allowed as a valid key inside a template slot" });
     }
     if (typeof node.componentId !== "string" || !/^[a-z][a-z0-9-]*$/.test(node.componentId)) {
       issues.push({ path, message: "Composition componentId must be a valid component identifier" });
@@ -193,6 +197,25 @@ export function validateComposition(
         return;
       }
     }
+    const activeTemplateInputs = (component.slotContracts ?? [])
+      .filter(slot => slot.mode === "template" && (node.slots?.[slot.name]?.length ?? 0) > 0)
+      .map(slot => slot.input);
+    if (activeTemplateInputs.some(input =>
+      Object.prototype.hasOwnProperty.call(node.props ?? {}, input)
+      || Object.prototype.hasOwnProperty.call(node.bindings?.props ?? {}, input)
+    )) {
+      issues.push({ path, message: "Template slots cannot be combined with a literal or bound value for the same component input" });
+    }
+    const partContracts = (component.slotContracts ?? []).filter(slot => slot.mode === "part");
+    const selectedPartInputs = new Set(Object.keys(node.slots ?? {})
+      .map(name => partContracts.find(slot => slot.name === name)?.input)
+      .filter((input): input is string => typeof input === "string"));
+    if (partContracts.some(slot => selectedPartInputs.has(slot.input) && (
+      Object.prototype.hasOwnProperty.call(node.props ?? {}, slot.input)
+      || Object.prototype.hasOwnProperty.call(node.bindings?.props ?? {}, slot.input)
+    ))) {
+      issues.push({ path, message: "Part slots cannot be combined with a literal or bound value for the same component input" });
+    }
     const slotEntries = Object.entries(node.slots ?? {});
     if (slotEntries.length > 64) {
       issues.push({ path, message: "Component exposes too many populated slots" });
@@ -218,20 +241,35 @@ export function validateComposition(
         }
         continue;
       }
+      if (slotContract.mode === "part") {
+        if (children.length) {
+          issues.push({ path, message: `Part slot '${slotName}' on ${component.id} is selected by presence and must not contain child nodes` });
+        }
+        continue;
+      }
       if (slotContract.cardinality === "one" && children.length > 1) {
         issues.push({ path, message: `Slot '${slotName}' on ${component.id} accepts at most one child` });
         continue;
       }
-      if (slotContract.mode === "template" && children.length === 0) {
-        issues.push({ path, message: `Template slot '${slotName}' on ${component.id} requires a template composition` });
-        continue;
+      if (slotContract.mode === "template" && children.length) {
+        if (slotContract.input === "templates") {
+          const keys = children.map(child => child && typeof child === "object" ? child.slotKey : undefined);
+          if (keys.some(key => typeof key !== "string" || !/^[a-z][a-zA-Z0-9_-]{0,63}$/.test(key))
+            || new Set(keys).size !== keys.length) {
+            issues.push({ path, message: `Template slot '${slotName}' requires unique slotKey values for its keyed templates` });
+            continue;
+          }
+        } else if (children.length !== 1 || children[0]?.slotKey !== undefined) {
+          issues.push({ path, message: `Template slot '${slotName}' accepts exactly one unkeyed template definition` });
+          continue;
+        }
       }
       for (let index = 0; index < children.length; index += 1) {
         if (!(index in children)) {
           issues.push({ path: `${path}.slots.${slotName}[${index}]`, message: "Slot child entry must not be empty" });
           continue;
         }
-        visit(children[index], `${path}.slots.${slotName}[${index}]`, depth + 1);
+        visit(children[index], `${path}.slots.${slotName}[${index}]`, depth + 1, slotContract.mode === "template");
       }
     }
   };
