@@ -802,7 +802,7 @@ form.addEventListener("submit",async event=>{
               { componentId: "bee-ui-action-button", props: { label: "Retirar publicación", variant: "danger" },
                 bindings: { actions: { requested: { kind: "intent", actionId: "unpublish-public-site" } } } }
             ]}},
-            { componentId: "bee-ui-notice", props: { role: "status", tone: "info" }, slots: { default: [{ componentId: "bee-ui-page-description", props: { description: "Cargando el estado del sitio público…" } }] } }
+            { componentId: "bee-ui-notice", props: { role: "status", tone: "info" }, slots: { default: [{ componentId: "bee-ui-page-identity", props: { description: "Cargando el estado del sitio público…" } }] } }
           ]}},
           { componentId: "bee-ui-catalog", props: { view: "table" }, slots: { table: [
             { componentId: "bee-ui-catalog-table", props: {
