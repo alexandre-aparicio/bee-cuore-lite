@@ -1,5 +1,7 @@
 # Alineación arquitectónica con Bee Cuore V2
 
+> **Corrección normativa (2026-12-18):** las secciones históricas que describen un core físico, motores o runtimes compartidos quedan supersedidas por la sección final «Corrección normativa — dos runtimes independientes». La decisión vigente es dos repositorios, implementaciones y runtimes independientes, con paridad contractual y funcional. Bee Cuore V2 es referencia de contratos; Lite no importa ni ejecuta su core. Las tablas históricas de esta propuesta no prueban implementación ni dependencia compartida.
+
 - **Rama:** `main` (documentación consolidada).
 - **Repositorio de referencia:** `alexandre-aparicio/Bee-cuore`, rama `v2`.
 - **Repositorio destino:** `alexandre-aparicio/bee-cuore-lite`.
