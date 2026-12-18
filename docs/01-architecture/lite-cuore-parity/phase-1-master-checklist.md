@@ -113,7 +113,7 @@
 | UI-13 | Registro único de renderers visuales. | HECHO — registry Angular de 41 IDs | HECHO — registry SSR independiente de 41 IDs | Los registros no importan entre sí y cubren exactamente el catálogo neutral. |
 | UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | HECHO estáticamente — 41/41 | HECHO estáticamente — 41/41 | Catálogo, allowlists públicas y registro de renderer cubren los mismos 41 IDs; allowlists de props idénticas. Verificación de ejecución NO VERIFICADA. |
 | UI-15 | No duplicar componentes por template. | HECHO como arquitectura | HECHO estáticamente — renderer único independiente del skin | Aura, Aura Unstyled y Obsidian cambian presentación, no catálogo ni lógica del renderer. |
-| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — falta auditoría de adopción completa | PARCIAL — falta auditoría de adopción completa | Los componentes no deben acceder a repositorios, DB ni autoridades; handlers/allowlists pertenecen a cada página. |
+| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — falta auditoría de adopción completa | HECHO estáticamente — renderer neutral puro; negocio en rutas/páginas | `core-ui-renderer.registry.ts` contiene solo metadatos/registry; `composition-renderer.ts` no importa DB, authorities, request ni APIs; las rutas/páginas invocan Membership, Account, TenantTemplate y PublicSite authorities. |
 
 **Inventario localizado en Cuore:** `apps/web/src/app/ui/components/` y `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. Catálogo, allowlist de props y registry Angular contienen exactamente 41 IDs.
 
@@ -483,3 +483,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - CSS-08: el modo se determina por estado explícito del runtime (`light`/`dark`) y preferencia local scoped; el runtime publica `data-bee-active-mode` y los tres CSS seleccionan la paleta mediante ese atributo. No se encontró uso de `prefers-color-scheme` ni detección automática del sistema.
 - CSS-09: Aura, Aura Unstyled y Obsidian declaran `defaultMode: light` en manifest y descriptor de navegador. El arranque compara ambos metadatos y falla cerrado si divergen.
 - Auditoría estática de manifests, runtime y tres hojas CSS. No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la persistencia visual sigue NO VERIFICADA en ejecución.
+
+
+### Cierre estático UI-16 — Bee Cuore Lite (18-12-2026)
+
+- Auditoría de `src/template-runtime/rendering/core-ui-renderer.registry.ts` y `composition-renderer.ts`: el registry define los 41 renderers semánticos; el renderer recursivo recibe manifest/composición/pageData/componentData acotado y no importa MongoDB, Core authorities, sesión, request, APIs ni acceso al entorno.
+- Las operaciones de negocio permanecen en las rutas/páginas de `src/template-runtime/http/template-routes.ts`, que invocan explícitamente `MembershipAuthority`, `AccountAuthority`, `TenantTemplateAuthority`, `LitePublicSiteAuthority` y `LiteTemplatePackageAuthority`. Los componentes neutrales no consultan repositorios ni deciden permisos.
+- **UI-16 Lite: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP ni navegador; la verificación dinámica sigue NO VERIFICADA.
