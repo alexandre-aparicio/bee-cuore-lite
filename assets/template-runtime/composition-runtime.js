@@ -246,16 +246,14 @@ if (document.body?.getAttribute("data-bee-page-id") === "dashboard-public-site")
     componentId: "bee-ui-page",
     slots: {
       header: [{ componentId: "bee-ui-page-header", slots: {
-        default: [{ componentId: "bee-ui-page-title", props: { title: values.title } }]
-      }}],
-      default: [{ componentId: "bee-ui-page-description", props: { description: values.description } }]
+        default: [{ componentId: "bee-ui-page-identity", props: { title: values.title, description: values.description } }]
+      }}]
     }
   });
   const updateText = (node, values) => {
     if (!node || typeof node !== "object") return node;
     const next = { ...node };
-    if (next.componentId === "bee-ui-page-title") next.props = { ...(next.props || {}), title: values.title };
-    if (next.componentId === "bee-ui-page-description") next.props = { ...(next.props || {}), description: values.description };
+    if (next.componentId === "bee-ui-page-identity") next.props = { ...(next.props || {}), title: values.title, description: values.description };
     if (next.slots && typeof next.slots === "object") {
       next.slots = Object.fromEntries(Object.entries(next.slots).map(([name, nodes]) =>
         [name, Array.isArray(nodes) ? nodes.map(child => updateText(child, values)) : nodes]));
