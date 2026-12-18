@@ -69,10 +69,10 @@
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
-| ACC-01 | Account Authority posee el perfil y estado de cuenta; Credential Authority posee secretos de autenticación. | HECHO | HECHO | HECHO | HECHO | Cuore global_accounts; Lite lite_accounts; credenciales en colecciones separadas. La diferencia de ámbito debe permanecer explícita. |
-| ACC-02 | Unicidad y normalización de email/login con índices de owner. | HECHO | HECHO | HECHO | HECHO | Índices únicos sobre emailNormalized/email normalizado. La creación concurrente debe verificarse. |
-| ACC-03 | Password hashing versionado, salt aleatoria, comparación constante y parámetros explícitos. | HECHO | HECHO | HECHO | HECHO | Scrypt y versión 1 en ambos repositorios; no compartir implementación física. |
-| ACC-04 | Deshabilitar una cuenta invalida sesiones y evita nuevas emisiones. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Session Authority comprueba estado de cuenta al resolver; completar y verificar invalidación inmediata en todos los canales. |
+| ACC-01 | Account Authority posee el perfil y estado de cuenta; Credential Authority posee secretos de autenticación. | HECHO | HECHO | HECHO | HECHO | Cuore `global_accounts` (estado enabled/disabled); Lite `lite_accounts` (estado active/disabled). Credential Authority mantiene colecciones separadas; sin secretos en Account. |
+| ACC-02 | Unicidad y normalización de email/login con índices de owner. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | Ambos normalizan trim + lowercase y aplican índice Mongo único sobre `emailNormalized`; Lite resuelve la carrera de bootstrap con relectura tras duplicate key. Concurrencia real NO VERIFICADA. |
+| ACC-03 | Password hashing versionado, salt aleatoria, comparación constante y parámetros explícitos. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | Ambos usan Credential Authority propia, scrypt v1, salt aleatoria de 16 bytes, parámetros N=32768/r=8/p=1, comparación `timingSafeEqual` y ruta dummy para cuenta inexistente. No comparten implementación ni almacén. |
+| ACC-04 | Deshabilitar una cuenta invalida sesiones y evita nuevas emisiones. | HECHO estáticamente | HECHO estáticamente | HECHO | HECHO | `AccountAuthority.setStatus(..., "disabled")` exige callback conectado desde `SessionAuthority`, persiste disabled y revoca todas las sesiones humanas del principal. `issue` comprueba cuenta antes y después de insertar para cerrar la carrera; `resolve` vuelve a comprobar estado. Reactivar no restaura sesiones. Prueba operativa de concurrencia pendiente. |
 
 ## 5. CRED — Credenciales y contraseñas
 
@@ -294,3 +294,16 @@ La Fase 2 solo se cierra cuando:
 - **INS-09:** política documental HECHO; código permanece NO VERIFICADO hasta revisar/ejecutar exhaustivamente logs, errores, traces y telemetría. No se simula una verificación no realizada.
 - **Evidencia:** commits de código y documentación en esta tanda; inspección estática de los wiring y consumers citados en las filas. No se ejecutaron builds, typechecks, tests, Actions, instalaciones, migraciones, peticiones HTTP, navegador ni despliegues.
 - **Resultado:** implementación y documentación INS cerradas estáticamente. El único gate abierto es la verificación de no exposición de secretos (INS-09) y la ejecución dinámica de readiness/bootstrap; se conserva como NO VERIFICADO hasta autorización de los gates.
+
+
+## 28. Auditoría ACC — 18-12-2026
+
+- **ACC-01 — HECHO:** Account Authority conserva únicamente identidad/perfil mínimo y estado. Cuore usa namespace global; Lite usa namespace local de instalación. Credential Authority conserva el secreto en una colección separada.
+- **ACC-02 — HECHO estáticamente:** email normalizado con trim/lowercase e índice único en ambos repositorios. El bootstrap Lite gestiona duplicate key y relee la cuenta concurrente. La concurrencia real de MongoDB queda NO VERIFICADA.
+- **ACC-03 — HECHO estáticamente:** scrypt v1, salt aleatoria, parámetros explícitos, comparación constante y cálculo dummy cuando la cuenta no existe. Cada repositorio mantiene su implementación.
+- **ACC-04 — HECHO estáticamente:** Account Authority solo permite deshabilitar cuando Session Authority ha registrado su callback. Deshabilitar persiste el estado y revoca las sesiones del principal; emisión y resolución consultan el estado actual. La doble comprobación en `issue` cierra la carrera de inserción frente a deshabilitación. Reactivar no recupera sesiones revocadas.
+- **Documentación:** `phase-2-account-authority.md` creada con el mismo contenido contractual en Cuore y Lite.
+- **Paridad:** se mantienen namespaces y valores de estado distintos, pero las garantías de separación, unicidad, credenciales y revocación son equivalentes.
+- **Límites:** no se añadió endpoint administrativo de disable, registro público, recuperación, MFA ni federación; no son requisitos ACC-01..04 y permanecen en sus bloques correspondientes.
+- **Verificación:** inspección estática de authorities, wiring en constructores e índices. No se ejecutaron tests, build, typecheck, MongoDB, pruebas concurrentes, HTTP ni navegador.
+- **Resultado:** ACC-01..04 cerrados estáticamente en ambas implementaciones; los gates de ejecución/concurrencia permanecen NO VERIFICADOS.
