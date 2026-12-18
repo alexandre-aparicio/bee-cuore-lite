@@ -27,6 +27,13 @@ interface PasswordRecoveryToken {
   readonly consumedAt: Date | null;
 }
 
+interface PasswordRecoveryRateLimit {
+  readonly _id: string;
+  readonly accountId: string;
+  readonly windowStart: Date;
+  readonly count: number;
+}
+
 interface CredentialAuditEvent {
   readonly _id: string;
   readonly accountId: string;
@@ -42,11 +49,13 @@ export class CredentialAuthority {
   private readonly credentials: Collection<LitePasswordCredential>;
   private readonly recoveryTokens: Collection<PasswordRecoveryToken>;
   private readonly auditEvents: Collection<CredentialAuditEvent>;
+  private readonly recoveryRateLimits: Collection<PasswordRecoveryRateLimit>;
 
   constructor(db: Db) {
     this.credentials = db.collection<LitePasswordCredential>("lite_account_credentials");
     this.recoveryTokens = db.collection<PasswordRecoveryToken>("lite_password_recovery_tokens");
     this.auditEvents = db.collection<CredentialAuditEvent>("lite_credential_audit_events");
+    this.recoveryRateLimits = db.collection<PasswordRecoveryRateLimit>("lite_password_recovery_rate_limits");
   }
 
   async ensureIndexes(): Promise<void> {
@@ -184,11 +193,21 @@ export class CredentialAuthority {
     const id = typeof accountId === "string" ? accountId.trim() : "";
     if (!id) throw new Error("A valid account is required");
     const now = new Date();
-    const recent = await this.recoveryTokens.countDocuments({
-      accountId: id,
-      createdAt: { $gt: new Date(now.getTime() - 60 * 60 * 1000) }
-    });
-    if (recent >= 3) throw new Error("Password recovery rate limit exceeded");
+    const hourBucket = Math.floor(now.getTime() / (60 * 60 * 1000));
+    const rateLimitId = `${id}:${hourBucket}`;
+    try {
+      await this.recoveryRateLimits.insertOne({
+        _id: rateLimitId, accountId: id,
+        windowStart: new Date(hourBucket * 60 * 60 * 1000), count: 1
+      });
+    } catch (error) {
+      if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
+      const incremented = await this.recoveryRateLimits.updateOne(
+        { _id: rateLimitId, count: { $lt: 3 } },
+        { $inc: { count: 1 } }
+      );
+      if (incremented.modifiedCount !== 1) throw new Error("Password recovery rate limit exceeded");
+    }
     await this.recoveryTokens.updateMany(
       { accountId: id, consumedAt: null },
       { $set: { consumedAt: now } }
