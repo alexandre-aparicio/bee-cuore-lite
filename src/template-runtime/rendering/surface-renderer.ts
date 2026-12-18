@@ -10,6 +10,7 @@ export interface SurfaceRenderOptions {
   readonly canonicalUrl?: string;
   readonly locale?: string;
   readonly tenantScope?: string;
+  readonly initialMode?: "light" | "dark";
   readonly title: string;
   readonly description: string;
   readonly content: string;
@@ -60,8 +61,9 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   const appearanceStorageKey = typeof options.tenantScope === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(options.tenantScope)
     ? JSON.stringify("bee-template-mode:dashboard:" + options.tenantScope)
     : "null";
+  const initialMode = options.initialMode === "dark" ? "dark" : options.initialMode === "light" ? "light" : manifest.defaultMode ?? "light";
   const appearanceBootstrap = options.templateSelector
-    ? `<script>try{const mode=localStorage.getItem(${appearanceStorageKey});if(mode==="light"||mode==="dark")document.documentElement.dataset.beeActiveMode=mode;}catch{}</script>`
+    ? `<script>document.documentElement.dataset.beeActiveMode="${initialMode}";</script>`
     : "";
   const shell = surface === "dashboard"
     ? `<header class="bee-ui-topbar"><a href="/dashboard" class="bee-ui-brand">${brand}</a>${navigationVariant === "horizontal" ? navigationRegion : ""}${templateSelector}</header><div class="bee-ui-app-shell${navigationVariant === "horizontal" ? " bee-ui-app-shell--horizontal" : ""}">${navigationVariant === "horizontal" ? "" : navigationRegion}${options.content}</div>`
@@ -71,5 +73,5 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     ? `<meta name="description" content="${description}"><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}">${canonical}`
     : '<meta name="robots" content="noindex,nofollow">';
     const integrity = options.stylesheetIntegrity ? ` integrity="${escapeHtml(options.stylesheetIntegrity)}" crossorigin="anonymous"` : "";
-  return `<!doctype html><html lang="${locale}" class="bee-template-${escapeHtml(manifest.id)}" data-bee-surface="${surface}" data-bee-active-mode="${manifest.defaultMode ?? "light"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${seo}${appearanceBootstrap}<link rel="stylesheet" href="/template-runtime/structural.css"><link rel="stylesheet" href="/template-runtime/utilities.css"><link id="bee-lite-template-styles" rel="stylesheet" href="${stylesheet}"${integrity}></head><body data-bee-surface="${surface}" data-bee-page-id="${pageId}">${shell}<script type="module" src="/template-runtime/composition-runtime.js"></script></body></html>`;
+  return `<!doctype html><html lang="${locale}" class="bee-template-${escapeHtml(manifest.id)}" data-bee-surface="${surface}" data-bee-active-mode="${initialMode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${seo}${appearanceBootstrap}<link rel="stylesheet" href="/template-runtime/structural.css"><link rel="stylesheet" href="/template-runtime/utilities.css"><link id="bee-lite-template-styles" rel="stylesheet" href="${stylesheet}"${integrity}></head><body data-bee-surface="${surface}" data-bee-page-id="${pageId}">${shell}<script type="module" src="/template-runtime/composition-runtime.js"></script></body></html>`;
 }
