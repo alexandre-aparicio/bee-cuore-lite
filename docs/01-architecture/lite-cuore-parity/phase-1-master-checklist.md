@@ -152,9 +152,9 @@
 
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
-| QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — BeeUiAppearanceService | PARCIAL — lógica en browser runtime, integración pendiente | No mantener varios estados de apariencia independientes. |
+| QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — BeeUiAppearanceService | HECHO estáticamente — runtime único con control visible | El único `BeeLiteTemplateRuntime` posee el modo; el topbar expone toggle que llama `toggleDashboardMode()` y sincroniza label/aria-pressed tras cambiar plantilla o modo. |
 | QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente | HECHO estáticamente — atributos HTML/body sincronizados | `BeeLiteTemplateRuntime.#syncAppearance()` actualiza `data-bee-active-template`, `data-bee-active-mode`, `data-bee-dashboard-template` y `data-bee-dashboard-mode`. |
-| QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | PARCIAL — falta conectar scope autenticado | PARCIAL — falta conectar scope autenticado | Nunca compartir preferencia entre tenants. |
+| QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | PARCIAL — falta conectar scope autenticado | PARCIAL — persistencia local por instalación; falta scope autenticado server-side | Modo se guarda en localStorage con scope `lite`, compartido por templates de la instalación; aún no se persiste en Mongo ni se deriva el scope de ExecutionContext. |
 | QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente | HECHO estáticamente — runtime respeta defaultMode del manifest | El runtime inicializa el modo desde `template.defaultMode`; los built-ins declaran light y los custom pueden declarar light/dark validados por el registry. |
 | QUA-05 | Formularios con label, hint, error y ARIA. | PARCIAL — contratos implementados, formularios reales y navegador pendientes | NO HECHO visualmente | Checkbox/text-input/textarea/select deben asociar describedBy e invalid. |
 | QUA-06 | Navegación por teclado y gestión de foco. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Dialog, tabs, menú, formularios y notificaciones. |
@@ -522,3 +522,12 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - QUA-02: `#syncAppearance()` mantiene sincronizados los atributos de template/modo en `html` y `body`; los CSS consultan el atributo de modo explícito.
 - QUA-04: el modo inicial se obtiene de `template.defaultMode`; el registry limita los valores a `light` o `dark`, y la versión de navegador conserva ese default. Los tres built-ins parten de `light`.
 - Auditoría estática; aislamiento visual y comportamiento de apariencia en navegador siguen NO VERIFICADOS.
+
+
+### Cierre estático QUA-01 — Bee Cuore Lite (18-12-2026)
+
+- Se añade un control visible de tema al topbar Dashboard. El control consulta y cambia el único estado de `BeeLiteTemplateRuntime`, actualiza `aria-pressed`/label y se resincroniza al cambiar de template.
+- El modo pasa a ser único por scope de instalación, no por template; al cambiar de Aura a Aura Unstyled u Obsidian conserva el modo seleccionado. Se migra la clave localStorage anterior por template a la nueva clave global de instalación.
+- El SSR publica el defaultMode del manifest en `data-bee-active-mode` y ejecuta un bootstrap pequeño antes de cargar CSS para aplicar la preferencia local guardada y reducir el flash inicial.
+- QUA-03 sigue PARCIAL: la preferencia permanece en localStorage de cada navegador, con scope fijo `lite`; falta conectarla al contexto autenticado y persistirla server-side para sincronización entre dispositivos.
+- Auditoría estática; no se ejecutaron builds, typechecks, tests, HTTP ni navegador.

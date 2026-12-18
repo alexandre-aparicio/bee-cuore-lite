@@ -308,18 +308,25 @@ export class BeeLiteTemplateRuntime {
   }
 
   #sessionKey() {
-    return this.#activeTemplate + ":" + (this.#tenantScope ?? "unresolved");
+    return this.#tenantScope ?? "unresolved";
   }
 
   #storageKey() {
-    return MODE_STORAGE_PREFIX + ":" + this.#activeTemplate + ":" + this.#tenantScope;
+    return MODE_STORAGE_PREFIX + ":" + this.#tenantScope;
   }
 
   #readMode(defaultMode) {
     if (this.#tenantScope) {
       try {
-        const saved = this.#document.defaultView?.localStorage.getItem(this.#storageKey());
+        const storage = this.#document.defaultView?.localStorage;
+        const saved = storage?.getItem(this.#storageKey());
         if (saved === "light" || saved === "dark") return saved;
+        const legacyKey = MODE_STORAGE_PREFIX + ":" + this.#activeTemplate + ":" + this.#tenantScope;
+        const legacySaved = storage?.getItem(legacyKey);
+        if (legacySaved === "light" || legacySaved === "dark") {
+          storage?.setItem(this.#storageKey(), legacySaved);
+          return legacySaved;
+        }
       } catch {
         // Continue with the in-memory/default preference.
       }
