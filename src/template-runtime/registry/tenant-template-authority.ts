@@ -3,6 +3,13 @@ import type { ExecutionContext } from "../../core/execution/execution-context.js
 import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
 import type { TemplateRegistry } from "./template-registry.js";
 
+interface AppearancePreferenceRecord {
+  readonly tenantId: string;
+  readonly principalId: string;
+  readonly mode: "light" | "dark";
+  readonly updatedAt: Date;
+}
+
 interface PreferenceRecord {
   readonly tenantId: string;
   readonly enabledTemplateIds: readonly string[];
@@ -20,6 +27,7 @@ export interface TemplatePreferences {
 /** Installation-local template lifecycle: Lite has exactly one operational Tenant. */
 export class TenantTemplateAuthority {
   private readonly preferences: Collection<PreferenceRecord>;
+  private readonly appearancePreferences: Collection<AppearancePreferenceRecord>;
 
   constructor(
     db: Db,
@@ -27,13 +35,40 @@ export class TenantTemplateAuthority {
     private readonly memberships: MembershipAuthority
   ) {
     this.preferences = db.collection<PreferenceRecord>("tenant_template_preferences");
+    this.appearancePreferences = db.collection<AppearancePreferenceRecord>("tenant_appearance_preferences");
   }
 
   async ensureIndexes(): Promise<void> {
+    await this.appearancePreferences.createIndex(
+      { tenantId: 1, principalId: 1 },
+      { unique: true, name: "uq_lite_appearance_preferences_principal" }
+    );
     await this.preferences.createIndex(
       { tenantId: 1 },
       { unique: true, name: "uq_lite_template_preferences_tenant" }
     );
+  }
+
+  async getAppearanceMode(context: ExecutionContext): Promise<"light" | "dark"> {
+    const tenantId = this.#tenantId(context);
+    if (context.principal.kind !== "human") throw new Error("A human Tenant principal is required");
+    const record = await this.appearancePreferences.findOne({
+      tenantId,
+      principalId: context.principal.id
+    });
+    return record?.mode === "dark" ? "dark" : "light";
+  }
+
+  async setAppearanceMode(context: ExecutionContext, mode: "light" | "dark"): Promise<"light" | "dark"> {
+    const tenantId = this.#tenantId(context);
+    if (context.principal.kind !== "human") throw new Error("A human Tenant principal is required");
+    if (mode !== "light" && mode !== "dark") throw new Error("A valid appearance mode is required");
+    await this.appearancePreferences.updateOne(
+      { tenantId, principalId: context.principal.id },
+      { $set: { mode, updatedAt: new Date() } },
+      { upsert: true }
+    );
+    return mode;
   }
 
   async get(context: ExecutionContext): Promise<TemplatePreferences> {
