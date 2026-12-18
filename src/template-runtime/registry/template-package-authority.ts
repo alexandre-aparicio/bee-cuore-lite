@@ -65,18 +65,23 @@ function validateStylesheet(templateId: string, css: string): void {
     throw new Error("Template stylesheet contains a prohibited external or executable construct");
   }
   if (css.includes("\\")) throw new Error("CSS escape sequences are not permitted in installed templates");
-  const root = `.bee-template-${templateId}`;
+  const root = \`.bee-template-\${templateId}\`;
   if (!css.includes(root)) throw new Error("Template stylesheet must be scoped to its generated root class");
-  const escapedRoot = root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rootSelector = new RegExp(`(?:^|[\\s>+~])${escapedRoot}(?=$|[\\s>+~.#:[\\]])`);
-  const documentRootSelector = new RegExp(`^(?:html|body)(?:\\[[^\\]]+\\])*${escapedRoot}(?=$|[\\s>+~.#:[\\]])`);
-  const normalizedCss = css.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
-  const selectors = [...normalizedCss.matchAll(/([^{}]+)\\{/g)].map(match => match[1]!.trim());
+  const normalizedCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = [...normalizedCss.matchAll(/([^{}]+)\{/g)].map(match => match[1]!.trim());
   for (const selectorGroup of selectors) {
     if (selectorGroup.startsWith("@")) continue;
     if (selectorGroup.split(",").some(selector => {
       const value = selector.trim();
-      return !rootSelector.test(value) && !documentRootSelector.test(value);
+      const rootPosition = value.indexOf(root);
+      if (rootPosition < 0) return true;
+      const prefix = value.slice(0, rootPosition);
+      const suffix = value.slice(rootPosition + root.length);
+      const exactRootToken = !/^[a-z0-9_-]/.test(suffix);
+      const anchoredAtRoot = rootPosition === 0
+        || /[ >+~]$/.test(prefix)
+        || ((prefix.startsWith("html") || prefix.startsWith("body")) && !/[ >+~]/.test(prefix));
+      return !exactRootToken || !anchoredAtRoot;
     })) throw new Error("Every template CSS selector must be scoped to its generated root class");
   }
 }
