@@ -135,7 +135,13 @@ export class LiteTemplatePackageAuthority {
   }
 
   async reconcileActiveVersions(): Promise<void> {
-    const enabled = await this.lifecycle.find({ status: "enabled" }).sort({ updatedAt: -1 }).toArray();
+    const enabledRecords = await this.lifecycle.find({ status: "enabled" }).sort({ updatedAt: -1 }).toArray();
+    for (const record of enabledRecords) {
+      if (!this.registry.get(record.templateId, record.version)) {
+        await this.lifecycle.updateOne({ templateId: record.templateId, version: record.version }, { $set: { status: "error", updatedAt: new Date() } });
+      }
+    }
+    const enabled = enabledRecords.filter(record => Boolean(this.registry.get(record.templateId, record.version)));
     const grouped = new Map<string, LifecycleRecord[]>();
     for (const record of enabled) grouped.set(record.templateId, [...(grouped.get(record.templateId) ?? []), record]);
     for (const [templateId, records] of grouped) {
@@ -160,8 +166,8 @@ export class LiteTemplatePackageAuthority {
     if (!Array.isArray(manifest.components) || manifest.components.some(component =>
       !component.id.startsWith("bee-ui-") || !CORE_COMPONENT_IDS.has(component.id)
     )) throw new Error("Packages may only use the installed Bee UI component catalog");
-    if ((manifest.assets?.length ?? 0) > 0 || (manifest.stylesheets?.length ?? 0) > 1) {
-      throw new Error("Lite packages support one CSS stylesheet and no executable or external assets");
+    if ((manifest.assets?.length ?? 0) > 0 || (manifest.stylesheets?.length ?? 0) > 0) {
+      throw new Error("Lite packages carry their single CSS stylesheet separately and do not accept extra assets");
     }
     const sha256 = digest(css);
     const integrity = sri(css);
