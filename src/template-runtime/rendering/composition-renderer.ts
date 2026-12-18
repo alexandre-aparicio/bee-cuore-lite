@@ -344,7 +344,7 @@ function renderSpecial(
     if (fieldId) {
       control = control.replace(/<(input|select|textarea)\b([^>]*)>/i, (_match, tag, rawAttributes) => {
         let nextAttributes = rawAttributes;
-        if (!/\bid=/.test(nextAttributes)) nextAttributes += ` id="${escapeHtml(fieldId)}"`;
+        if (/\bid="[^"]*"/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\bid="[^"]*"/, `id="${escapeHtml(fieldId)}"`); else nextAttributes += ` id="${escapeHtml(fieldId)}"`;
         if (describedBy) { const current = nextAttributes.match(/\baria-describedby="([^"]*)"/)?.[1] ?? ""; const merged = [...new Set((current + " " + describedBy).trim().split(/\s+/).filter(Boolean))].join(" "); if (/\baria-describedby=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\baria-describedby="[^"]*"/, `aria-describedby="${escapeHtml(merged)}"`); else nextAttributes += ` aria-describedby="${escapeHtml(merged)}"`; }
         if (props.invalid === true || typeof props.error === "string") {
           if (/\baria-invalid=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\baria-invalid="[^"]*"/, 'aria-invalid="true"');
