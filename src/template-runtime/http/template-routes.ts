@@ -310,19 +310,25 @@ form.addEventListener("submit",async event=>{
         dashboardFailed = true;
       }
     }
-    const html = renderTemplateSurface({
-      surface: "dashboard",
-      pageId: "dashboard",
-      locale: "es",
-      tenantScope: "lite",
-      manifest: registered.manifest,
-      stylesheet: browserPackage.stylesheet,
-      title: "Dashboard · Bee Cuore Lite",
-      description: "Área de trabajo de Bee Cuore Lite.",
-      brand: "Bee Cuore Lite",
-      templateSelector: true,
-      content: dashboardContent
-    });
+    let html: string;
+    try {
+      html = renderTemplateSurface({
+        surface: "dashboard",
+        pageId: "dashboard",
+        locale: "es",
+        tenantScope: "lite",
+        manifest: registered.manifest,
+        stylesheet: browserPackage.stylesheet,
+        title: "Dashboard · Bee Cuore Lite",
+        description: "Área de trabajo de Bee Cuore Lite.",
+        brand: "Bee Cuore Lite",
+        templateSelector: true,
+        content: dashboardContent
+      });
+    } catch {
+      return reply.code(500).header("Cache-Control", "no-store")
+        .send({ error: "Dashboard surface is unavailable" });
+    }
     reply.header("Cache-Control", "no-store");
     return reply.code(dashboardFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
@@ -441,12 +447,18 @@ form.addEventListener("submit",async event=>{
         referenceFailed = true;
       }
     }
-    const html = renderTemplateSurface({
-      surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
-      manifest: template.manifest, stylesheet: browserPackage.stylesheet,
-      title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
-      brand: "Bee Cuore Lite", templateSelector: true, content
-    });
+    let html: string;
+    try {
+      html = renderTemplateSurface({
+        surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
+        manifest: template.manifest, stylesheet: browserPackage.stylesheet,
+        title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
+        brand: "Bee Cuore Lite", templateSelector: true, content
+      });
+    } catch {
+      return reply.code(500).header("Cache-Control", "no-store")
+        .send({ error: "Bee UI reference surface is unavailable" });
+    }
     reply.header("Cache-Control", "no-store");
     return reply.code(referenceFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
@@ -629,12 +641,16 @@ api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){fo
     let html: string;
     let renderingFailed = issues.length > 0;
     if (renderingFailed) {
-      html = renderTemplateSurface({
-        surface: "public", locale: publication.locale, manifest: registered.manifest,
-        stylesheet: browserPackage.stylesheet, title: publication.title,
-        description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
-        pageId: "public-site", content: renderCompositionFallbackToHtml()
-      });
+      try {
+        html = renderTemplateSurface({
+          surface: "public", locale: publication.locale, manifest: registered.manifest,
+          stylesheet: browserPackage.stylesheet, title: publication.title,
+          description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+          pageId: "public-site", content: renderCompositionFallbackToHtml()
+        });
+      } catch {
+        return reply.code(503).header("Cache-Control", "no-store").send("Public site is temporarily unavailable");
+      }
     } else {
       try {
         html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
@@ -652,12 +668,16 @@ api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){fo
         }));
       } catch {
         renderingFailed = true;
-        html = renderTemplateSurface({
-          surface: "public", locale: publication.locale, manifest: registered.manifest,
-          stylesheet: browserPackage.stylesheet, title: publication.title,
-          description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
-          pageId: "public-site", content: renderCompositionFallbackToHtml()
-        });
+        try {
+          html = renderTemplateSurface({
+            surface: "public", locale: publication.locale, manifest: registered.manifest,
+            stylesheet: browserPackage.stylesheet, title: publication.title,
+            description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+            pageId: "public-site", content: renderCompositionFallbackToHtml()
+          });
+        } catch {
+          return reply.code(503).header("Cache-Control", "no-store").send("Public site is temporarily unavailable");
+        }
       }
     }
     if (renderingFailed) {
