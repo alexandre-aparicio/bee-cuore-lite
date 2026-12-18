@@ -59,7 +59,7 @@ export class TenantTemplateAuthority {
       throw new Error("A valid template ID is required");
     }
     const current = await this.get(context);
-    if (!current.enabledTemplateIds.includes(templateId) || this.registry.list().find(item => item.manifest.id === templateId)?.status !== "enabled") {
+    if (!current.enabledTemplateIds.includes(templateId) || !this.registry.list().some(item => item.manifest.id === templateId && item.status === "enabled")) {
       throw new Error("The requested template is not enabled");
     }
     await this.preferences.updateOne(
