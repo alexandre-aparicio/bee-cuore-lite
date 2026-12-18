@@ -13,7 +13,7 @@ import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
 import { CORE_COMPONENT_PROP_KEYS } from "../contracts/core-component-props.validator.js";
 import type { TemplateRegistry } from "../registry/template-registry.js";
-import { findBrowserTemplatePackage, listBrowserTemplatePackages } from "../registry/browser-package-catalog.js";
+import { findBrowserTemplatePackage } from "../registry/browser-package-catalog.js";
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 import { renderTemplateSurface } from "../rendering/surface-renderer.js";
@@ -247,7 +247,7 @@ export function registerTemplateRoutes(
   );
 
   app.get("/template-runtime/packages", async (_request, reply) => {
-    reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    reply.header("Cache-Control", "no-store");
     return { schemaVersion: 1, items: await packages.listBrowserPackages() };
   });
 
@@ -317,7 +317,7 @@ export function registerTemplateRoutes(
   });
 
   app.get("/template-runtime/templates", async (_request, reply) => {
-    reply.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    reply.header("Cache-Control", "no-store");
     return {
       items: registry.list().filter(template => template.status === "enabled").map(template => ({
         manifest: template.manifest,
@@ -765,7 +765,7 @@ form.addEventListener("submit",async event=>{
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[character] ?? character);
     const templateRows = registry.list()
-      .filter(item => item.manifest.layouts.includes("dashboard"))
+      .filter(item => item.status === "enabled" && item.manifest.layouts.includes("dashboard"))
       .map(item => {
         const enabled = preferences.enabledTemplateIds.includes(item.manifest.id);
         const selected = preferences.selectedTemplateId === item.manifest.id;
