@@ -117,3 +117,26 @@ Lite no contiene Angular ni comparte la implementación frontend de Cuore. Eso n
 - `componentData` sigue disponible para datos de colección server-owned y allowlisted; no sustituye ni cambia los contratos públicos compartidos.
 - La auditoría estructural compara ahora catálogo byte-identical, contrato de composición, validador, allowlists exactas y los 41 IDs de ambos registros de renderers. El script de auditoría se ha ampliado, pero no se ha ejecutado. Último commit de código Lite de esta reconciliación: Último commit de código Lite de esta reconciliación: d7193447096e56095a1c45a2ac1e85c481692ee4..
 - Todo lo anterior es evidencia estática de código. Build, typecheck, tests, HTTP, navegador, accesibilidad efectiva y fidelidad visual continúan NO VERIFICADOS y no se ejecutaron.
+
+
+## CMP-10 — fallback local y contención de fallos (18-12-2026)
+
+Estado: **HECHO estáticamente en Lite**. La ejecución HTTP y navegador permanece **NO VERIFICADA**.
+
+- `renderCompositionFallbackToHtml()` genera un fallback SSR local, fijo y accesible con `role="alert"`, foco programático y botón Reintentar. No inserta mensajes de excepción ni stacks en el HTML.
+- `GET /dashboard` y `GET /dashboard/ui-reference` contienen los fallos de validación/renderizado y mantienen el shell de la superficie con el fallback local. Devuelven HTTP 500 sin filtrar detalles internos.
+- `GET /public` muestra el fallback dentro de la superficie pública si la composición publicada es inválida o el render falla; responde HTTP 503 y `Cache-Control: no-store`, evitando cachear una página de error como publicación válida.
+- `POST /template-runtime/validate-composition` devuelve HTTP 422 para composiciones inválidas. `POST /template-runtime/render-composition` devuelve 422 para validación fallida y un 500 genérico si el renderer falla; no expone stacks.
+- El bridge de intents captura excepciones síncronas y rechazos asíncronos de handlers. Sustituye solo el componente afectado por un fallback `role="alert"` con reintento; el error no rompe el resto del shell.
+- El botón de reintento recarga la superficie, por lo que vuelve a solicitar la composición al servidor y no intenta reutilizar un árbol potencialmente corrupto.
+- Los mensajes de fallback son constantes y se insertan con DOM/textContent en cliente; no se reflejan excepciones ni HTML no confiable.
+- Lite mantiene un renderer SSR independiente; no incorpora el outlet Angular de Cuore.
+
+### Evidencia de código
+
+- `src/template-runtime/rendering/composition-renderer.ts`: `renderCompositionFallbackToHtml`.
+- `src/template-runtime/http/template-routes.ts`: fallback y respuestas controladas en Dashboard, UI Reference, Public y endpoint de renderizado.
+- `assets/template-runtime/composition-runtime.js`: contención de errores síncronos/asíncronos de intents y retry local.
+- TODO maestro: fila CMP-10 actualizada a HECHO estáticamente para Lite.
+
+No se ejecutaron builds, typechecks, tests, peticiones HTTP, navegador, GitHub Actions ni despliegues. El cierre es de implementación y conexión estática, no de ejecución verificada.
