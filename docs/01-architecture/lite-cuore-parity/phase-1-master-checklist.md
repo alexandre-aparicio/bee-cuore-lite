@@ -77,8 +77,8 @@
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | PKG-01 | Paquete Aura independiente. | HECHO | HECHO — CSS y descriptor de navegador | Cuore `apps/web/src/app/templates/packages/aura`; Lite `assets/templates/aura`. |
-| PKG-02 | Paquete Aura Unstyled independiente y sin herencia de Aura. | HECHO estáticamente | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Probar que no carga ni hereda CSS Aura. |
-| PKG-03 | Paquete Obsidian independiente. | HECHO | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Cuore packages; Lite `assets/templates/obsidian`. |
+| PKG-02 | Paquete Aura Unstyled independiente y sin herencia de Aura. | HECHO estáticamente | HECHO estáticamente — CSS independiente y sin herencia Aura | `aura-unstyled.css` usa exclusivamente `.bee-template-aura-unstyled`; no importa ni contiene selectores del root Aura; bootstrap valida scope. |
+| PKG-03 | Paquete Obsidian independiente. | HECHO | HECHO estáticamente — CSS independiente y scoped | `obsidian.css` usa exclusivamente `.bee-template-obsidian`; no importa CSS de otros paquetes; bootstrap valida scope. |
 | PKG-04 | Los tres manifests declaran el mismo contrato base de componentes. | HECHO estáticamente | HECHO estáticamente — 41/41 IDs, props y slots equivalentes | Los tres manifests comparan `components` con `CORE_COMPONENT_CATALOG` y comparten exactamente `slots`; `initializeBuiltins()` lo rechaza si divergen. |
 | PKG-05 | Versiones de paquete sincronizadas entre backend y frontend. | HECHO estáticamente | HECHO estáticamente — Aura 1.0.7, Aura Unstyled 1.0.2, Obsidian 1.0.2 | Versión del manifest y descriptor browser se comprueban al arrancar; URL CSS lleva versión para cache-busting. Aura incrementada por cambio de asset. |
 | PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | HECHO estáticamente — scope CSS validado en los tres built-ins y paquetes instalados | `validateStylesheet()` exige que cada selector quede anclado al root class, bloquea imports/URLs/escapes/constructos ejecutables; `initializeBuiltins()` valida los CSS reales al arrancar. Aura ya no depende de Google Fonts remoto. |
@@ -153,9 +153,9 @@
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — BeeUiAppearanceService | PARCIAL — lógica en browser runtime, integración pendiente | No mantener varios estados de apariencia independientes. |
-| QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente | PARCIAL | Verificar en navegador. |
+| QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente | HECHO estáticamente — atributos HTML/body sincronizados | `BeeLiteTemplateRuntime.#syncAppearance()` actualiza `data-bee-active-template`, `data-bee-active-mode`, `data-bee-dashboard-template` y `data-bee-dashboard-mode`. |
 | QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | PARCIAL — falta conectar scope autenticado | PARCIAL — falta conectar scope autenticado | Nunca compartir preferencia entre tenants. |
-| QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente | PARCIAL | Defaults actuales built-in son light. |
+| QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente | HECHO estáticamente — runtime respeta defaultMode del manifest | El runtime inicializa el modo desde `template.defaultMode`; los built-ins declaran light y los custom pueden declarar light/dark validados por el registry. |
 | QUA-05 | Formularios con label, hint, error y ARIA. | PARCIAL — contratos implementados, formularios reales y navegador pendientes | NO HECHO visualmente | Checkbox/text-input/textarea/select deben asociar describedBy e invalid. |
 | QUA-06 | Navegación por teclado y gestión de foco. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Dialog, tabs, menú, formularios y notificaciones. |
 | QUA-07 | Lector de pantalla y semántica ARIA. | PARCIAL — algunos contratos presentes, auditoría pendiente | NO HECHO / NO VERIFICADO | Notice status/alert y controles. |
@@ -513,3 +513,12 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - PERF-01: las superficies SSR enlazan el CSS estructural común y únicamente la hoja de la plantilla activa. El catálogo browser publica metadata; no descarga hojas de paquetes inactivos. Al cambiar, el runtime carga la hoja solicitada y solo recurre a otras hojas si la activa falla.
 - PERF-02: `composition-renderer.ts` y `surface-renderer.ts` son funciones deterministas sobre sus argumentos; no usan reloj, aleatoriedad, UUID ni temporizadores. El orden de fallback por `defaultFor` e ID es estable. Persistencia/lifecycle usan timestamps, pero estos no participan en el HTML generado.
 - **PERF-01 y PERF-02 Lite: HECHOS estáticamente.** No se ejecutaron mediciones, builds, tests ni navegador; latencia, memoria, bytes y determinismo observado siguen NO VERIFICADOS en ejecución.
+
+
+### Cierre estático PKG-02/PKG-03 y QUA-02/QUA-04 — Bee Cuore Lite (18-12-2026)
+
+- PKG-02: Aura Unstyled tiene su propio archivo CSS, todos sus selectores están anclados a `.bee-template-aura-unstyled`, no importa ni referencia reglas del root Aura. El validador de arranque comprueba el scope.
+- PKG-03: Obsidian tiene su propio archivo CSS, anclado a `.bee-template-obsidian`, sin imports ni referencias a los otros roots. El validador de arranque comprueba el scope.
+- QUA-02: `#syncAppearance()` mantiene sincronizados los atributos de template/modo en `html` y `body`; los CSS consultan el atributo de modo explícito.
+- QUA-04: el modo inicial se obtiene de `template.defaultMode`; el registry limita los valores a `light` o `dark`, y la versión de navegador conserva ese default. Los tres built-ins parten de `light`.
+- Auditoría estática; aislamiento visual y comportamiento de apariencia en navegador siguen NO VERIFICADOS.
