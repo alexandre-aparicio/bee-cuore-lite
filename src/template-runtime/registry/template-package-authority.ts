@@ -143,7 +143,7 @@ export class LiteTemplatePackageAuthority {
   }
 
   async reconcileActiveVersions(): Promise<void> {
-    const enabledRecords = await this.lifecycle.find({ status: "enabled" }).sort({ updatedAt: -1 }).toArray();
+    const enabledRecords = await this.lifecycle.find({ status: "enabled" }).sort({ updatedAt: -1, version: 1 }).toArray();
     for (const record of enabledRecords) {
       if (!this.registry.get(record.templateId, record.version)) {
         await this.lifecycle.updateOne({ templateId: record.templateId, version: record.version }, { $set: { status: "error", updatedAt: new Date() } });
