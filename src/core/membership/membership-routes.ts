@@ -4,6 +4,10 @@ import type { MembershipAuthority, MembershipState } from "../membership/members
 import type { AccountAuthority } from "../identity/account-authority.js";
 import type { SessionAuthority } from "../session/session-authority.js";
 import type { TenantAuthority } from "../tenancy/tenant-authority.js";
+import {
+  createMemberCursorReference, createMemberReference, invalidateMemberReference,
+  resolveMemberCursorReference, resolveMemberReference
+} from "./member-reference.js";
 
 /** Tenant-local member administration. All identity and scope comes from the bearer session. */
 export function registerMemberRoutes(
@@ -162,9 +166,15 @@ export function registerMemberRoutes(
     const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
     try {
+      const rawCursor = request.query.cursor
+        ? resolveMemberCursorReference(context, request.query.cursor)
+        : undefined;
+      if (request.query.cursor && !rawCursor) {
+        return reply.code(400).send({ error: "Invalid member-list cursor" });
+      }
       const page = await memberships.listPageForCurrentTenant(context, {
         limit: request.query.limit ?? 50,
-        cursor: request.query.cursor
+        cursor: rawCursor ?? undefined
       });
       const accountsById = new Map(
         (await accounts.findManyByIds(page.items.map(item => item.userId)))
@@ -176,11 +186,21 @@ export function registerMemberRoutes(
           }])
       );
       return reply.send({
-        items: page.items.map(membership => ({
-          membership,
-          account: accountsById.get(membership.userId) ?? null
-        })),
-        nextCursor: page.nextCursor
+        items: page.items.map(membership => {
+          const account = accountsById.get(membership.userId) ?? null;
+          return {
+            id: createMemberReference(context, membership.userId),
+            role: membership.role,
+            status: membership.status,
+            createdAt: membership.createdAt,
+            account: account ? {
+              email: account.email,
+              displayName: account.displayName,
+              status: account.status
+            } : null
+          };
+        }),
+        nextCursor: page.nextCursor ? createMemberCursorReference(context, page.nextCursor) : null
       });
     } catch (error) {
       if (error instanceof Error && error.name === "MembershipCursorError") {
@@ -190,11 +210,11 @@ export function registerMemberRoutes(
     }
   });
 
-  app.patch<{ Params: { userId: string }; Body: { role: string } }>("/tenant/members/:userId/role", {
+  app.patch<{ Params: { memberMask: string }; Body: { role: string } }>("/tenant/members/:memberMask/role", {
     schema: {
       params: {
-        type: "object", required: ["userId"], additionalProperties: false,
-        properties: { userId: { type: "string", minLength: 1, maxLength: 128 } }
+        type: "object", required: ["memberMask"], additionalProperties: false,
+        properties: { memberMask: { type: "string", minLength: 36, maxLength: 36, format: "uuid" } }
       },
       body: {
         type: "object", required: ["role"], additionalProperties: false,
@@ -208,17 +228,20 @@ export function registerMemberRoutes(
     }
     const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
+    const targetUserId = resolveMemberReference(context, request.params.memberMask);
+    if (!targetUserId) return reply.code(404).send({ error: "Member reference is invalid or expired" });
     try {
       const member = await memberships.updateMemberRole(
-        context, request.params.userId, request.body.role as "admin" | "manager" | "member" | "guest"
+        context, targetUserId, request.body.role as "admin" | "manager" | "member" | "guest"
       );
-      return reply.send({ member });
+      invalidateMemberReference(request.params.memberMask);
+      return reply.send({ updated: true, role: member.role, status: member.status });
     } catch {
       return reply.code(403).send({ error: "Member role change was not authorized or could not be applied" });
     }
   });
 
-  app.patch<{ Params: { userId: string }; Body: { status: MembershipState } }>("/tenant/members/:userId/status", {
+  app.patch<{ Params: { memberMask: string }; Body: { status: MembershipState } }>("/tenant/members/:memberMask/status", {
     schema: {
       params: {
         type: "object", required: ["userId"], additionalProperties: false,
@@ -236,12 +259,15 @@ export function registerMemberRoutes(
     }
     const context = await resolveContext(request);
     if (!context) return reply.code(401).send({ error: "Authentication required" });
+    const targetUserId = resolveMemberReference(context, request.params.memberMask);
+    if (!targetUserId) return reply.code(404).send({ error: "Member reference is invalid or expired" });
     try {
-      const member = await memberships.setMemberStatus(context, request.params.userId, request.body.status);
+      const member = await memberships.setMemberStatus(context, targetUserId, request.body.status);
       if (request.body.status !== "active" && context.tenantId) {
-        await sessions.revokeForPrincipalInTenant(request.params.userId, context.tenantId);
+        await sessions.revokeForPrincipalInTenant(targetUserId, context.tenantId);
       }
-      return reply.send({ member });
+      invalidateMemberReference(request.params.memberMask);
+      return reply.send({ updated: true, role: member.role, status: member.status });
     } catch {
       return reply.code(403).send({ error: "Member status change was not authorized or could not be applied" });
     }
