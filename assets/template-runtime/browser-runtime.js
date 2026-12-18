@@ -22,6 +22,7 @@ export class BeeLiteTemplateRuntime {
   #serverPreferencesAvailable = false;
   #customCssRequestSequence = 0;
   #appearanceSaveSequence = 0;
+  #performanceSequence = 0;
 
   constructor({ document = globalThis.document, fetcher = globalThis.fetch, tenantScope = null } = {}) {
     if (!document || typeof fetcher !== "function") {
@@ -36,6 +37,7 @@ export class BeeLiteTemplateRuntime {
   get mode() { return this.#mode; }
 
   async initialize({ templateId = null } = {}) {
+    const startedAt = this.#now();
     const response = await this.#fetch("/template-runtime/packages", {
       headers: { Accept: "application/json" }
     });
@@ -108,7 +110,10 @@ export class BeeLiteTemplateRuntime {
           ? templateId
           : defaultPackage?.id;
     if (!initialTemplateId || !this.#packages.has(initialTemplateId)) throw new Error("No enabled Lite template is registered");
-    if (await this.activate(initialTemplateId)) return this.list();
+    if (await this.activate(initialTemplateId)) {
+      this.#recordPerformance("runtime.initialize", startedAt, { templateId: initialTemplateId, outcome: "success" });
+      return this.list();
+    }
     const fallbackCandidates = this.list().sort((left, right) => {
       const leftDefault = left.defaultFor?.includes("dashboard") ? 1 : 0;
       const rightDefault = right.defaultFor?.includes("dashboard") ? 1 : 0;
@@ -120,8 +125,10 @@ export class BeeLiteTemplateRuntime {
       if (this.#serverPreferencesAvailable) {
         try { await this.select(candidate.id); } catch { /* Keep the working local fallback. */ }
       }
+      this.#recordPerformance("runtime.initialize", startedAt, { templateId: candidate.id, outcome: "fallback" });
       return this.list();
     }
+    this.#recordPerformance("runtime.initialize", startedAt, { outcome: "failed" });
     throw new Error("No enabled Lite template stylesheet could be activated");
   }
 
@@ -130,6 +137,7 @@ export class BeeLiteTemplateRuntime {
   }
 
   async select(id) {
+    const startedAt = this.#now();
     if (!this.#enabledTemplateIds.has(id)) throw new Error("Lite template is not enabled for this Tenant");
     const previous = this.#activeTemplate;
     const activated = await this.activate(id);
@@ -149,9 +157,11 @@ export class BeeLiteTemplateRuntime {
         }
       } catch (error) {
         await this.activate(previous);
+        this.#recordPerformance("template.select", startedAt, { templateId: id, outcome: "persistence-failed" });
         throw error;
       }
     }
+    this.#recordPerformance("template.select", startedAt, { templateId: id, outcome: "success" });
     return true;
   }
 
@@ -247,11 +257,13 @@ export class BeeLiteTemplateRuntime {
   }
 
   #syncTemplateStylesheet(template, activateAfterLoad) {
+    const startedAt = this.#now();
     const href = template.stylesheetUrl || ("/assets/templates/" + encodeURIComponent(template.id) + "/"
       + encodeURIComponent(template.stylesheet) + "?v=" + encodeURIComponent(template.version));
     const current = this.#document.getElementById(STYLE_ID);
-    if (current?.getAttribute("href") === href && Boolean((current as HTMLLinkElement).sheet)) {
+    if (current?.getAttribute("href") === href && Boolean(current.sheet)) {
       if (activateAfterLoad) this.#commitTemplate(template);
+      this.#recordPerformance("template.stylesheet.load", startedAt, { templateId: template.id, outcome: "success", cacheHit: true, bytes: 0 });
       return Promise.resolve(true);
     }
     if (this.#requestedStylesheetHref === href && this.#pendingPromise) {
@@ -286,11 +298,19 @@ export class BeeLiteTemplateRuntime {
       previous?.remove();
       if (this.#pendingActivation) this.#commitTemplate(template);
       else this.#applyRootClass(this.#packages.get(this.#activeTemplate));
+      const performance = this.#document.defaultView?.performance;
+      const resources = performance?.getEntriesByName(href) ?? [];
+      const resource = resources.length ? resources[resources.length - 1] : null;
+      const bytes = resource && (resource.transferSize || resource.encodedBodySize)
+        ? resource.transferSize || resource.encodedBodySize
+        : null;
+      this.#recordPerformance("template.stylesheet.load", startedAt, { templateId: template.id, outcome: "success", cacheHit: false, bytes });
       this.#resolvePending(true);
     };
     link.onerror = () => {
       link.remove();
       if (this.#requestedStylesheetHref === href) this.#requestedStylesheetHref = null;
+      this.#recordPerformance("template.stylesheet.load", startedAt, { templateId: template.id, outcome: "failed", cacheHit: false, bytes: null });
       this.#resolvePending(false);
     };
     head.appendChild(link);
@@ -488,6 +508,33 @@ export class BeeLiteTemplateRuntime {
     shell.insertBefore(sidebar, shell.firstChild);
     shell.classList.remove("bee-ui-app-shell--horizontal");
     nav.dataset.navigationVariant = variant;
+  }
+
+  #now() {
+    const performance = this.#document.defaultView?.performance;
+    return performance && typeof performance.now === "function" ? performance.now() : null;
+  }
+
+  #recordPerformance(metric, startedAt, details = {}) {
+    if (startedAt === null) return;
+    const performance = this.#document.defaultView?.performance;
+    if (!performance || typeof performance.now !== "function") return;
+    const endedAt = performance.now();
+    const name = `bee-lite:${metric}:${++this.#performanceSequence}`;
+    let durationMs = Math.max(0, endedAt - startedAt);
+    try {
+      const entry = performance.measure(name, { start: startedAt, end: endedAt });
+      durationMs = entry.duration;
+      performance.clearMeasures(name);
+    } catch {
+      // Custom event still exposes the monotonic duration if measure options are unsupported.
+    }
+    const view = this.#document.defaultView;
+    if (view && typeof view.CustomEvent === "function") {
+      view.dispatchEvent(new view.CustomEvent("bee:template-performance", {
+        detail: Object.freeze({ metric, durationMs, ...details })
+      }));
+    }
   }
 
   #syncAppearance() {
