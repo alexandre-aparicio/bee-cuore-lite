@@ -98,7 +98,6 @@ function renderAttributes(componentId: string, props: Readonly<Record<string, un
     id: "id", placeholder: "placeholder", value: "value", type: "type",
     rows: "rows", autocomplete: "autocomplete", describedBy: "aria-describedby",
     ariaLabel: "aria-label", labelledBy: "aria-labelledby", invalid: "aria-invalid",
-    role: "role"
   };
   for (const [key, attribute] of Object.entries(map)) {
     const value = props[key];
