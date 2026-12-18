@@ -63,6 +63,7 @@ export class SessionAuthority {
   ) {
     if (!installationId.trim()) throw new Error("A trusted installation ID is required");
     this.sessions = db.collection<SessionRecord>("core_sessions");
+    this.accounts.setSessionRevoker(accountId => this.revokeForPrincipal({ kind: "human", id: accountId }));
   }
 
   async ensureIndexes(): Promise<void> {
@@ -168,6 +169,12 @@ export class SessionAuthority {
       revokedAt: null
     };
     await this.sessions.insertOne(record);
+    // Close the race where an account is disabled after the pre-issue check
+    // but before the new session is persisted.
+    if (principal.kind === "human" && !(await this.accounts.isEnabled(principal.id))) {
+      await this.revoke(token);
+      throw new InvalidSessionError();
+    }
     return Object.freeze({ token, sessionId: record.id, expiresAt });
   }
 
