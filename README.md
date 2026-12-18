@@ -2,16 +2,16 @@
 
 Bee Cuore Lite es la edición autogestionada y gratuita de Bee Cuore. Está orientada a una organización que instala y opera su propio entorno en infraestructura bajo su control.
 
-Lite comparte con Bee Cuore un único core técnico, los mismos motores y los mismos contratos. Lite opera exactamente un Tenant por instalación y admite varias localizaciones dentro de ese Tenant. Bee Cuore es la edición multi-tenant: una empresa cliente puede tener varios Tenants aislados y distribuir sus localizaciones entre ellos.
+Lite y Bee Cuore mantienen contratos y criterios de aceptación equivalentes donde corresponde, pero son repositorios, implementaciones y runtimes independientes. Lite opera exactamente un Tenant por instalación; ese Tenant es su única organización conceptual. Bee Cuore es multiorganización/multitenant: una CustomerCompany puede tener varios Tenants aislados, cada uno con su Owner.
 
-> **Estado:** este repositorio conserva la definición del producto y su adopción de runtime. El desarrollo del perfil Lite ya ha comenzado en el Core compartido de `bee-cuore/v2`; la distribución e integración ejecutable de este repositorio siguen pendientes. La documentación no implica que el producto esté desplegable.
+**Estado:** este repositorio contiene su propia implementación ejecutable Lite. Bee Cuore V2 es referencia de contratos y criterios, no una dependencia de código o runtime. El estado real por requisito se mantiene en los TODO maestros de cada fase.
 
 ## Principios globales
 
 - **Un Tenant por instalación.** Lite conserva un único Tenant operativo, una organización vinculada y varias localizaciones dentro del Tenant; no puede crear Tenants adicionales.
 - **Autogestionado.** La organización instala y administra Lite en su propio servidor.
 - **Extensible.** Lite permite instalar y utilizar módulos compatibles.
-- **Core y motores compartidos.** Module Runtime, Query Runtime, Bee MCP Runtime, Template Runtime, APIs y SDK mantienen los mismos contratos que Bee Cuore.
+- **Paridad contractual.** Module Runtime, Query Runtime, Bee MCP Runtime, Template Runtime, APIs y SDK tienen implementaciones propias en Lite, alineadas por contratos y aceptación con Cuore.
 - **Sin recortes artificiales.** Las diferencias comerciales no deben romper el motor ni impedir que un módulo compatible funcione en Lite.
 - **Evolución transparente.** Las diferencias deben expresarse como capacidades de plataforma y licencia, no como incompatibilidades técnicas ocultas.
 - **Seguridad común.** La simplificación single-tenant no elimina los controles de identidad, autorización ni aislamiento.
@@ -32,6 +32,7 @@ Lite comparte con Bee Cuore un único core técnico, los mismos motores y los mi
 - [Fase 1 — adopción del CSS personalizado y Template Runtime](docs/01-architecture/phase-1-template-css-runtime-parity.md)
 - [Fase 1 — adopción de auditoría de accesibilidad Bee UI](docs/01-architecture/phase-1-bee-ui-accessibility-adoption.md)
 - [Fase 2 — adopción de bootstrap, identidad y tenancy](docs/01-architecture/phase-2-bootstrap-identity-tenancy-adoption.md)
+- [TODO maestro de Fase 2 y matriz de paridad](docs/01-architecture/lite-cuore-parity/phase-2-master-checklist.md)
 - [Auditoría de descubrimiento del repositorio runtime](docs/01-architecture/runtime-repository-discovery-audit.md)
 - [Contrato universal Query Runtime y Bee MCP Runtime](docs/01-architecture/universal-query-and-mcp-runtime-contract.md)
 - [Paridad Marketplace, Connected Devices y Time Tracking](docs/01-architecture/marketplace-connected-devices-time-tracking-parity.md)
@@ -55,7 +56,7 @@ Las ramas de funcionalidad se integran en `main` mediante revisión cuando está
 - [Bee Cuore Lite](https://github.com/alexandre-aparicio/bee-cuore-lite)
 - [Bee Cuore](https://github.com/alexandre-aparicio/bee-cuore)
 
-La rama `v2` de Bee Cuore es la autoridad arquitectónica para los contratos compartidos. `agente-dos` se conserva únicamente como referencia histórica de auditorías de implementación V1. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
+La rama `v2` de Bee Cuore es referencia normativa para los contratos comunes. Lite implementa cada contrato en este repositorio y no importa ni ejecuta el core de Cuore. `agente-dos` se conserva únicamente como referencia histórica de auditorías de implementación V1. No debe asumirse que toda función documentada o implementada en Bee Cuore forma automáticamente parte de Lite.
 
 ### Paridad de contratos API, DTO, errores y eventos
 - [Adopción Lite de contratos API/DTO, errores, MCP y Event Delivery](docs/01-architecture/api-dto-errors-mcp-event-delivery-parity.md)
