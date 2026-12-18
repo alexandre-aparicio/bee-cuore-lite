@@ -90,8 +90,8 @@
 | CSS-05 | Cache-busting por versión y coherencia de metadata. | HECHO estáticamente | HECHO estáticamente — versión en query/path y cache immutable | Built-ins usan `?v=manifest.version`; paquetes instalados usan URL con `templateId/version`; el endpoint valida versión exacta y publica `Cache-Control: immutable`. |
 | CSS-06 | Tokens CSS como fuente única; sin duplicación inline. | HECHO estáticamente | HECHO estáticamente — estructura en CSS compartido, tokens en assets de paquete | Se elimina el `<style>` inline del renderer y se sirve `assets/template-runtime/structural.css`; las hojas de cada paquete conservan sus tokens scoped. No hay `setProperty()` para duplicarlos. |
 | CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | NO HECHO — no existe capa visual/build equivalente Lite | Lite debe decidir e implementar pipeline compatible sin compartir código de Cuore. |
-| CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | PARCIAL | Cuore tiene custom variant; Lite requiere integración/validación equivalente. |
-| CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | PARCIAL — contrato adoptado; integración por verificar | No introducir fallback oscuro distinto. |
+| CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | HECHO estáticamente — modo explícito, sin detección del sistema | `BeeLiteTemplateRuntime` mantiene `light/dark`, persiste el modo y escribe `data-bee-active-mode`; los tres CSS responden a ese atributo y no usan `prefers-color-scheme`. |
+| CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | HECHO estáticamente — default light en los tres paquetes | Los tres manifests y descriptores browser declaran `defaultMode: light`; `initializeBuiltins()` valida la coincidencia entre backend y navegador. |
 | CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | PARCIAL | NO VERIFICADO | Comprobar CSS de usuario, precedencia, scope y limpieza. |
 
 ## 5. Bee UI — componentes visuales funcionales
@@ -476,3 +476,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - CSS-06: se extrae el CSS estructural del string `<style>` inline a `assets/template-runtime/structural.css`, servido por una ruta estática version-neutral. El stylesheet del paquete sigue siendo la fuente de tokens scoped; los estilos inline restantes del renderer solo representan valores de layout dinámicos, no duplican tokens.
 - Lite mantiene renderer SSR y browser runtime propios; no comparte implementación con Cuore.
 - Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues. La carga real, la retirada y el cache siguen NO VERIFICADOS en ejecución.
+
+
+### Cierre estático CSS-08/CSS-09 — Bee Cuore Lite (18-12-2026)
+
+- CSS-08: el modo se determina por estado explícito del runtime (`light`/`dark`) y preferencia local scoped; el runtime publica `data-bee-active-mode` y los tres CSS seleccionan la paleta mediante ese atributo. No se encontró uso de `prefers-color-scheme` ni detección automática del sistema.
+- CSS-09: Aura, Aura Unstyled y Obsidian declaran `defaultMode: light` en manifest y descriptor de navegador. El arranque compara ambos metadatos y falla cerrado si divergen.
+- Auditoría estática de manifests, runtime y tres hojas CSS. No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la persistencia visual sigue NO VERIFICADA en ejecución.
