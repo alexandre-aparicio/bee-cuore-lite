@@ -152,17 +152,17 @@
 
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
-| QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — BeeUiAppearanceService | HECHO estáticamente — runtime único con control visible | El único `BeeLiteTemplateRuntime` posee el modo; el topbar expone toggle que llama `toggleDashboardMode()` y sincroniza label/aria-pressed tras cambiar plantilla o modo. |
-| QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente | HECHO estáticamente — atributos HTML/body sincronizados | `BeeLiteTemplateRuntime.#syncAppearance()` actualiza `data-bee-active-template`, `data-bee-active-mode`, `data-bee-dashboard-template` y `data-bee-dashboard-mode`. |
-| QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | PARCIAL — falta conectar scope autenticado | PARCIAL — persistencia local por instalación; falta scope autenticado server-side | Modo se guarda en localStorage con scope `lite`, compartido por templates de la instalación; aún no se persiste en Mongo ni se deriva el scope de ExecutionContext. |
-| QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente | HECHO estáticamente — runtime respeta defaultMode del manifest | El runtime inicializa el modo desde `template.defaultMode`; los built-ins declaran light y los custom pueden declarar light/dark validados por el registry. |
-| QUA-05 | Formularios con label, hint, error y ARIA. | PARCIAL — contratos implementados, formularios reales y navegador pendientes | NO HECHO visualmente | Checkbox/text-input/textarea/select deben asociar describedBy e invalid. |
-| QUA-06 | Navegación por teclado y gestión de foco. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Dialog, tabs, menú, formularios y notificaciones. |
-| QUA-07 | Lector de pantalla y semántica ARIA. | PARCIAL — algunos contratos presentes, auditoría pendiente | NO HECHO / NO VERIFICADO | Notice status/alert y controles. |
-| QUA-08 | Responsive móvil/tablet/escritorio. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Capturas comparables y tamaños de viewport definidos. |
-| QUA-09 | Locale BCP47 y atributo lang. | PARCIAL — revisar propagación desde contexto | PARCIAL — renderer acepta locale, falta config de instalación | No asumir idioma por navegador sin política explícita. |
-| QUA-10 | Contraste, foco visible y reduced motion. | NO VERIFICADO | NO HECHO / NO VERIFICADO | Auditoría visual y accesibilidad. |
-| QUA-11 | Estados loading/empty/error consistentes. | HECHO como componentes; uso transversal PARCIAL | NO HECHO como componentes UI | Todas las superficies deben usar los estados comunes. |
+| QUA-01 | Owner único de modo claro/oscuro. | HECHO estáticamente — runtime único con control visible | El único BeeLiteTemplateRuntime posee el modo; el topbar expone toggle con label y aria-pressed; la preferencia del usuario se recupera del servidor y se conserva al cambiar de template. |
+| QUA-02 | Atributos DOM de template y modo sincronizados. | HECHO estáticamente — atributos HTML/body sincronizados | #syncAppearance() mantiene data-bee-active-template, data-bee-active-mode, data-bee-dashboard-template y data-bee-dashboard-mode; SSR establece el modo antes de cargar el skin. |
+| QUA-03 | Persistencia de preferencia aislada por usuario/Tenant/instalación. | HECHO estáticamente — persistencia Mongo por Tenant + principal autenticado | tenant_appearance_preferences usa índice único {tenantId, principalId}; GET/PUT autenticados resuelven ambos valores desde ExecutionContext, nunca desde el body. SSR aplica el modo antes del CSS; el navegador sincroniza y conserva localStorage solo como fallback. Lite es standalone de un Tenant, por lo que no necesita partición por host. |
+| QUA-04 | Defaults light/dark respetan manifest. | HECHO estáticamente — runtime respeta defaultMode | Si el principal no tiene preferencia persistida, getAppearanceMode() recupera el defaultMode del template seleccionado; los paquetes solo aceptan light o dark. |
+| QUA-05 | Formularios con label, hint, error y ARIA. | HECHO estáticamente — renderer enlaza label/hint/error con el control | bee-ui-form-field detecta el control real, alinea su ID con forId, fusiona aria-describedby, asigna IDs a hint/error y activa aria-invalid; checkbox evita labels anidados. |
+| QUA-06 | Navegación por teclado y gestión de foco. | HECHO estáticamente — skip link, focus-visible, tabs y dialog | Shell Dashboard incluye skip link a #bee-main-content; controles nativos conservan teclado; tabs usan flechas/Home/End; dialog restaura foco, enfoca primer control y mantiene focus trap nativo o fallback. |
+| QUA-07 | Lector de pantalla y semántica ARIA. | HECHO estáticamente — landmarks, labels y estados accesibles | Main/nav/header semánticos; form-field asocia descripciones y errores; notice valida status/alert/note; empty/loading/error y notificaciones usan roles/live regions; avatar stack es group etiquetado. Lector real queda en VER-08. |
+| QUA-08 | Responsive móvil/tablet/escritorio. | HECHO estáticamente — breakpoints 1024/760/480 px | CSS estructural adapta shell, sidebar, navegación, topbar, tablas, formularios, diálogos, paginación y notificaciones; se mantienen reglas específicas de Aura. Viewports reales quedan en VER-08. |
+| QUA-09 | Locale BCP47 y atributo lang. | HECHO estáticamente — locale configurable y validado | BEE_LITE_DEFAULT_LOCALE define el locale de instalación con fallback es-ES; SurfaceRenderOptions.locale permite override explícito para el sitio publicado. Dashboard y login emiten html[lang] con validación BCP47 básica; no se infiere del navegador. |
+| QUA-10 | Contraste, foco visible y reduced motion. | HECHO estáticamente — tokens corregidos, focus-visible, forced-colors y reduced-motion | Aura light: texto 14.29:1, muted 5.03:1, foco 6.16:1; Aura dark: 16.63/7.55/10.11. Aura Unstyled: foco mínimo 4.83; Obsidian light: muted 4.55 y foco 6.29; Obsidian dark: foco 10.21. Structural y skins cubren forced-colors y prefers-reduced-motion. Auditoría estática de tokens. |
+| QUA-11 | Estados loading/empty/error consistentes. | HECHO estáticamente — estados compartidos en renderers y superficies | Renderers comunes para empty/loading/error/notice; tablas, listas y notificaciones anuncian empty state; Members usa emptyLabel, error-state y status; sitio público usa notice/loading y los fallbacks usan error-state. |
 
 ## 9. Seguridad, aislamiento y rendimiento del renderer
 
@@ -185,11 +185,11 @@
 |---|---|---|---|---|
 | VER-01 | Build de producción. | NO VERIFICADO — no ejecutado | NO VERIFICADO — no ejecutado | Solo tras autorización expresa. |
 | VER-02 | Typecheck/tests relevantes. | NO VERIFICADO — no ejecutados | NO VERIFICADO — no ejecutados | Solo tras autorización expresa. |
-| VER-03 | Verificador Tailwind sobre CSS generado. | NO VERIFICADO — no ejecutado | NO HECHO — falta pipeline UI equivalente | No validar solo CSS fuente. |
+| VER-03 | Verificador Tailwind sobre CSS generado. | NO VERIFICADO — no ejecutado | NO VERIFICADO — pipeline Tailwind 4 conectado, CSS generado y verificador no ejecutados | No validar solo CSS fuente. |
 | VER-04 | Pruebas HTTP de catálogo, manifests y assets. | NO VERIFICADO | NO VERIFICADO | Status, cache headers, versiones y errores. |
 | VER-05 | Prueba navegador de carga/cambio/retirada de CSS. | NO VERIFICADO | NO VERIFICADO | Las implementaciones estáticas no son prueba de ejecución. |
-| VER-06 | Prueba de renderer dinámico y slots. | NO HECHO | NO HECHO | Requiere CMP-05 a CMP-09. |
-| VER-07 | Matriz visual de tres templates y dos ediciones. | NO HECHO | NO HECHO | 3 templates × 2 ediciones, misma composición. |
+| VER-06 | Prueba de renderer dinámico y slots. | NO HECHO | NO VERIFICADO — renderer SSR y slots implementados; prueba dinámica no ejecutada | Requiere ejecutar la matriz dinámica tras autorización. |
+| VER-07 | Matriz visual de tres templates y dos ediciones. | NO HECHO | NO VERIFICADO — skins y renderer estáticos; matriz visual no ejecutada | 3 templates × 2 ediciones, misma composición. |
 | VER-08 | Accesibilidad y responsive comprobados. | NO VERIFICADO | NO VERIFICADO | Evidencia de teclado, lector de pantalla y viewports. |
 | VER-09 | Evidencia de despliegue/health. | NO VERIFICADO | NO VERIFICADO | Solo tras autorización expresa. |
 | VER-10 | Auditoría final de paridad contractual y funcional. | NO HECHO | NO HECHO | Comparar requisito a requisito, con excepciones aprobadas. |
@@ -591,3 +591,19 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Cuore V2: el runtime invalida peticiones de CSS personalizadas anteriores cuando cambia el template o la superficie; solo aplica la respuesta si sigue activa la misma plantilla. Guardar CSS vuelve a sincronizar desde el servidor.
 - Lite: aplica el mismo control de secuencia en su runtime independiente y refresca el CSS al navegar/cambiar de template. Guardar CSS vuelve a sincronizar desde el servidor.
 - Se vuelve a confirmar que PKG-07 y CSS-10 están cerrados por implementación y revisión estática en ambas ediciones. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues; la comprobación dinámica sigue pendiente.
+
+
+### Cierre estático QUA-01–QUA-11 — Bee Cuore Lite (18-12-2026)
+
+- Se releyeron los TODO maestros de Cuore V2 y Lite antes de intervenir. Lite mantiene su implementación independiente y su modelo standalone de un Tenant; no se copiaron componentes ni Core de Cuore.
+- QUA-01/02/04: el runtime conserva un único modo, sincroniza atributos HTML/body y usa el defaultMode del template seleccionado cuando el usuario no tiene preferencia guardada.
+- QUA-03: se añadió tenant_appearance_preferences, con índice único por Tenant + principal. Las rutas GET/PUT exigen sesión Tenant y resuelven identidad desde ExecutionContext; la preferencia se recupera en SSR y se aplica antes de servir el CSS. El runtime del navegador la sincroniza y persiste cambios; localStorage queda como fallback.
+- QUA-05: bee-ui-form-field enlaza label/control, mantiene IDs consistentes, fusiona aria-describedby, publica hint/error y aplica aria-invalid. Checkbox dentro de form-field evita anidamiento de etiquetas.
+- QUA-06: skip link al main landmark, foco visible global, navegación de tabs con flechas/Home/End y dialog con foco inicial/restauración y focus trap nativo/fallback.
+- QUA-07: se normalizan roles/live regions de notice, empty/loading/error y notificaciones; landmarks y controles con etiquetas/descripciones semánticas.
+- QUA-08: CSS estructural con breakpoints 1024/760/480 px y adaptaciones de shell, navegación, formularios, tablas, notificaciones y diálogos.
+- QUA-09: BEE_LITE_DEFAULT_LOCALE con validación BCP47 básica y fallback es-ES; se aplica a Dashboard/login, manteniendo el locale explícito de publicaciones públicas.
+- QUA-10: se corrigieron los tokens de foco de Aura y Obsidian en modo claro y el muted de Aura. Contrastes estáticos revisados en los seis modos: contraste mínimo de muted 4.55:1 y de foco 4.83:1. Structural y skins cubren forced-colors y prefers-reduced-motion.
+- QUA-11: los renderers comunes anuncian estados vacíos de tabla/lista/notificaciones y los estados compartidos se conectan a superficies Members, UI reference y sitio público.
+- QUA-01–QUA-11 Lite: HECHOS estáticamente. Las comprobaciones con navegador, lector de pantalla y viewports reales permanecen NO VERIFICADAS en VER-08. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues.
+- HEAD de código auditado antes de sincronizar este registro: 8f46c9451f2b788ea7c4b12f1e864b183aa31138; commits posteriores de esta misma intervención completan skip navigation, contraste y asociación de controles.
