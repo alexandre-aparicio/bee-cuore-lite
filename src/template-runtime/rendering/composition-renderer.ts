@@ -342,7 +342,7 @@ function renderSpecial(
       .filter(Boolean).join(" ");
     let control = children;
     if (control.startsWith('<label class="bee-ui-checkbox">') && control.endsWith("</label>")) {
-      control = control.replace(/^<label class="bee-ui-checkbox">/, '<span class="bee-ui-checkbox">').replace(/<\\/label>$/, "</span>");
+      control = '<span class="bee-ui-checkbox">' + control.slice('<label class="bee-ui-checkbox">'.length, -8) + "</span>";
     }
     if (fieldId) {
       control = control.replace(/<(input|select|textarea)\b([^>]*)>/i, (_match, tag, rawAttributes) => {
