@@ -436,8 +436,10 @@ export function registerTemplateRoutes(
       : "/dashboard";
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (context) return reply.redirect(303, nextPath);
+    const configuredLocale = process.env.BEE_LITE_DEFAULT_LOCALE?.trim() || "es-ES";
+    const loginLocale = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(configuredLocale) ? configuredLocale : "es-ES";
     const html = `<!doctype html>
-<html lang="es">
+<html lang="${loginLocale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
