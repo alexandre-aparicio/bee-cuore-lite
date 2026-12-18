@@ -41,8 +41,16 @@ const MAX_STYLESHEET_BYTES = 1024 * 1024;
 const BUILTIN_IDS = new Set(BUILTIN_TEMPLATE_BROWSER_PACKAGES.map(item => item.id));
 const CORE_COMPONENT_IDS = new Set(CORE_COMPONENT_CATALOG.map(item => item.id));
 
-function digest(css: string): string {
-  return createHash("sha256").update(css, "utf8").digest("hex");
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + canonical(record[key])).join(",") + "}";
+  }
+  return JSON.stringify(value) ?? "null";
+}
+function artifactDigest(manifest: TemplateManifest, css: string): string {
+  return createHash("sha256").update(canonical(manifest) + "\\u0000" + css, "utf8").digest("hex");
 }
 function sri(css: string): string {
   return "sha256-" + createHash("sha256").update(css, "utf8").digest("base64");
@@ -106,7 +114,7 @@ export class LiteTemplatePackageAuthority {
   async restorePackages(): Promise<void> {
     const records = await this.artifacts.find({}).sort({ templateId: 1, version: 1 }).toArray();
     for (const record of records) {
-      const currentDigest = digest(record.css);
+      const currentDigest = artifactDigest(record.manifest, record.css);
       if (currentDigest !== record.sha256 || sri(record.css) !== record.integrity) {
         await this.lifecycle.updateOne(
           { templateId: record.templateId, version: record.version },
@@ -169,7 +177,7 @@ export class LiteTemplatePackageAuthority {
     if ((manifest.assets?.length ?? 0) > 0 || (manifest.stylesheets?.length ?? 0) > 0) {
       throw new Error("Lite packages carry their single CSS stylesheet separately and do not accept extra assets");
     }
-    const sha256 = digest(css);
+    const sha256 = artifactDigest(manifest, css);
     const integrity = sri(css);
     const existing = await this.artifacts.findOne({ templateId: manifest.id, version: manifest.version });
     if (existing) {
@@ -261,7 +269,7 @@ export class LiteTemplatePackageAuthority {
 
   async rollback(id: string, version: string): Promise<void> {
     const record = await this.artifacts.findOne({ templateId: id, version });
-    if (!record || digest(record.css) !== record.sha256 || sri(record.css) !== record.integrity) {
+    if (!record || artifactDigest(record.manifest, record.css) !== record.sha256 || sri(record.css) !== record.integrity) {
       throw new Error("Rollback artifact is missing or failed integrity verification");
     }
     if (!this.registry.get(id, version)) {
