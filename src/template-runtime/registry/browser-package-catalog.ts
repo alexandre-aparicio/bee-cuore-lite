@@ -1,57 +1,32 @@
 import type { TemplateRegistry } from "./template-registry.js";
+import type { LiteBrowserPackage } from "./template-package-authority.js";
 
-export interface TemplateBrowserPackage {
-  readonly id: string;
-  readonly version: string;
-  readonly defaultMode: "light" | "dark";
-  readonly navigationVariant: "sidebar" | "horizontal" | "compact";
-  readonly stylesheet: string;
-  readonly rootClass: string;
-}
+export interface TemplateBrowserPackage extends LiteBrowserPackage {}
 
-/**
- * Lite's browser presentation metadata is deliberately separate from the
- * shared server manifest contract. The CSS files remain local to this repo.
- */
 export const BUILTIN_TEMPLATE_BROWSER_PACKAGES: readonly TemplateBrowserPackage[] = Object.freeze([
-  Object.freeze({
-    id: "aura",
-    version: "1.0.6",
-    defaultMode: "light",
-    navigationVariant: "sidebar",
-    stylesheet: "aura.css",
-    rootClass: "bee-template-aura"
-  }),
-  Object.freeze({
-    id: "aura-unstyled",
-    version: "1.0.2",
-    defaultMode: "light",
-    navigationVariant: "horizontal",
-    stylesheet: "aura-unstyled.css",
-    rootClass: "bee-template-aura-unstyled"
-  }),
-  Object.freeze({
-    id: "obsidian",
-    version: "1.0.2",
-    defaultMode: "light",
-    navigationVariant: "compact",
-    stylesheet: "obsidian.css",
-    rootClass: "bee-template-obsidian"
-  })
+  Object.freeze({ id: "aura", version: "1.0.6", defaultMode: "light", navigationVariant: "sidebar", stylesheet: "aura.css", rootClass: "bee-template-aura" }),
+  Object.freeze({ id: "aura-unstyled", version: "1.0.2", defaultMode: "light", navigationVariant: "horizontal", stylesheet: "aura-unstyled.css", rootClass: "bee-template-aura-unstyled" }),
+  Object.freeze({ id: "obsidian", version: "1.0.2", defaultMode: "light", navigationVariant: "compact", stylesheet: "obsidian.css", rootClass: "bee-template-obsidian" })
 ]);
 
 export function listBrowserTemplatePackages(registry: TemplateRegistry): readonly TemplateBrowserPackage[] {
-  return BUILTIN_TEMPLATE_BROWSER_PACKAGES.filter(browserPackage => {
-    const registered = registry.get(browserPackage.id, browserPackage.version);
-    return Boolean(
-      registered &&
-      registered.source === "builtin" &&
-      registered.status !== "disabled" &&
-      registered.status !== "error" &&
-      (registered.manifest.defaultMode ?? "light") === browserPackage.defaultMode &&
-      (registered.manifest.navigationVariant ?? "sidebar") === browserPackage.navigationVariant
-    );
+  const builtins = BUILTIN_TEMPLATE_BROWSER_PACKAGES.filter(item => {
+    const registered = registry.get(item.id, item.version);
+    return Boolean(registered && registered.source === "builtin" && registered.status === "enabled");
   });
+  const custom: TemplateBrowserPackage[] = registry.list()
+    .filter(item => item.source === "package" && item.status === "enabled" && item.stylesheetUrl)
+    .map(item => ({
+      id: item.manifest.id,
+      version: item.manifest.version,
+      defaultMode: item.manifest.defaultMode ?? "light",
+      navigationVariant: item.manifest.navigationVariant ?? "sidebar",
+      stylesheet: `${item.manifest.id}-${item.manifest.version}.css`,
+      stylesheetUrl: item.stylesheetUrl,
+      stylesheetIntegrity: item.stylesheetIntegrity,
+      rootClass: `bee-template-${item.manifest.id}`
+    }));
+  return Object.freeze([...builtins, ...custom]);
 }
 
 export function findBrowserTemplatePackage(
@@ -60,9 +35,7 @@ export function findBrowserTemplatePackage(
   stylesheet: string,
   version: string
 ): TemplateBrowserPackage | undefined {
-  return listBrowserTemplatePackages(registry).find(browserPackage =>
-    browserPackage.id === id &&
-    browserPackage.stylesheet === stylesheet &&
-    browserPackage.version === version
+  return listBrowserTemplatePackages(registry).find(item =>
+    item.id === id && item.stylesheet === stylesheet && item.version === version
   );
 }
