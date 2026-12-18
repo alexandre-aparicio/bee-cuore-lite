@@ -443,7 +443,7 @@ function renderSpecial(
     const variant = ["primary", "secondary", "tertiary", "danger", "ghost"].includes(String(props.variant)) ? String(props.variant) : "primary";
     const icon = typeof props.icon === "string" ? renderIcon({ name: props.icon, size: 16 }, "", "") : "";
     const content = `${icon}<span${props.iconOnly === true ? ' class="bee-ui-visually-hidden"' : ' class="bee-ui-action-button__label"'}>${label}</span>${children}`;
-    return `<button class="bee-ui-action-button bee-ui-action-button--${variant}" data-bee-component="bee-ui-action-button"${attributes}>${content}</button>`;
+    return `<button class="bee-ui-action-button bee-ui-action-button--${variant} tw:inline-flex tw:items-center tw:justify-center tw:gap-2 tw:rounded-md tw:px-3 tw:py-2 tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2" data-bee-component="bee-ui-action-button"${attributes}>${content}</button>`;
   }
   if (tag === "input") return `<input class="${componentId}" data-bee-component="${componentId}"${attributes}>`;
   if (tag === "textarea") return `<textarea class="${componentId}" data-bee-component="${componentId}"${attributes}>${textValue(props.value)}${children}</textarea>`;
