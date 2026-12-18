@@ -84,11 +84,11 @@
 | PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | HECHO estáticamente — scope CSS validado en los tres built-ins y paquetes instalados | `validateStylesheet()` exige que cada selector quede anclado al root class, bloquea imports/URLs/escapes/constructos ejecutables; `initializeBuiltins()` valida los CSS reales al arrancar. Aura ya no depende de Google Fonts remoto. |
 | PKG-07 | Añadir un template de prueba sin modificar Core. | NO VERIFICADO | NO VERIFICADO | Prueba de extensibilidad requiere ejecución. |
 | CSS-01 | Cada paquete declara stylesheet como asset versionado. | HECHO | HECHO | Manifests/descriptor de paquetes. |
-| CSS-02 | Cargar stylesheet del paquete activo. | HECHO estáticamente | PARCIAL — browser runtime existe, integración en shell Lite no acreditada | Cuore `template-runtime.service.ts`; Lite `assets/template-runtime/browser-runtime.js`. |
+| CSS-02 | Cargar stylesheet del paquete activo. | HECHO estáticamente | HECHO estáticamente — SSR enlaza CSS inicial y runtime lo gestiona sin duplicarlo | `renderTemplateSurface()` emite el link inicial con `id=bee-lite-template-styles`; `BeeLiteTemplateRuntime` detecta la misma URL y sustituye solo tras cargar una nueva hoja. |
 | CSS-03 | Sustituir hoja sin flash ni retirar la anterior antes de cargar la nueva. | HECHO estáticamente | HECHO en el módulo de navegador; integración NO VERIFICADA | Comprobar errores y cargas obsoletas. |
-| CSS-04 | Retirar stylesheet al salir de la superficie correspondiente. | HECHO estáticamente | PARCIAL | Probar entrada/salida de Dashboard y Public. |
-| CSS-05 | Cache-busting por versión y coherencia de metadata. | HECHO estáticamente | PARCIAL | Verificar URL y HTTP cache real. |
-| CSS-06 | Tokens CSS como fuente única; sin duplicación inline. | HECHO estáticamente | PARCIAL | Revisar renderer y assets reales. |
+| CSS-04 | Retirar stylesheet al salir de la superficie correspondiente. | HECHO estáticamente | HECHO estáticamente — estilos limitados al documento/superficie y retirados al navegar | Dashboard/Public son documentos SSR independientes; al salir se destruye el documento y su hoja. `#clearStylesheet()` limpia además al salir de una superficie dentro del runtime. |
+| CSS-05 | Cache-busting por versión y coherencia de metadata. | HECHO estáticamente | HECHO estáticamente — versión en query/path y cache immutable | Built-ins usan `?v=manifest.version`; paquetes instalados usan URL con `templateId/version`; el endpoint valida versión exacta y publica `Cache-Control: immutable`. |
+| CSS-06 | Tokens CSS como fuente única; sin duplicación inline. | HECHO estáticamente | HECHO estáticamente — estructura en CSS compartido, tokens en assets de paquete | Se elimina el `<style>` inline del renderer y se sirve `assets/template-runtime/structural.css`; las hojas de cada paquete conservan sus tokens scoped. No hay `setProperty()` para duplicarlos. |
 | CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | NO HECHO — no existe capa visual/build equivalente Lite | Lite debe decidir e implementar pipeline compatible sin compartir código de Cuore. |
 | CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | PARCIAL | Cuore tiene custom variant; Lite requiere integración/validación equivalente. |
 | CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | PARCIAL — contrato adoptado; integración por verificar | No introducir fallback oscuro distinto. |
@@ -466,3 +466,13 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - PKG-06: se aplica la misma validación de aislamiento a los tres CSS built-in al iniciar y a los paquetes instalados. Cada selector debe estar anclado al root class de la plantilla; se bloquean `@import`, `url()`, escapes CSS y constructos ejecutables. Aura deja de descargar una fuente desde Google Fonts; conserva una pila tipográfica local con fallback.
 - Se mantiene el aislamiento de repositorios: Lite valida y carga sus assets desde su propio `assets/templates/`, sin imports de Cuore.
 - Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues; la ejecución visual sigue NO VERIFICADA.
+
+
+### Cierre estático CSS-02/04/05/06 — Bee Cuore Lite (18-12-2026)
+
+- CSS-02: el SSR publica el stylesheet del paquete activo y le asigna el mismo ID que espera el runtime de navegador. Al inicializar, el runtime reconoce la hoja ya cargada y no descarga una segunda copia; al cambiar de paquete conserva la hoja anterior hasta que la nueva termina de cargar.
+- CSS-04: cada superficie es un documento SSR completo; navegar a otra ruta destruye el documento anterior y su stylesheet. Dentro de la misma página, `#clearStylesheet()` elimina hojas activas/pendientes cuando se abandona una superficie de template.
+- CSS-05: built-ins usan la versión del manifest en `?v=`; los paquetes instalados incluyen ID y versión en la ruta. El endpoint resuelve versión exacta y aplica caché `immutable`.
+- CSS-06: se extrae el CSS estructural del string `<style>` inline a `assets/template-runtime/structural.css`, servido por una ruta estática version-neutral. El stylesheet del paquete sigue siendo la fuente de tokens scoped; los estilos inline restantes del renderer solo representan valores de layout dinámicos, no duplican tokens.
+- Lite mantiene renderer SSR y browser runtime propios; no comparte implementación con Cuore.
+- Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues. La carga real, la retirada y el cache siguen NO VERIFICADOS en ejecución.
