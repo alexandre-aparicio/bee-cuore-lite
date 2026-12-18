@@ -36,7 +36,9 @@ export function findBrowserTemplatePackage(
   stylesheet: string,
   version: string
 ): TemplateBrowserPackage | undefined {
-  return listBrowserTemplatePackages(registry).find(item =>
-    item.id === id && item.stylesheet === stylesheet && item.version === version
-  );
+  return BUILTIN_TEMPLATE_BROWSER_PACKAGES.find(item => {
+    const registered = registry.get(item.id, item.version);
+    return Boolean(registered && registered.source === "builtin" && registered.status === "enabled"
+      && item.id === id && item.stylesheet === stylesheet && item.version === version);
+  });
 }
