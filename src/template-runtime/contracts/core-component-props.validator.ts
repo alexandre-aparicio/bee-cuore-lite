@@ -26,9 +26,9 @@ export const CORE_COMPONENT_PROP_KEYS: Readonly<Record<string, readonly string[]
   "bee-ui-panel": [],
   "bee-ui-catalog": ["view"],
   "bee-ui-catalog-card": [],
-  "bee-ui-catalog-table": ["emptyLabel", "rowKey"],
+  "bee-ui-catalog-table": ["columns", "rows", "emptyLabel", "rowKey"],
   "bee-ui-data-list": ["emptyLabel", "trackKey"],
-  "bee-ui-tabs": ["ariaLabel", "idPrefix"],
+  "bee-ui-tabs": ["ariaLabel", "idPrefix", "tabs", "activeId"],
   "bee-ui-avatar-stack": ["maxVisible", "ariaLabel"],
   "bee-ui-catalog-card-identity": ["title", "subtitle", "version", "hasIcon", "hasActions"],
   "bee-ui-icon": ["name", "size", "strokeWidth"],
@@ -38,8 +38,8 @@ export const CORE_COMPONENT_PROP_KEYS: Readonly<Record<string, readonly string[]
   "bee-ui-notice": ["tone", "role"],
   "bee-ui-badge": ["tone"],
   "bee-ui-dialog": ["open", "labelledBy", "ariaLabel", "closeOnBackdrop", "closeOnEscape"],
-  "bee-ui-pagination": ["showSize", "showInfo", "showControls", "componentOrder", "pageSizeOptions"],
-  "bee-ui-notification-center": ["emptyLabel", "maxVisible", "showAllLabel", "markAllReadLabel"]
+  "bee-ui-pagination": ["page", "pageCount", "totalItems", "pageSize", "showSize", "showInfo", "showControls", "componentOrder", "pageSizeOptions"],
+  "bee-ui-notification-center": ["emptyLabel", "maxVisible", "showAllLabel", "markAllReadLabel", "items"]
 });
 
 export interface ComponentPropsIssue {
