@@ -18,6 +18,12 @@ export interface LiteAccountRecord {
 export class AccountAuthority {
   private readonly accounts: Collection<LiteAccountRecord>;
 
+  private sessionRevoker: ((accountId: string) => Promise<number>) | null = null;
+
+  setSessionRevoker(revoke: (accountId: string) => Promise<number>): void {
+    this.sessionRevoker = revoke;
+  }
+
   constructor(db: Db) {
     this.accounts = db.collection<LiteAccountRecord>("lite_accounts");
   }
@@ -117,4 +123,22 @@ export class AccountAuthority {
       status: "active"
     })) !== null;
   }
+  async setStatus(accountId: string, status: "active" | "disabled"): Promise<void> {
+    if (typeof accountId !== "string" || !accountId.trim()) {
+      throw new Error("A valid account ID is required");
+    }
+    if (status !== "active" && status !== "disabled") {
+      throw new Error("Account status is invalid");
+    }
+    if (status === "disabled" && !this.sessionRevoker) {
+      throw new Error("Session revocation must be connected before disabling an account");
+    }
+    const result = await this.accounts.updateOne(
+      { _id: accountId.trim() },
+      { $set: { status, updatedAt: new Date() } }
+    );
+    if (result.matchedCount !== 1) throw new Error("Account was not found");
+    if (status === "disabled") await this.sessionRevoker!(accountId.trim());
+  }
+
 }
