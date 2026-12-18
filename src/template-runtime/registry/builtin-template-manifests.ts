@@ -19,6 +19,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     navigationVariant: "sidebar",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
+      { id: "tenant-members", label: "Miembros", href: "/dashboard/members", icon: "♙" },
       { id: "public-site", label: "Sitio público", href: "/dashboard/public", icon: "◉" },
       { id: "settings", label: "Configuración", href: "/dashboard/settings", icon: "⚙" }
     ],
@@ -37,6 +38,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     navigationVariant: "horizontal",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
+      { id: "tenant-members", label: "Miembros", href: "/dashboard/members", icon: "♙" },
       { id: "public-site", label: "Sitio público", href: "/dashboard/public", icon: "◉" },
       { id: "settings", label: "Configuración", href: "/dashboard/settings", icon: "⚙" }
     ],
@@ -55,6 +57,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
     navigationVariant: "compact",
     navigation: [
       { id: "overview", label: "Resumen", href: "/dashboard", icon: "⌂" },
+      { id: "tenant-members", label: "Miembros", href: "/dashboard/members", icon: "♙" },
       { id: "public-site", label: "Sitio público", href: "/dashboard/public", icon: "◉" },
       { id: "settings", label: "Configuración", href: "/dashboard/settings", icon: "⚙" }
     ],
