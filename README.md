@@ -2,13 +2,13 @@
 
 Bee Cuore Lite es la edición autogestionada y gratuita de Bee Cuore. Está orientada a una organización que instala y opera su propio entorno en infraestructura bajo su control.
 
-Lite y Bee Cuore mantienen contratos y criterios de aceptación equivalentes donde corresponde, pero son repositorios, implementaciones y runtimes independientes. Lite opera exactamente un Tenant por instalación; ese Tenant es su única organización conceptual. Bee Cuore es multiorganización/multitenant: una CustomerCompany puede tener varios Tenants aislados, cada uno con su Owner.
+Lite y Bee Cuore mantienen contratos y criterios de aceptación equivalentes donde corresponde, pero son repositorios, implementaciones y runtimes independientes. Lite opera exactamente un Tenant por instalación; ese Tenant es su única organización conceptual. Location física permanece bloqueada en ambas ediciones. Bee Cuore es multiorganización/multitenant: una CustomerCompany puede tener varios Tenants aislados, cada uno con su Owner.
 
 **Estado:** este repositorio contiene su propia implementación ejecutable Lite. Bee Cuore V2 es referencia de contratos y criterios, no una dependencia de código o runtime. El estado real por requisito se mantiene en los TODO maestros de cada fase.
 
 ## Principios globales
 
-- **Un Tenant por instalación.** Lite conserva un único Tenant operativo, una organización vinculada y varias localizaciones dentro del Tenant; no puede crear Tenants adicionales.
+- **Un Tenant por instalación.** Lite conserva un único Tenant operativo y una organización conceptual; no puede crear Tenants adicionales. El modelo físico de Location está bloqueado hasta aprobación explícita.
 - **Autogestionado.** La organización instala y administra Lite en su propio servidor.
 - **Extensible.** Lite permite instalar y utilizar módulos compatibles.
 - **Paridad contractual.** Module Runtime, Query Runtime, Bee MCP Runtime, Template Runtime, APIs y SDK tienen implementaciones propias en Lite, alineadas por contratos y aceptación con Cuore.
