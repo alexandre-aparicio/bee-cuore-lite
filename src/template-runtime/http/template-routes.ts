@@ -12,7 +12,7 @@ import { findBrowserTemplatePackage, listBrowserTemplatePackages } from "../regi
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 import { renderTemplateSurface } from "../rendering/surface-renderer.js";
-import { renderCompositionToHtml } from "../rendering/composition-renderer.js";
+import { renderCompositionFallbackToHtml, renderCompositionToHtml } from "../rendering/composition-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
 export function registerTemplateRoutes(
@@ -298,11 +298,18 @@ form.addEventListener("submit",async event=>{
       }
     };
     const dashboardIssues = validateComposition(dashboardComposition, registered.manifest);
-    if (dashboardIssues.length) return reply.code(500).send({ error: "Dashboard composition is invalid", issues: dashboardIssues });
-    const dashboardContent = renderCompositionToHtml(dashboardComposition, registered.manifest, {
-      pageId: "dashboard",
-      pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } }
-    });
+    let dashboardFailed = dashboardIssues.length > 0;
+    let dashboardContent = renderCompositionFallbackToHtml();
+    if (!dashboardFailed) {
+      try {
+        dashboardContent = renderCompositionToHtml(dashboardComposition, registered.manifest, {
+          pageId: "dashboard",
+          pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } }
+        });
+      } catch {
+        dashboardFailed = true;
+      }
+    }
     const html = renderTemplateSurface({
       surface: "dashboard",
       pageId: "dashboard",
@@ -317,7 +324,7 @@ form.addEventListener("submit",async event=>{
       content: dashboardContent
     });
     reply.header("Cache-Control", "no-store");
-    return reply.type("text/html; charset=utf-8").send(html);
+    return reply.code(dashboardFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
 
   app.get("/dashboard/ui-reference", async (request, reply) => {
@@ -424,9 +431,16 @@ form.addEventListener("submit",async event=>{
       slots: { default: samples }
     };
     const compositionIssues = validateComposition(composition, template.manifest);
-    if (compositionIssues.length) return reply.code(500).send({ error: "Bee UI reference composition is invalid", issues: compositionIssues });
-    const content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData })
-      + '<p id="bee-ui-reference-status" role="status" aria-live="polite">Prueba los controles y componentes de esta página.</p>';
+    let referenceFailed = compositionIssues.length > 0;
+    let content = renderCompositionFallbackToHtml();
+    if (!referenceFailed) {
+      try {
+        content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-ui-reference", pageData, componentData })
+          + '<p id="bee-ui-reference-status" role="status" aria-live="polite">Prueba los controles y componentes de esta página.</p>';
+      } catch {
+        referenceFailed = true;
+      }
+    }
     const html = renderTemplateSurface({
       surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
       manifest: template.manifest, stylesheet: browserPackage.stylesheet,
@@ -434,7 +448,7 @@ form.addEventListener("submit",async event=>{
       brand: "Bee Cuore Lite", templateSelector: true, content
     });
     reply.header("Cache-Control", "no-store");
-    return reply.type("text/html; charset=utf-8").send(html);
+    return reply.code(referenceFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
 
   app.get("/dashboard/settings", async (request, reply) => {
@@ -609,23 +623,47 @@ api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){fo
       return reply.code(503).header("Cache-Control", "no-store").send("Public site template is unavailable");
     }
     const issues = validateComposition(publication.composition, registered.manifest);
-    if (issues.length) return reply.code(503).header("Cache-Control", "no-store").send("Public site publication is invalid");
     const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === publication.templateId);
     if (!browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site assets are unavailable");
     const canonicalUrl = `${request.protocol}://${request.hostname}${publication.canonicalPath}`;
-    const html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
-      surface: "public", locale: publication.locale, manifest: registered.manifest,
-      stylesheet: browserPackage.stylesheet, title: publication.title,
-      description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
-      pageId: "public-site",
-      content: renderCompositionToHtml(publication.composition, registered.manifest, {
-        pageId: "public-site",
-        pageData: {
-          site: { title: publication.title, description: publication.description, locale: publication.locale },
-          publication: { version: publication.version, publishedAt: publication.publishedAt }
-        }
-      })
-    }));
+    let html: string;
+    let renderingFailed = issues.length > 0;
+    if (renderingFailed) {
+      html = renderTemplateSurface({
+        surface: "public", locale: publication.locale, manifest: registered.manifest,
+        stylesheet: browserPackage.stylesheet, title: publication.title,
+        description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+        pageId: "public-site", content: renderCompositionFallbackToHtml()
+      });
+    } else {
+      try {
+        html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
+          surface: "public", locale: publication.locale, manifest: registered.manifest,
+          stylesheet: browserPackage.stylesheet, title: publication.title,
+          description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+          pageId: "public-site",
+          content: renderCompositionToHtml(publication.composition, registered.manifest, {
+            pageId: "public-site",
+            pageData: {
+              site: { title: publication.title, description: publication.description, locale: publication.locale },
+              publication: { version: publication.version, publishedAt: publication.publishedAt }
+            }
+          })
+        }));
+      } catch {
+        renderingFailed = true;
+        html = renderTemplateSurface({
+          surface: "public", locale: publication.locale, manifest: registered.manifest,
+          stylesheet: browserPackage.stylesheet, title: publication.title,
+          description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+          pageId: "public-site", content: renderCompositionFallbackToHtml()
+        });
+      }
+    }
+    if (renderingFailed) {
+      return reply.code(503).header("Cache-Control", "no-store")
+        .type("text/html; charset=utf-8").send(html);
+    }
     reply.header("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300")
       .header("X-Bee-Public-Version", String(publication.version))
       .header("Vary", "Host, Accept-Encoding");
@@ -655,8 +693,12 @@ api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){fo
     }
     const issues = validateComposition(request.body.composition, template.manifest);
     if (issues.length) return reply.code(422).send({ rendered: false, issues });
-    const html = renderCompositionToHtml(request.body.composition, template.manifest);
-    return reply.type("text/html; charset=utf-8").send(html);
+    try {
+      const html = renderCompositionToHtml(request.body.composition, template.manifest);
+      return reply.type("text/html; charset=utf-8").send(html);
+    } catch {
+      return reply.code(500).send({ rendered: false, error: "Composition rendering is unavailable" });
+    }
   });
 
 }
