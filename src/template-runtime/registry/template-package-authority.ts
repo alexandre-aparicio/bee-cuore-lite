@@ -55,6 +55,14 @@ function validateStylesheet(templateId: string, css: string): void {
   }
   const root = `.bee-template-${templateId}`;
   if (!css.includes(root)) throw new Error("Template stylesheet must be scoped to its generated root class");
+  const selectors = [...css.matchAll(/([^{}]+)\\{/g)].map(match => match[1]!.trim());
+  for (const selectorGroup of selectors) {
+    if (selectorGroup.startsWith("@")) continue;
+    if (selectorGroup.split(",").some(selector => {
+      const value = selector.trim();
+      return !value.startsWith(root) && !value.startsWith("html." + root) && !value.startsWith("body." + root);
+    })) throw new Error("Every template CSS selector must be scoped to its generated root class");
+  }
   if (/(^|})\\s*(@font-face|@keyframes|@media|@supports|@layer|@container)\\b/i.test(css)) {
     // At-rules are accepted only when they cannot import external content.
   }
@@ -127,7 +135,8 @@ export class LiteTemplatePackageAuthority {
   }
 
   async install(manifest: TemplateManifest, css: string): Promise<{ id: string; version: string; sha256: string; status: string }> {
-    if (BUILTIN_IDS.has(manifest?.id)) throw new Error("Built-in template IDs are reserved");
+    this.registry.validateManifest(manifest);
+    if (BUILTIN_IDS.has(manifest.id)) throw new Error("Built-in template IDs are reserved");
     validateStylesheet(manifest.id, css);
     if (!Array.isArray(manifest.components) || manifest.components.some(component =>
       !component.id.startsWith("bee-ui-") || !CORE_COMPONENT_IDS.has(component.id)
@@ -135,7 +144,6 @@ export class LiteTemplatePackageAuthority {
     if ((manifest.assets?.length ?? 0) > 0 || (manifest.stylesheets?.length ?? 0) > 1) {
       throw new Error("Lite packages support one CSS stylesheet and no executable or external assets");
     }
-    this.registry.validateManifest(manifest);
     const sha256 = digest(css);
     const integrity = sri(css);
     const existing = await this.artifacts.findOne({ templateId: manifest.id, version: manifest.version });
@@ -240,6 +248,17 @@ export class LiteTemplatePackageAuthority {
       { upsert: true }
     );
     await this.activeVersions.updateOne({ templateId: id }, { $set: { version, updatedAt: now } }, { upsert: true });
+  }
+
+  async listInventory(): Promise<readonly { id: string; version: string; status: string; sha256: string; active: boolean }[]> {
+    const records = await this.artifacts.find({}).sort({ templateId: 1, version: 1 }).toArray();
+    const result: { id: string; version: string; status: string; sha256: string; active: boolean }[] = [];
+    for (const record of records) {
+      const state = await this.lifecycle.findOne({ templateId: record.templateId, version: record.version });
+      const pointer = await this.activeVersions.findOne({ templateId: record.templateId, version: record.version });
+      result.push({ id: record.templateId, version: record.version, status: state?.status ?? "error", sha256: record.sha256, active: Boolean(pointer) });
+    }
+    return Object.freeze(result);
   }
 
   async getStylesheet(id: string, version: string): Promise<PackageArtifactRecord | null> {
