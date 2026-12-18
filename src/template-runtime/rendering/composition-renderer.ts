@@ -395,17 +395,22 @@ function renderSpecial(
     const total = Number.isInteger(pageCount) && Number(pageCount) > 0 ? Number(pageCount) : 1;
     const showControls = props.showControls !== false;
     const showInfo = props.showInfo !== false;
-    const showSize = props.showSize === true;
+    const showSize = props.showSize !== false;
     const pageSize = Number.isInteger(props.pageSize) && Number(props.pageSize) > 0 ? Number(props.pageSize) : 10;
-    const sizes = Array.isArray(props.pageSizeOptions) ? props.pageSizeOptions.filter(size => Number.isInteger(size) && Number(size) > 0 && Number(size) <= 500) : [];
+    const totalItems = Number.isInteger(props.totalItems) && Number(props.totalItems) >= 0 ? Number(props.totalItems) : 0;
+    const firstItem = totalItems === 0 ? 0 : (current - 1) * pageSize + 1;
+    const lastItem = Math.min(current * pageSize, totalItems);
+    const sizes = Array.isArray(props.pageSizeOptions)
+      ? props.pageSizeOptions.filter(size => Number.isInteger(size) && Number(size) > 0 && Number(size) <= 500)
+      : [10, 25, 50, 100];
     const defaults: Readonly<Record<string, string>> = {
-      controls: showControls ? `<button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button>` : "",
-      info: showInfo ? `<span aria-live="polite">Página ${current} de ${total}</span>` : "",
-      size: showSize ? `<label>Tamaño de página<select data-page-size>${(sizes.length ? sizes : [10,25,50]).map(value => `<option value="${value}"${value === pageSize ? " selected" : ""}>${value}</option>`).join("")}</select></label>` : ""
+      controls: showControls ? `<button type="button" data-page="${Math.max(1,current-1)}"${current <= 1 ? " disabled" : ""}>Anterior</button><span>${current} / ${total}</span><button type="button" data-page="${Math.min(total,current+1)}"${current >= total ? " disabled" : ""}>Siguiente</button>` : "",
+      info: showInfo ? `<span aria-live="polite">${firstItem}–${lastItem} de ${totalItems}</span>` : "",
+      size: showSize ? `<label>Tamaño de página<select data-page-size>${(sizes.length ? sizes : [10,25,50,100]).map(value => `<option value="${value}"${value === pageSize ? " selected" : ""}>${value}</option>`).join("")}</select></label>` : ""
     };
     const order = Array.isArray(props.componentOrder)
       ? props.componentOrder.filter((part): part is string => typeof part === "string" && ["controls", "info", "size"].includes(part))
-      : ["controls", "info", "size"];
+      : ["size", "info", "controls"];
     const renderedParts = order.map(part => slotParts[part] ?? defaults[part]).join("");
     return `<nav class="bee-ui-pagination" data-bee-component="bee-ui-pagination" aria-label="Paginación"${attributes}>${renderedParts}</nav>`;
   }
