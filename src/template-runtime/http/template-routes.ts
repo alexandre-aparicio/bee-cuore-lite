@@ -859,7 +859,11 @@ form.addEventListener("submit",async event=>{
       const draft = await publicSite.getDraft();
       if (!draft) return reply.code(409).send({ error: "A public site draft is required before publishing" });
       const template = registry.get(draft.templateId, draft.templateVersion);
-      if (!template || !template.manifest.layouts.includes("public")) return reply.code(409).send({ error: "Draft template version is unavailable" });
+      if (!template || template.status !== "enabled" || !template.manifest.layouts.includes("public")) return reply.code(409).send({ error: "Draft template version is not globally enabled" });
+      const availablePackages = await packages.listBrowserPackages();
+      if (!availablePackages.some(item => item.id === template.manifest.id && item.version === template.manifest.version)) {
+        return reply.code(409).send({ error: "Draft template assets are unavailable" });
+      }
       const issues = validateComposition(draft.composition, template.manifest);
       if (issues.length) return reply.code(422).send({ error: "Public composition is invalid", issues });
       const publication = await publicSite.publish(context.principal.id);
