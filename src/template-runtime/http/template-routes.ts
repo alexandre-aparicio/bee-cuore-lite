@@ -388,7 +388,7 @@ form.addEventListener("submit",async event=>{
     const registered = registry.list().find(item => item.status === "enabled" && item.manifest.id === templateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
+    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === templateId && item.version === registered?.manifest.version);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const dashboardComposition: ComponentCompositionNode = {
       componentId: "bee-ui-page",
@@ -454,7 +454,7 @@ form.addEventListener("submit",async event=>{
     const preferences = await tenantTemplates.get(context);
     const template = registry.list().find(item => item.status === "enabled" && item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
     let rows: Readonly<Record<string, unknown>>[] = [];
@@ -605,7 +605,7 @@ form.addEventListener("submit",async event=>{
     const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    const browserPackage = template ? await packages.listBrowserPackages().find(item => item.id === template.manifest.id) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
     const sampleProps: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
@@ -742,7 +742,7 @@ form.addEventListener("submit",async event=>{
     const registered = registry.list().find(item => item.manifest.id === templateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === templateId);
+    const browserPackage = await packages.listBrowserPackages().find(item => item.id === templateId);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const escape = (value: string): string => value.replace(/[&<>"']/g, character => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -872,7 +872,7 @@ form.addEventListener("submit",async event=>{
     const preferences = await tenantTemplates.get(context);
     const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    const browserPackage = template ? await packages.listBrowserPackages().find(item => item.id === template.manifest.id) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
     const publicTemplates = registry.list().filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"));
@@ -964,7 +964,7 @@ form.addEventListener("submit",async event=>{
       return reply.code(503).header("Cache-Control", "no-store").send("Public site template is unavailable");
     }
     const issues = validateComposition(publication.composition, registered.manifest);
-    const browserPackage = listBrowserTemplatePackages(registry).find(item => item.id === publication.templateId);
+    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === registered.manifest.id && item.version === registered.manifest.version);
     if (!browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site assets are unavailable");
     const canonicalUrl = `${request.protocol}://${request.hostname}${publication.canonicalPath}`;
     let html: string;
