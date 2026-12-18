@@ -423,6 +423,7 @@ form.addEventListener("submit",async event=>{
                   default: [{ componentId: "bee-ui-select", props: {
                     id: "bee-member-role", disabled: true,
                     options: [
+                      { value: "", label: "Selecciona un rol" },
                       { value: "admin", label: "Admin" },
                       { value: "manager", label: "Manager" },
                       { value: "member", label: "Miembro" },
@@ -433,7 +434,7 @@ form.addEventListener("submit",async event=>{
                 { componentId: "bee-ui-form-field", props: { label: "Nuevo estado", forId: "bee-member-status" }, slots: {
                   default: [{ componentId: "bee-ui-select", props: {
                     id: "bee-member-status", disabled: true,
-                    options: [{ value: "active", label: "Activo" }, { value: "suspended", label: "Suspendido" }]
+                    options: [{ value: "", label: "Selecciona un estado" }, { value: "active", label: "Activo" }, { value: "suspended", label: "Suspendido" }]
                   }}]
                 }},
                 { componentId: "bee-ui-form-actions", slots: { end: [
