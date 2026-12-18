@@ -14,7 +14,7 @@
 
 - **Rama de referencia Cuore:** `alexandre-aparicio/bee-cuore:v2`.
 - **Rama de referencia Lite:** `alexandre-aparicio/bee-cuore-lite:main`.
-- **Última base de código inspeccionada para la reconciliación CORE/CTR (18-12-2026):** Cuore V2 `e2db36c6fa6e76605aaeb312c589037da126f0ad` (solo referencia); Lite main tras los cambios de paridad `cdfa3bf501a287170fa21d40a030e1ab7e8db3d2`.
+- **Última base de código inspeccionada para la reconciliación CORE/CTR (18-12-2026):** Cuore V2 `e2db36c6fa6e76605aaeb312c589037da126f0ad` (solo referencia); Lite main tras los cambios de paridad `39ca0757810f1658d3f6e4f6378eb0150050cc3b`.
 - **Alcance:** Fase 1 — Core mínimo, Bee UI, Template Runtime, paquetes visuales, CSS, composición y primera experiencia ejecutable.
 - **Arquitectura:** repositorios y runtimes independientes. Los contratos y comportamientos comunes deben ser equivalentes; Lite no importa ni comparte la implementación Core de Cuore.
 - **No incluido sin aprobación:** cambios de modelo de Location, ejecución de GitHub Actions/workflows, tests, builds, typechecks, instalaciones, migraciones o despliegues.
