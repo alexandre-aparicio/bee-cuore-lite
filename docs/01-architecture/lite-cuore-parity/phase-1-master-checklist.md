@@ -432,3 +432,5 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - **REG-10 — NO HECHO.** Sin bundles inmutables, checksums, historial de artefactos y puntero de versión activa no se puede ofrecer rollback real de paquete/assets. Depende de definir e implementar el formato/almacenamiento de REG-09.
 - No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues. La verificación realizada es estática mediante lectura de código y confirmación de wiring/rutas.
 - Commits principales de implementación Cuore: `14ec296`, `48aa79f`, `6035b65`, `b26d32f`, `276d7fc`, `a932703`, `850f846`, `d920c08`, `4faeecd`, `71b25fa`, `ec1d513`, `2b0103c`, `d6b74d2`, `5a381d9`, `7308c4c`, `0c33d39`, `833ab4b`, `082950e`, `e153641`, `9951786`, `7cdaf91`.
+
+- Commits complementarios Cuore tras la auditoría inicial: `a20d1a3` (compatibilidad también en runtime browser), `5dbc5e1` (patrón SemVer corregido), `5f206cd`/`082950e` (wiring de rutas de ciclo de vida/publicación), `e153641` (guardia de composición por estado global) y `7cdaf91` (reconciliación segura de preferencias Tenant).
