@@ -41,7 +41,8 @@ export class TenantTemplateAuthority {
     const available = this.registry.list()
       .filter(item => item.status === "enabled" && item.manifest.layouts.includes("dashboard"))
       .map(item => item.manifest.id);
-    const enabled = record?.enabledTemplateIds.filter(id => available.includes(id)) ?? available;
+    const storedEnabled = record ? [...new Set(record.enabledTemplateIds.filter(id => available.includes(id)))] : [];
+    const enabled = storedEnabled.length ? storedEnabled : available;
     const selected = record?.selectedTemplateId;
     const selectedTemplateId = selected && enabled.includes(selected)
       ? selected
