@@ -46,5 +46,5 @@ La paridad contractual estática del núcleo Bee UI queda documentada. La parida
 ## 6. Corrección adicional de runtime (18-12-2026)
 
 - La inspección detectó una aserción TypeScript `as HTMLLinkElement` en `assets/template-runtime/browser-runtime.js`, que es JavaScript nativo servido como módulo. Se sustituyó por acceso DOM estándar `current.sheet`; la sintaxis queda corregida estáticamente, sin ejecutar el navegador.
-- Se incorporó instrumentación `bee:template-performance` y Performance Timeline para inicialización, selección y carga de CSS. Los eventos informan duración, resultado, cache hit y bytes cuando Resource Timing los expone. No se han recogido mediciones reales.
+- Se incorporó instrumentación `bee:template-performance` y Performance Timeline para inicialización, selección y carga de CSS. Los eventos informan duración, resultado, cache hit, bytes cuando Resource Timing los expone y memoria de heap cuando el navegador ofrece `performance.memory`. No se han recogido mediciones reales.
 - PERF-04 queda HECHO estáticamente por la secuencia SSR/CSS/commit atómico; la ausencia visual de flash sigue pendiente de prueba dinámica.

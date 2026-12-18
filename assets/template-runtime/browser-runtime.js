@@ -530,9 +530,13 @@ export class BeeLiteTemplateRuntime {
       // Custom event still exposes the monotonic duration if measure options are unsupported.
     }
     const view = this.#document.defaultView;
+    const memory = performance.memory;
+    const memoryBytes = memory && typeof memory.usedJSHeapSize === "number"
+      ? memory.usedJSHeapSize
+      : null;
     if (view && typeof view.CustomEvent === "function") {
       view.dispatchEvent(new view.CustomEvent("bee:template-performance", {
-        detail: Object.freeze({ metric, durationMs, ...details })
+        detail: Object.freeze({ metric, durationMs, memoryBytes, ...details })
       }));
     }
   }
