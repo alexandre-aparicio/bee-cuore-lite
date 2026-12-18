@@ -251,6 +251,15 @@ export function registerTemplateRoutes(
     return { schemaVersion: 1, items: await packages.listBrowserPackages() };
   });
 
+  app.get("/template-runtime/utilities.css", async (_request, reply) => {
+    const source = await readFile(
+      resolve(process.cwd(), "dist", "template-runtime-utilities.css"),
+      "utf8"
+    );
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+    return reply.type("text/css; charset=utf-8").send(source);
+  });
+
   app.get("/template-runtime/structural.css", async (_request, reply) => {
     const source = await readFile(
       resolve(process.cwd(), "assets", "template-runtime", "structural.css"),
