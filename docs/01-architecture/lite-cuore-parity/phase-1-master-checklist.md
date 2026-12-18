@@ -168,10 +168,10 @@
 
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
-| SEC-01 | Manifest/template no puede decidir autorización ni Tenant. | PARCIAL — auditoría completa pendiente | PARCIAL — auditoría completa pendiente | La autorización permanece en backend/página. |
+| SEC-01 | Manifest/template no puede decidir autorización ni Tenant. | PARCIAL — auditoría completa pendiente | HECHO estáticamente — manifest visual sin autoridad ni tenant | Manifest/registry solo admiten campos visuales; las rutas resuelven sesión/Tenant y revalidan Owner/Admin desde authorities del Core Lite. Navigation href solo acepta rutas locales. |
 | SEC-02 | Renderer no recibe DB, secretos ni contexto privado. | HECHO estáticamente | HECHO estáticamente | Cuore: outlet recibe composición, pageData y handlers allowlisted; Lite: CompositionRenderContext recibe pageData/pageId/componentData acotado. Ningún renderer recibe DB, secretos, SessionAuthority ni autoridad de permisos. |
-| SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | PARCIAL — revisar runtime navegador | No usar eval ni scripts no confiables. |
-| SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | PARCIAL; ejecución NO VERIFICADA | Verificar colisiones y salida de superficie. |
+| SEC-03 | No evaluar código arbitrario desde paquetes/composiciones. | PARCIAL — revisar lifecycle y bindings futuros | HECHO estáticamente — paquetes/composiciones no ejecutan código arbitrario | Instalación acepta manifest+CSS, rechaza assets ejecutables/imports/URLs/escapes; composition validator admite solo bindings declarativos e intents, sin callbacks; no eval/Function/innerHTML. |
+| SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | HECHO estáticamente — CSS por root class y assets versionados | Built-ins se validan al arrancar y CSS de paquetes al instalar; todos los selectores deben anclarse al root class exacto; assets se resuelven por ID/versión y no se comparten hojas entre skins. |
 | SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | PARCIAL | No dejar aplicación en estado visual roto. |
 | SEC-06 | Límites de tamaño, profundidad, nodos y props. | HECHO estáticamente | HECHO estáticamente | Confirmar límites efectivos y coherencia entre HTTP/validador. |
 | PERF-01 | Carga diferida de assets cuando proceda. | PARCIAL | PARCIAL | Medir, no asumir. |
@@ -490,3 +490,11 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Auditoría de `src/template-runtime/rendering/core-ui-renderer.registry.ts` y `composition-renderer.ts`: el registry define los 41 renderers semánticos; el renderer recursivo recibe manifest/composición/pageData/componentData acotado y no importa MongoDB, Core authorities, sesión, request, APIs ni acceso al entorno.
 - Las operaciones de negocio permanecen en las rutas/páginas de `src/template-runtime/http/template-routes.ts`, que invocan explícitamente `MembershipAuthority`, `AccountAuthority`, `TenantTemplateAuthority`, `LitePublicSiteAuthority` y `LiteTemplatePackageAuthority`. Los componentes neutrales no consultan repositorios ni deciden permisos.
 - **UI-16 Lite: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP ni navegador; la verificación dinámica sigue NO VERIFICADA.
+
+
+### Cierre estático SEC-01/SEC-03/SEC-04 — Bee Cuore Lite (18-12-2026)
+
+- SEC-01: `TemplateManifest` y allowlist de `TemplateRegistry` solo contienen metadatos visuales; no pueden definir permisos, roles, identidad ni Tenant. Navegación solo admite rutas locales. Cada ruta sensible resuelve sesión desde `SessionAuthority` y las operaciones de gestión consultan las authorities del Core Lite.
+- SEC-03: los paquetes instalables son manifest+CSS; no admiten JavaScript ni assets adicionales. CSS bloquea imports, URLs, escapes y constructos ejecutables. Las composiciones solo aceptan valores declarativos y action intents ligados a eventos declarados; no aceptan callbacks. Auditoría de renderer/bridge sin `eval`, `Function`, `innerHTML` ni `outerHTML`.
+- SEC-04: las hojas built-in se validan al arrancar y las hojas custom al instalar; cada selector debe quedar anclado al token exacto del root class del paquete. Los assets se sirven mediante rutas específicas/versionadas. `structural.css` es el CSS neutral compartido del shell, no una hoja de skin.
+- **SEC-01, SEC-03 y SEC-04 Lite: HECHOS estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la comprobación dinámica sigue NO VERIFICADA.
