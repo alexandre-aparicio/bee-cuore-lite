@@ -116,3 +116,7 @@ html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table
 html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody tr { border-top-color: #334155; }
 html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody tr:hover { background-color: rgb(30 41 59 / 0.6); }
 html.bee-template-aura body[data-bee-dashboard-mode="dark"] bee-ui-catalog-table tbody td { color: #cbd5e1; }
+
+.bee-template-aura :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid var(--bee-ui-focus,var(--bee-ui-accent,#5145d8));outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.bee-template-aura *,.bee-template-aura *::before,.bee-template-aura *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(forced-colors:active){.bee-template-aura :where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid Highlight;outline-offset:3px}}
