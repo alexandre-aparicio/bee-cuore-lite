@@ -14,10 +14,11 @@ const paths = {
   registry: "src/template-runtime/registry/template-registry.ts",
   manifests: "src/template-runtime/registry/builtin-template-manifests.ts",
   liteRenderers: "src/template-runtime/rendering/core-ui-renderer.registry.ts",
+  compositionRenderer: "src/template-runtime/rendering/composition-renderer.ts",
   cuoreRenderers: "apps/web/src/app/ui/registry/core-ui-component.registry.ts"
 };
 
-const [catalog, componentContract, props, compositionValidator, registry, manifests, liteRenderers] =
+const [catalog, componentContract, props, compositionValidator, registry, manifests, liteRenderers, compositionRenderer] =
   await Promise.all([
     read(root, paths.catalog),
     read(root, paths.componentContract),
@@ -25,7 +26,8 @@ const [catalog, componentContract, props, compositionValidator, registry, manife
     read(root, paths.compositionValidator),
     read(root, paths.registry),
     read(root, paths.manifests),
-    read(root, paths.liteRenderers)
+    read(root, paths.liteRenderers),
+    read(root, paths.compositionRenderer)
   ]);
 
 const collect = (source, pattern) => [...source.matchAll(pattern)].map(match => match[1]);
@@ -79,6 +81,17 @@ if (catalogIds.length !== 41) {
 }
 assertSameSet("CORE_COMPONENT_PROP_KEYS", catalogIds, propRegistryIds);
 assertSameSet("Lite SSR renderer registry", catalogIds, rendererIds);
+const slotContractCount = (catalog.match(/slotContracts:/g) ?? []).length;
+if (slotContractCount !== 28) throw new Error("Expected 28 typed slot contracts, found " + slotContractCount);
+for (const fragment of [
+  'node.componentId === "bee-ui-form-layout"',
+  'node.componentId === "bee-ui-data-list"',
+  "Array.isArray(props.tabs)",
+  "props.pageCount ?? props.totalPages",
+  "props.totalItems"
+]) {
+  if (!compositionRenderer.includes(fragment)) throw new Error("Lite SSR renderer is missing parity behavior: " + fragment);
+}
 
 const manifestReferences = collect(manifests, /components:\s*CORE_COMPONENT_CATALOG/g);
 if (manifestReferences.length !== 3) {
@@ -99,7 +112,8 @@ console.log(`Prop-schema registry: ${propRegistryIds.length} (exact set)`);
 console.log(`Lite SSR renderers: ${rendererIds.length} (exact set)`);
 console.log(`Built-in manifests: ${manifestReferences.length} (all reference canonical catalog)`);
 console.log("TemplateRegistry: canonical component lookup and prop-schema validation present");
-console.log("Composition: keyed template slot contract and validation present");
+console.log("Typed slot contracts: " + slotContractCount);
+console.log("SSR parity behaviors: keyed form-layout, itemTemplate data-list, tabs and pagination present");
 
 if (cuoreRoot) {
   const [cuoreCatalog, cuoreContract, cuoreProps, cuoreValidator, cuoreRenderers] = await Promise.all([
@@ -119,6 +133,9 @@ if (cuoreRoot) {
   assertSameSet("Lite vs Cuore catalog", cuoreCatalogIds, catalogIds);
   assertSamePropContracts("Lite vs Cuore", cuorePropRegistry, propRegistry);
   assertSameSet("Cuore Angular renderer registry", cuoreCatalogIds, cuoreRendererIds);
+  if ((cuoreCatalog.match(/slotContracts:/g) ?? []).length !== slotContractCount) {
+    throw new Error("Lite and Cuore typed slot-contract inventories differ");
+  }
 
   if (cuoreCatalog !== catalog) throw new Error("Lite and Cuore canonical component catalogs are not byte-identical");
   if (cuoreContract !== componentContract) throw new Error("Lite and Cuore component composition contracts are not byte-identical");
