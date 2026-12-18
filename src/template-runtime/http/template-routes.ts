@@ -603,28 +603,88 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/public")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId && item.manifest.layouts.includes("dashboard"));
+    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
+      && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
     const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
-    const content = `<main class="bee-ui-page"><header><h1>Sitio público</h1><p>Prepara y publica la página pública de esta instalación.</p></header><form id="bee-lite-public-editor"><label>Plantilla<select name="templateId">${registry.list().filter(item => item.manifest.layouts.includes("public")).map(item => `<option value="${item.manifest.id}" data-version="${item.manifest.version}">${item.manifest.displayName}</option>`).join("")}</select></label><label>Título<input name="title" maxlength="160" required value="Bee Cuore Lite"></label><label>Descripción<input name="description" maxlength="320" required value="Sitio público de la instalación."></label><label>Idioma<input name="locale" maxlength="20" required value="es"></label><p>La composición inicial se genera con los componentes públicos de la plantilla seleccionada.</p><button type="submit">Guardar borrador</button><button type="button" id="bee-lite-publish">Publicar</button><button type="button" id="bee-lite-unpublish">Retirar publicación</button><p id="bee-lite-public-status" role="status" aria-live="polite"></p></form><p><a href="/public" target="_blank" rel="noopener">Ver sitio público</a></p></main><style>.bee-ui-page form{display:grid;gap:.8rem;max-width:42rem}.bee-ui-page label{display:grid;gap:.35rem}.bee-ui-page input,.bee-ui-page select{padding:.65rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit}.bee-ui-page button{width:max-content;padding:.6rem .9rem;border:1px solid var(--bee-ui-border,#cbd5e1);border-radius:.45rem;background:var(--bee-ui-surface,#fff);color:inherit;cursor:pointer}</style><script>
-const form=document.getElementById("bee-lite-public-editor"),statusNode=document.getElementById("bee-lite-public-status");
-const publishButton=document.getElementById("bee-lite-publish"),unpublishButton=document.getElementById("bee-lite-unpublish");
-let loadedComposition=null,loadedTemplate=null,canManage=true;
-const defaultComposition=()=>({componentId:"bee-ui-page",slots:{header:[{componentId:"bee-ui-page-header",slots:{default:[{componentId:"bee-ui-page-title",props:{title:form.elements.title.value}}]}}],default:[{componentId:"bee-ui-page-description",props:{description:form.elements.description.value}}]}});
-const syncTextProps=(node)=>{if(!node||typeof node!=="object")return node;const next={...node};if(next.componentId==="bee-ui-page-title")next.props={...(next.props||{}),title:form.elements.title.value};if(next.componentId==="bee-ui-page-description")next.props={...(next.props||{}),description:form.elements.description.value};if(next.props&&typeof next.props==="object"&&next.componentId!=="bee-ui-page-title"&&next.componentId!=="bee-ui-page-description")next.props={...next.props};if(next.slots&&typeof next.slots==="object")next.slots=Object.fromEntries(Object.entries(next.slots).map(([key,items])=>[key,Array.isArray(items)?items.map(syncTextProps):items]));return next;};
-const setManageAccess=(allowed)=>{canManage=allowed;for(const control of form.querySelectorAll("input,select,button"))control.disabled=!allowed;};
-async function api(url,method,body){const response=await fetch(url,{method,credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!response.ok){const payload=await response.json().catch(()=>({}));const error=new Error(payload.error||"La operación no se pudo completar.");error.status=response.status;throw error;}return response.status===204?null:response.json();}
-form.addEventListener("submit",async event=>{event.preventDefault();if(!canManage)return;statusNode.textContent="Guardando borrador…";const option=form.elements.templateId.selectedOptions[0];const templateKey=option.value+"@"+option.dataset.version;const composition=loadedComposition&&loadedTemplate===templateKey?syncTextProps(loadedComposition):defaultComposition();try{const saved=await api("/tenant/public-site/draft","PUT",{templateId:option.value,templateVersion:option.dataset.version,locale:form.elements.locale.value,title:form.elements.title.value,description:form.elements.description.value,composition});loadedComposition=saved.composition;loadedTemplate=templateKey;statusNode.textContent="Borrador guardado."; }catch(error){statusNode.textContent=error.message;if(error.status===403)setManageAccess(false);}});
-publishButton.addEventListener("click",async()=>{if(!canManage)return;statusNode.textContent="Publicando…";try{await api("/tenant/public-site/publish","POST");statusNode.textContent="Sitio publicado."; }catch(error){statusNode.textContent=error.message;if(error.status===403)setManageAccess(false);}});
-unpublishButton.addEventListener("click",async()=>{if(!canManage)return;statusNode.textContent="Retirando publicación…";try{await api("/tenant/public-site/publication","DELETE");statusNode.textContent="Publicación retirada."; }catch(error){statusNode.textContent=error.message;if(error.status===403)setManageAccess(false);}});
-api("/tenant/public-site","GET").then(data=>{const draft=data.draft;if(draft){form.elements.templateId.value=draft.templateId;form.elements.title.value=draft.title;form.elements.description.value=draft.description;form.elements.locale.value=draft.locale;loadedComposition=draft.composition;loadedTemplate=draft.templateId+"@"+draft.templateVersion;}statusNode.textContent=data.publication?"Versión publicada: "+data.publication.version:"Todavía no hay una publicación activa.";}).catch(error=>{statusNode.textContent=error.message;if(error.status===403){setManageAccess(false);statusNode.textContent="Modo de solo lectura: solo el Owner o un Admin pueden modificar y publicar el sitio.";}else if(error.status===401){window.location.assign("/login?next=%2Fdashboard%2Fpublic");}});
-</script>`;
-    const html = renderTemplateSurface({ surface: "dashboard", locale: "es", tenantScope: "lite",
-      manifest: template.manifest, stylesheet: browserPackage.stylesheet,
-      title: "Sitio público · Bee Cuore Lite", description: "Publicación del sitio público.",
-      brand: "Bee Cuore Lite", templateSelector: true, content });
+
+    const publicTemplates = registry.list().filter(item => item.manifest.layouts.includes("public"));
+    const selectedPublic = publicTemplates[0];
+    const composition: ComponentCompositionNode = {
+      componentId: "bee-ui-page",
+      slots: {
+        header: [{ componentId: "bee-ui-page-header", slots: {
+          default: [{ componentId: "bee-ui-page-identity", props: {
+            eyebrow: "PUBLICACIÓN",
+            title: "Sitio público",
+            description: "Configura, guarda y publica el sitio de esta instalación."
+          }}],
+          actions: [{ componentId: "bee-ui-page-actions", slots: {
+            end: [{ componentId: "bee-ui-action-button", props: { label: "Ver sitio público", variant: "secondary" },
+              bindings: { actions: { requested: { kind: "intent", actionId: "open-public-site" } } } }]
+          }}]
+        }}],
+        default: [
+          { componentId: "bee-ui-card", slots: { default: [
+            { componentId: "bee-ui-form-section", props: { title: "Contenido y publicación" }, slots: { default: [
+              { componentId: "bee-ui-form-field", props: { label: "Plantilla pública", forId: "bee-public-template" }, slots: { default: [
+                { componentId: "bee-ui-select", props: { id: "bee-public-template", value: selectedPublic?.manifest.id ?? "", options: publicTemplates.map(item => ({ value: item.manifest.id, label: item.manifest.displayName })) } }
+              ]}},
+              { componentId: "bee-ui-form-field", props: { label: "Título", forId: "bee-public-title" }, slots: { default: [
+                { componentId: "bee-ui-text-input", props: { id: "bee-public-title", type: "text", value: "Bee Cuore Lite", required: true } }
+              ]}},
+              { componentId: "bee-ui-form-field", props: { label: "Descripción", forId: "bee-public-description" }, slots: { default: [
+                { componentId: "bee-ui-text-input", props: { id: "bee-public-description", type: "text", value: "Sitio público de la instalación.", required: true } }
+              ]}},
+              { componentId: "bee-ui-form-field", props: { label: "Idioma", forId: "bee-public-locale" }, slots: { default: [
+                { componentId: "bee-ui-select", props: { id: "bee-public-locale", value: "es", options: [{ value: "es", label: "Español" }, { value: "en", label: "English" }] } }
+              ]}}
+            ]}},
+            { componentId: "bee-ui-form-actions", slots: { default: [
+              { componentId: "bee-ui-action-button", props: { label: "Guardar borrador", variant: "primary" },
+                bindings: { actions: { requested: { kind: "intent", actionId: "save-public-site-draft" } } } },
+              { componentId: "bee-ui-action-button", props: { label: "Publicar", variant: "secondary" },
+                bindings: { actions: { requested: { kind: "intent", actionId: "publish-public-site" } } } },
+              { componentId: "bee-ui-action-button", props: { label: "Retirar publicación", variant: "danger" },
+                bindings: { actions: { requested: { kind: "intent", actionId: "unpublish-public-site" } } } }
+            ]}},
+            { componentId: "bee-ui-notice", props: { id: "bee-public-status", role: "status", tone: "info", text: "Cargando el estado del sitio público…" } }
+          ]}},
+          { componentId: "bee-ui-catalog", props: { view: "table" }, slots: { default: [
+            { componentId: "bee-ui-catalog-table", props: {
+              columns: [{ key: "name", label: "Plantilla" }, { key: "version", label: "Versión" }, { key: "status", label: "Estado" }],
+              rows: publicTemplates.map(item => ({ name: item.manifest.displayName, version: item.manifest.version, status: item.status }))
+            }}
+          ]}}
+        ]
+      }
+    };
+    const issues = validateComposition(composition, template.manifest);
+    let failed = issues.length > 0;
+    let content = renderCompositionFallbackToHtml();
+    if (!failed) {
+      try {
+        content = renderCompositionToHtml(composition, template.manifest, {
+          pageId: "dashboard-public-site",
+          pageData: { page: { title: "Sitio público" } }
+        });
+      } catch {
+        failed = true;
+      }
+    }
+    let html: string;
+    try {
+      html = renderTemplateSurface({
+        surface: "dashboard", pageId: "dashboard-public-site", locale: "es", tenantScope: "lite",
+        manifest: template.manifest, stylesheet: browserPackage.stylesheet,
+        title: "Sitio público · Bee Cuore Lite", description: "Gestión del sitio público.",
+        brand: "Bee Cuore Lite", templateSelector: true, content
+      });
+    } catch {
+      return reply.code(500).header("Cache-Control", "no-store").send({ error: "Public-site management surface is unavailable" });
+    }
     reply.header("Cache-Control", "no-store");
-    return reply.type("text/html; charset=utf-8").send(html);
+    return reply.code(failed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
 
   app.get("/public", async (request, reply) => {
