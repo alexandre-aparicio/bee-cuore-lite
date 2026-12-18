@@ -138,9 +138,10 @@ if (cuoreRoot) {
   }
 
   if (cuoreCatalog !== catalog) throw new Error("Lite and Cuore canonical component catalogs are not byte-identical");
+  if (cuoreProps !== props) throw new Error("Lite and Cuore public prop validators are not byte-identical");
   if (cuoreContract !== componentContract) throw new Error("Lite and Cuore component composition contracts are not byte-identical");
   if (cuoreValidator !== compositionValidator) throw new Error("Lite and Cuore composition validators are not byte-identical");
 
-  console.log("Cuore comparison: PASS (catalog, composition contract, validator, public prop allowlists and renderer IDs)");
+  console.log("Cuore comparison: PASS (catalog, composition contract, composition validator, prop validator, allowlists and renderer IDs)");
 }
 console.log("Scope: static structural parity only; this does not assert builds, Angular/SSR runtime execution, browser behavior or visual fidelity.");
