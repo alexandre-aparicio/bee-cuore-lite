@@ -602,10 +602,10 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/ui-reference")}`);
     const preferences = await tenantTemplates.get(context);
-    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
+    const template = registry.list().find(item => item.status === "enabled" && item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? await packages.listBrowserPackages().find(item => item.id === template.manifest.id) : null;
+    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
     const sampleProps: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
@@ -739,10 +739,10 @@ form.addEventListener("submit",async event=>{
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
     const templateId = preferences.selectedTemplateId;
-    const registered = registry.list().find(item => item.manifest.id === templateId
+    const registered = registry.list().find(item => item.status === "enabled" && item.manifest.id === templateId
       && item.manifest.layouts.includes("dashboard")
       && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = await packages.listBrowserPackages().find(item => item.id === templateId);
+    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === templateId && item.version === registered?.manifest.version);
     if (!registered || !browserPackage) return reply.code(404).send("Dashboard template not found");
     const escape = (value: string): string => value.replace(/[&<>"']/g, character => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -872,10 +872,11 @@ form.addEventListener("submit",async event=>{
     const preferences = await tenantTemplates.get(context);
     const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
       && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
-    const browserPackage = template ? await packages.listBrowserPackages().find(item => item.id === template.manifest.id) : null;
+    const browserPackage = template ? (await packages.listBrowserPackages()).find(item => item.id === template.manifest.id && item.version === template.manifest.version) : null;
     if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
 
-    const publicTemplates = registry.list().filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"));
+    const publicTemplates = registry.list().filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"))
+      .sort((left, right) => Number(Boolean(right.manifest.defaultFor?.includes("public"))) - Number(Boolean(left.manifest.defaultFor?.includes("public"))) || left.manifest.id.localeCompare(right.manifest.id));
     const selectedPublic = publicTemplates[0];
     const composition: ComponentCompositionNode = {
       componentId: "bee-ui-page",
@@ -958,14 +959,32 @@ form.addEventListener("submit",async event=>{
   app.get("/public", async (request, reply) => {
     const publication = await publicSite.getPublished();
     if (!publication) return reply.code(404).header("Cache-Control", "no-store").send("Public site is not published");
-    const registered = registry.get(publication.templateId, publication.templateVersion);
-    if (registered?.status !== "enabled") return reply.code(503).header("Cache-Control", "no-store").send("Published template is not enabled");
-    if (!registered || !registered.manifest.layouts.includes("public")) {
-      return reply.code(503).header("Cache-Control", "no-store").send("Public site template is unavailable");
+    const availableBrowserPackages = await packages.listBrowserPackages();
+    const publishedTemplate = registry.get(publication.templateId, publication.templateVersion);
+    let registered = publishedTemplate?.status === "enabled" && publishedTemplate.manifest.layouts.includes("public")
+      ? publishedTemplate
+      : undefined;
+    let browserPackage = registered
+      ? availableBrowserPackages.find(item => item.id === registered!.manifest.id && item.version === registered!.manifest.version)
+      : undefined;
+    if (!registered || !browserPackage) {
+      const fallback = registry.list()
+        .filter(item => item.status === "enabled" && item.manifest.layouts.includes("public"))
+        .sort((left, right) =>
+          Number(Boolean(right.manifest.defaultFor?.includes("public"))) - Number(Boolean(left.manifest.defaultFor?.includes("public")))
+          || left.manifest.id.localeCompare(right.manifest.id)
+        );
+      const candidate = fallback.find(item => availableBrowserPackages.some(asset =>
+        asset.id === item.manifest.id && asset.version === item.manifest.version
+      ));
+      registered = candidate;
+      browserPackage = candidate
+        ? availableBrowserPackages.find(item => item.id === candidate.manifest.id && item.version === candidate.manifest.version)
+        : undefined;
     }
+    if (!registered || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site template and fallback are unavailable");
+    const usingFallback = registered.manifest.id !== publication.templateId || registered.manifest.version !== publication.templateVersion;
     const issues = validateComposition(publication.composition, registered.manifest);
-    const browserPackage = (await packages.listBrowserPackages()).find(item => item.id === registered.manifest.id && item.version === registered.manifest.version);
-    if (!browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Public site assets are unavailable");
     const canonicalUrl = `${request.protocol}://${request.hostname}${publication.canonicalPath}`;
     let html: string;
     let renderingFailed = issues.length > 0;
@@ -983,7 +1002,16 @@ form.addEventListener("submit",async event=>{
       }
     } else {
       try {
-        html = await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
+        html = usingFallback ? renderTemplateSurface({
+          surface: "public", locale: publication.locale, manifest: registered.manifest,
+          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+          stylesheetIntegrity: browserPackage.stylesheetIntegrity,
+          title: publication.title, description: publication.description, brand: "Bee Cuore Lite", canonicalUrl,
+          pageId: "public-site", content: renderCompositionToHtml(publication.composition, registered.manifest, {
+            pageId: "public-site",
+            pageData: { site: { title: publication.title, description: publication.description, locale: publication.locale } }
+          })
+        }) : await publicSite.getOrRenderHtml(publication, () => renderTemplateSurface({
           surface: "public", locale: publication.locale, manifest: registered.manifest,
           stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity, title: publication.title,
