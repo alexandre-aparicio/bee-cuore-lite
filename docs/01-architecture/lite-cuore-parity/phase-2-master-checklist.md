@@ -48,8 +48,8 @@
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
-| EDT-01 | Edition Profile estructural resuelto por configuración del servidor, no por el cliente. | HECHO | HECHO | HECHO | HECHO | src/core/edition/edition-profile.ts en ambos; límites de Tenant y Platform Identity distintos por edición. |
-| EDT-02 | Edition Profile no concede permisos ni entitlements comerciales. | PARCIAL | PARCIAL | HECHO | HECHO | Mantener el perfil como topología/estructura; capabilities y entitlements pertenecen a sus authorities posteriores. |
+| EDT-01 | Edition Profile estructural resuelto por configuración del servidor, no por el cliente. | HECHO | HECHO | HECHO | HECHO | `loadRuntimeConfig(process.env)` valida la edición de despliegue; `src/index.ts` resuelve el perfil una vez al arrancar y lo inyecta en authorities. El perfil es inmutable; Lite rechaza `BEE_EDITION` distinto de `lite`. La política Location queda explícitamente bloqueada, no habilitada. Evidencia estática; no se ha ejecutado runtime. |
+| EDT-02 | Edition Profile no concede permisos ni entitlements comerciales. | HECHO | HECHO | HECHO | HECHO | Contrato limitado a schemaVersion, id, cardinalidad/bootstrap de Tenant, política Location bloqueada, presencia de Platform Identity/Super Organization y estrategia de resolución pública. No contiene roles, permisos, capabilities, licencias ni entitlements; estos quedan fuera del perfil. |
 
 ## 3. INS — Identidad de instalación y Bootstrap
 
@@ -259,3 +259,11 @@ La Fase 2 solo se cierra cuando:
 - **GOV-07:** permanece BLOQUEADO por decisión expresa del usuario: no crear modelo físico, colección, authority, API, UI, membership, scope ni transferencia de Location. El bloqueo es una condición de gobierno satisfecha, no trabajo pendiente que deba implementarse.
 - **Alcance de cierre:** GOV-01..06 cerrados; GOV-07 cerrado como restricción bloqueante. Los gates de comportamiento/runtime siguen abiertos en sus bloques EDT–VER y no se declaran certificados por esta auditoría.
 - **Verificación realizada:** ambos TODO maestros se actualizan con el mismo contenido y se comprueba igualdad byte-a-byte. Matriz de paridad ya idéntica en ambos repositorios. No se ejecutaron builds, typechecks, tests, Actions, instalaciones, migraciones, HTTP, navegador ni despliegues.
+
+
+## 25. Cierre estático EDT — 18-12-2026
+
+- **EDT-01:** HECHO estáticamente en ambas ediciones. La configuración de edición se valida en el servidor al cargar variables de entorno; el perfil se resuelve al iniciar el proceso y se inyecta en las authorities. Lite solo admite la edición `lite`. El perfil es inmutable en runtime.
+- **EDT-02:** HECHO estáticamente en ambas ediciones. El perfil solo describe topología y políticas estructurales. No contiene roles, permisos, capabilities, licencias ni entitlements comerciales.
+- **Corrección de seguridad/modelo:** `locationPolicy` ahora es `blocked-until-approved` en ambos perfiles. Se elimina la afirmación anterior `multiple-per-tenant`, que podía interpretarse como habilitación del modelo Location pese al bloqueo GOV-07.
+- **Límite de evidencia:** revisión de código y wiring de arranque en GitHub. No se ejecutaron builds, typechecks, tests, Actions, instalaciones, migraciones, HTTP, navegador ni despliegues. La verificación de comportamiento sigue pendiente de los gates VER.
