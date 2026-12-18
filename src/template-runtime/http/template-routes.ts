@@ -115,11 +115,23 @@ export function registerTemplateRoutes(
     }
   }, async (request, reply) => {
     const template = registry.get(request.body.templateId, request.body.version);
-    if (!template) return reply.code(404).send({ valid: false, issues: [{ path: "template", message: "Template version is not registered" }] });
+    if (!template || template.status !== "enabled") return reply.code(404).send({ valid: false, issues: [{ path: "template", message: "Template version is not registered" }] });
     const issues = validateComposition(request.body.composition, template.manifest);
     return reply.code(issues.length ? 422 : 200).send({ valid: issues.length === 0, issues });
   });
 
+
+  app.get("/tenant/template-packages", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      await tenantTemplates.assertCanManage(context);
+      return reply.send({ items: await packages.listInventory() });
+    } catch {
+      return reply.code(403).send({ error: "Only the Lite Tenant Owner or an Admin can inspect installed packages" });
+    }
+  });
 
   app.post<{ Body: { manifest: TemplateManifest; css: string } }>("/tenant/template-packages", {
     bodyLimit: 1100000,
@@ -942,6 +954,7 @@ form.addEventListener("submit",async event=>{
     const publication = await publicSite.getPublished();
     if (!publication) return reply.code(404).header("Cache-Control", "no-store").send("Public site is not published");
     const registered = registry.get(publication.templateId, publication.templateVersion);
+    if (registered?.status !== "enabled") return reply.code(503).header("Cache-Control", "no-store").send("Published template is not enabled");
     if (!registered || !registered.manifest.layouts.includes("public")) {
       return reply.code(503).header("Cache-Control", "no-store").send("Public site template is unavailable");
     }
