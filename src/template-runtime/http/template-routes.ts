@@ -984,16 +984,7 @@ form.addEventListener("submit",async event=>{
   app.get("/public", async (request, reply) => {
     const publication = await publicSite.getPublished();
     if (!publication) return reply.code(404).header("Cache-Control", "no-store").send("Public site is not published");
-    const listedBrowserPackages = await packages.listBrowserPackages();
-    const availableBrowserPackages = (await Promise.all(listedBrowserPackages.map(async item => {
-      if (item.stylesheetUrl) return item;
-      try {
-        const css = await readFile(resolve(process.cwd(), "assets", "templates", item.id, item.stylesheet), "utf8");
-        return css.trim() ? item : null;
-      } catch {
-        return null;
-      }
-    }))).filter((item): item is NonNullable<typeof item> => item !== null);
+    const availableBrowserPackages = await packages.listBrowserPackages();
     const publishedTemplate = registry.get(publication.templateId, publication.templateVersion);
     let registered = publishedTemplate?.status === "enabled" && publishedTemplate.manifest.layouts.includes("public")
       ? publishedTemplate
