@@ -39,13 +39,13 @@ export class TenantTemplateAuthority {
     const tenantId = this.#tenantId(context);
     const record = await this.preferences.findOne({ tenantId });
     const available = this.registry.list()
-      .filter(item => item.manifest.layouts.includes("dashboard"))
+      .filter(item => item.status === "enabled" && item.manifest.layouts.includes("dashboard"))
       .map(item => item.manifest.id);
     const enabled = record?.enabledTemplateIds.filter(id => available.includes(id)) ?? available;
     const selected = record?.selectedTemplateId;
     const selectedTemplateId = selected && enabled.includes(selected)
       ? selected
-      : enabled.includes("aura") ? "aura" : enabled[0] ?? "";
+      : this.#defaultTemplate("dashboard", enabled) ?? "";
     return Object.freeze({
       enabledTemplateIds: Object.freeze([...enabled]),
       selectedTemplateId,
@@ -59,7 +59,7 @@ export class TenantTemplateAuthority {
       throw new Error("A valid template ID is required");
     }
     const current = await this.get(context);
-    if (!current.enabledTemplateIds.includes(templateId)) {
+    if (!current.enabledTemplateIds.includes(templateId) || this.registry.list().find(item => item.manifest.id === templateId)?.status !== "enabled") {
       throw new Error("The requested template is not enabled");
     }
     await this.preferences.updateOne(
@@ -79,8 +79,8 @@ export class TenantTemplateAuthority {
       throw new Error("A valid template ID and enabled state are required");
     }
     if (!this.registry.list().some(item =>
-      item.manifest.id === templateId && item.manifest.layouts.includes("dashboard")
-    )) throw new Error("Dashboard template is not installed");
+      item.manifest.id === templateId && item.status === "enabled" && item.manifest.layouts.includes("dashboard")
+    )) throw new Error("Dashboard template is not globally enabled");
 
     const current = await this.get(context);
     const enabledIds = new Set(current.enabledTemplateIds);
@@ -92,7 +92,7 @@ export class TenantTemplateAuthority {
     const nextEnabled = [...enabledIds];
     const selectedTemplateId = nextEnabled.includes(current.selectedTemplateId)
       ? current.selectedTemplateId
-      : nextEnabled.includes("aura") ? "aura" : nextEnabled[0];
+      : this.#defaultTemplate("dashboard", nextEnabled) ?? nextEnabled[0]!;
     await this.preferences.updateOne(
       { tenantId: context.tenantId! },
       { $set: { enabledTemplateIds: nextEnabled, selectedTemplateId, updatedAt: new Date() } },
@@ -103,6 +103,14 @@ export class TenantTemplateAuthority {
 
   async assertCanManage(context: ExecutionContext): Promise<void> {
     await this.#assertManager(context);
+  }
+
+  #defaultTemplate(surface: "dashboard" | "public", available: readonly string[]): string | undefined {
+    return this.registry.list()
+      .filter(item => available.includes(item.manifest.id) && item.manifest.defaultFor?.includes(surface))
+      .sort((left, right) => left.manifest.id.localeCompare(right.manifest.id))[0]?.manifest.id
+      ?? this.registry.list().filter(item => available.includes(item.manifest.id) && item.manifest.layouts.includes(surface))
+        .sort((left, right) => left.manifest.id.localeCompare(right.manifest.id))[0]?.manifest.id;
   }
 
   #tenantId(context: ExecutionContext): string {
