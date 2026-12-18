@@ -151,5 +151,5 @@ No se ejecutaron builds, typechecks, tests, peticiones HTTP, navegador, GitHub A
 - Guardar, publicar y retirar publicación son intents declarativos conectados por `composition-runtime.js` a los endpoints ya existentes de Lite. El endpoint de negocio mantiene Owner/Admin, validación de composición y protección same-origin.
 - El estado de borrador/publicación y los errores se muestran con `bee-ui-notice`; si el usuario carece de permiso de gestión, la pantalla queda en modo solo lectura.
 - No se ha añadido dependencia de Cuore ni se ha compartido su runtime.
-- Commits: `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, `a27a06654d77eac216879c82cc663541f1ea34c3`, `8f0e9d2b04d4084faa1933393a926095f696ebfe`.
+- Commits: `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, `a27a06654d77eac216879c82cc663541f1ea34c3`, `8f0e9d2b04d4084faa1933393a926095f696ebfe`, `95ae05e92ad0f5b109dd87b7337578448919df83` y `f1ef91e12e26ef3f89346ca3901df0a899510a8d`.
 - Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
