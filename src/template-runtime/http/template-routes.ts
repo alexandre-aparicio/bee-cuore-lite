@@ -640,7 +640,7 @@ form.addEventListener("submit",async event=>{
                 { componentId: "bee-ui-select", props: { id: "bee-public-locale", value: "es", options: [{ value: "es", label: "Español" }, { value: "en", label: "English" }] } }
               ]}}
             ]}},
-            { componentId: "bee-ui-form-actions", slots: { default: [
+            { componentId: "bee-ui-form-actions", slots: { end: [
               { componentId: "bee-ui-action-button", props: { label: "Guardar borrador", variant: "primary" },
                 bindings: { actions: { requested: { kind: "intent", actionId: "save-public-site-draft" } } } },
               { componentId: "bee-ui-action-button", props: { label: "Publicar", variant: "secondary" },
@@ -650,7 +650,7 @@ form.addEventListener("submit",async event=>{
             ]}},
             { componentId: "bee-ui-notice", props: { id: "bee-public-status", role: "status", tone: "info", text: "Cargando el estado del sitio público…" } }
           ]}},
-          { componentId: "bee-ui-catalog", props: { view: "table" }, slots: { default: [
+          { componentId: "bee-ui-catalog", props: { view: "table" }, slots: { table: [
             { componentId: "bee-ui-catalog-table", props: {
               columns: [{ key: "name", label: "Plantilla" }, { key: "version", label: "Versión" }, { key: "status", label: "Estado" }],
               rows: publicTemplates.map(item => ({ name: item.manifest.displayName, version: item.manifest.version, status: item.status }))
