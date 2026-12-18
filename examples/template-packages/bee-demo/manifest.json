@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "bee-demo",
+  "version": "1.0.0",
+  "displayName": "Bee Demo",
+  "runtimeRange": "^1.0.0",
+  "defaultMode": "light",
+  "entrypoints": [
+    "application"
+  ],
+  "layouts": [
+    "dashboard"
+  ],
+  "defaultFor": [
+    "dashboard"
+  ],
+  "navigationVariant": "sidebar",
+  "navigation": [],
+  "components": [
+    {
+      "id": "bee-ui-page",
+      "kind": "page",
+      "contractVersion": 1,
+      "propsSchema": "page.props.v1",
+      "slots": [
+        "breadcrumb",
+        "header",
+        "toolbar",
+        "default"
+      ],
+      "slotContracts": [
+        {
+          "name": "breadcrumb",
+          "mode": "projection",
+          "selector": "[beeUiBreadcrumb]",
+          "cardinality": "one"
+        },
+        {
+          "name": "header",
+          "mode": "projection",
+          "selector": "[beeUiHeader]",
+          "cardinality": "one"
+        },
+        {
+          "name": "toolbar",
+          "mode": "projection",
+          "selector": "[beeUiToolbar]",
+          "cardinality": "one"
+        },
+        {
+          "name": "default",
+          "mode": "projection",
+          "selector": "*",
+          "cardinality": "many"
+        }
+      ],
+      "accessibility": {
+        "keyboard": true,
+        "semantic": true
+      }
+    }
+  ],
+  "slots": [
+    "header",
+    "navigation",
+    "content",
+    "overlays"
+  ]
+}
