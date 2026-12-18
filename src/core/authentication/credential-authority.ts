@@ -83,6 +83,10 @@ export class CredentialAuthority {
       this.auditEvents.createIndex(
         { accountId: 1, createdAt: -1 },
         { name: "lite_credential_audit_events_account_created" }
+      ),
+      this.recoveryRateLimits.createIndex(
+        { windowStart: 1 },
+        { expireAfterSeconds: 172800, name: "lite_password_recovery_rate_limits_ttl" }
       )
     ]);
   }
@@ -192,6 +196,8 @@ export class CredentialAuthority {
   async createRecoveryToken(accountId: string): Promise<string> {
     const id = typeof accountId === "string" ? accountId.trim() : "";
     if (!id) throw new Error("A valid account is required");
+    const existingCredential = await this.credentials.findOne({ accountId: id });
+    if (!existingCredential) throw new Error("No password credential is available for recovery");
     const now = new Date();
     const hourBucket = Math.floor(now.getTime() / (60 * 60 * 1000));
     const rateLimitId = `${id}:${hourBucket}`;
