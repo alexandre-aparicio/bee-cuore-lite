@@ -92,7 +92,7 @@
 | CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | HECHO estáticamente — Tailwind CSS v4 propio de Lite, prefijo `tw:`, escaneo de `src/` y `assets/`, build CSS integrado, ruta servida y hoja enlazada en SSR | `assets/template-runtime/tailwind.css`, `package.json` (`@tailwindcss/cli`/`tailwindcss` 4.3.5), `/template-runtime/utilities.css`, `surface-renderer.ts` y `composition-renderer.ts` (botón de acción usa clases `tw:` reales). No comparte pipeline ni código con Cuore. Build y resultado visual NO VERIFICADOS por restricción expresa. |
 | CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | HECHO estáticamente — modo explícito, sin detección del sistema | `BeeLiteTemplateRuntime` mantiene `light/dark`, persiste el modo y escribe `data-bee-active-mode`; los tres CSS responden a ese atributo y no usan `prefers-color-scheme`. |
 | CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | HECHO estáticamente — default light en los tres paquetes | Los tres manifests y descriptores browser declaran `defaultMode: light`; `initializeBuiltins()` valida la coincidencia entre backend y navegador. |
-| CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | HECHO estáticamente — API, persistencia y runtime | HECHO estáticamente — API, persistencia y runtime | CSS por Tenant y por template guardado en tenant_template_preferences; escritura Owner/Admin; límite 32 KiB; selectores obligatoriamente bajo .bee-template-{id}; sin @rules, URL, expression, JS ni escapes; endpoint privado no-store; runtime lo carga tras activar/cambiar template y lo elimina fuera de Dashboard. Servicio/runtime expone get/save. Ejecución real NO VERIFICADA. |
+| CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | HECHO estáticamente — API, persistencia y runtime | HECHO estáticamente — API, persistencia y runtime | CSS por Tenant y por template guardado en tenant_template_preferences; escritura Owner/Admin; límite 32 KiB; selectores obligatoriamente bajo .bee-template-{id}; sin @rules, URL, expression, JS ni escapes; endpoint privado no-store; runtime lo carga tras activar/cambiar template, descarta respuestas tardías de activaciones anteriores y lo elimina fuera de Dashboard. Servicio/runtime expone get/save. Ejecución real NO VERIFICADA. |
 
 ## 5. Bee UI — componentes visuales funcionales
 
@@ -584,3 +584,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Bloque 5: CSS-01–CSS-10 HECHOS estáticamente.
 - Bloque 6: UI-01–UI-16 HECHOS estáticamente.
 - Se mantiene la distinción entre cierre estático y verificación de ejecución: esta última sigue pendiente de autorización para builds/tests/typechecks/HTTP/navegador. No se han ejecutado esas operaciones.
+
+
+### Sincronización final tras hardening del runtime CSS — 18-12-2026
+
+- Cuore V2: el runtime invalida peticiones de CSS personalizadas anteriores cuando cambia el template o la superficie; solo aplica la respuesta si sigue activa la misma plantilla. Guardar CSS vuelve a sincronizar desde el servidor.
+- Lite: aplica el mismo control de secuencia en su runtime independiente y refresca el CSS al navegar/cambiar de template. Guardar CSS vuelve a sincronizar desde el servidor.
+- Se vuelve a confirmar que PKG-07 y CSS-10 están cerrados por implementación y revisión estática en ambas ediciones. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues; la comprobación dinámica sigue pendiente.
