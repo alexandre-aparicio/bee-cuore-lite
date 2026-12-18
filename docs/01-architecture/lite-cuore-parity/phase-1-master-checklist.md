@@ -82,7 +82,7 @@
 | PKG-04 | Los tres manifests declaran el mismo contrato base de componentes. | HECHO estáticamente | HECHO estáticamente — 41/41 IDs, props y slots equivalentes | Los tres manifests comparan `components` con `CORE_COMPONENT_CATALOG` y comparten exactamente `slots`; `initializeBuiltins()` lo rechaza si divergen. |
 | PKG-05 | Versiones de paquete sincronizadas entre backend y frontend. | HECHO estáticamente | HECHO estáticamente — Aura 1.0.7, Aura Unstyled 1.0.2, Obsidian 1.0.2 | Versión del manifest y descriptor browser se comprueban al arrancar; URL CSS lleva versión para cache-busting. Aura incrementada por cambio de asset. |
 | PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | HECHO estáticamente — scope CSS validado en los tres built-ins y paquetes instalados | `validateStylesheet()` exige que cada selector quede anclado al root class, bloquea imports/URLs/escapes/constructos ejecutables; `initializeBuiltins()` valida los CSS reales al arrancar. Aura ya no depende de Google Fonts remoto. |
-| PKG-07 | Añadir un template de prueba sin modificar Core. | NO VERIFICADO | NO VERIFICADO | Prueba de extensibilidad requiere ejecución. |
+| PKG-07 | Añadir un template de prueba sin modificar Core. | HECHO estáticamente — paquete externo bee-demo | HECHO estáticamente — paquete externo bee-demo | Fixture versionado manifest+CSS, instalación independiente mediante API de paquetes (Platform en Cuore; Owner/Admin en Lite), lifecycle enable y renderer existente; no modifica Core ni agrega JS. Instalación/visualización real NO VERIFICADA. |
 | CSS-01 | Cada paquete declara stylesheet como asset versionado. | HECHO | HECHO | Manifests/descriptor de paquetes. |
 | CSS-02 | Cargar stylesheet del paquete activo. | HECHO estáticamente | HECHO estáticamente — SSR enlaza CSS inicial y runtime lo gestiona sin duplicarlo | `renderTemplateSurface()` emite el link inicial con `id=bee-lite-template-styles`; `BeeLiteTemplateRuntime` detecta la misma URL si el link tiene una CSSStyleSheet cargada y sustituye solo tras cargar una nueva hoja; un fallo SRI no se considera carga correcta. |
 | CSS-03 | Sustituir hoja sin flash ni retirar la anterior antes de cargar la nueva. | HECHO estáticamente | HECHO en el módulo de navegador; integración NO VERIFICADA | Comprobar errores y cargas obsoletas. |
@@ -92,7 +92,7 @@
 | CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | HECHO estáticamente — Tailwind CSS v4 propio de Lite, prefijo `tw:`, escaneo de `src/` y `assets/`, build CSS integrado, ruta servida y hoja enlazada en SSR | `assets/template-runtime/tailwind.css`, `package.json` (`@tailwindcss/cli`/`tailwindcss` 4.3.5), `/template-runtime/utilities.css`, `surface-renderer.ts` y `composition-renderer.ts` (botón de acción usa clases `tw:` reales). No comparte pipeline ni código con Cuore. Build y resultado visual NO VERIFICADOS por restricción expresa. |
 | CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | HECHO estáticamente — modo explícito, sin detección del sistema | `BeeLiteTemplateRuntime` mantiene `light/dark`, persiste el modo y escribe `data-bee-active-mode`; los tres CSS responden a ese atributo y no usan `prefers-color-scheme`. |
 | CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | HECHO estáticamente — default light en los tres paquetes | Los tres manifests y descriptores browser declaran `defaultMode: light`; `initializeBuiltins()` valida la coincidencia entre backend y navegador. |
-| CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | PARCIAL | NO VERIFICADO | Comprobar CSS de usuario, precedencia, scope y limpieza. |
+| CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | HECHO estáticamente — API, persistencia y runtime | HECHO estáticamente — API, persistencia y runtime | CSS por Tenant y por template guardado en tenant_template_preferences; escritura Owner/Admin; límite 32 KiB; selectores obligatoriamente bajo .bee-template-{id}; sin @rules, URL, expression, JS ni escapes; endpoint privado no-store; runtime lo carga tras activar/cambiar template y lo elimina fuera de Dashboard. Servicio/runtime expone get/save. Ejecución real NO VERIFICADA. |
 
 ## 5. Bee UI — componentes visuales funcionales
 
@@ -558,3 +558,29 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - **Bloque 5 — CSS:** CSS-01–CSS-09 permanecen HECHOS estáticamente. CSS-10 no se cierra: falta el flujo completo de CSS personalizado por Tenant (persistencia, autorización Owner/Admin, validación/aislamiento por template, aplicación efectiva, precedencia y conservación al cambiar de template). Estado mantenido: Cuore PARCIAL; Lite NO VERIFICADO.
 - **Bloque 6 — Bee UI:** UI-01–UI-16 quedan HECHOS estáticamente en ambas ediciones. UI-16 se cierra tras la auditoría de los 41 componentes Angular de Cuore y del renderer neutral de Lite. La verificación en navegador y la interacción real continúan NO VERIFICADAS.
 - **Resultado:** bloque 6 cerrado estáticamente; bloques 4 y 5 permanecen abiertos únicamente por PKG-07 y CSS-10. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
+
+
+### Cierre estático PKG-07 y CSS-10 — 18-12-2026
+
+#### PKG-07 — Extensibilidad sin cambios en Core
+
+- Añadido `examples/template-packages/bee-demo/manifest.json`, `styles.css` y `README.md` en ambos repositorios, como paquete de demostración externo e independiente.
+- El manifest declara únicamente el contrato canónico `bee-ui-page`; el CSS está limitado a la raíz `.bee-template-bee-demo`. No incorpora código ejecutable ni exige cambios en catálogo, registry, Core o renderers.
+- Cuore documenta instalación mediante `POST /platform/template-packages/install` y activación mediante `PATCH /platform/template-packages/bee-demo/1.0.0/status`.
+- Lite documenta instalación mediante `POST /tenant/template-packages` y activación mediante `PATCH /tenant/template-packages/bee-demo/1.0.0/status`.
+- **PKG-07: HECHO estáticamente en ambas ediciones.** No se ejecutó la instalación ni la prueba de visualización.
+
+#### CSS-10 — CSS personalizado del Tenant
+
+- Añadida persistencia independiente por Tenant y por template en `tenant_template_preferences.customCssByTemplate`; el CSS de un template no se pierde al seleccionar otro.
+- Añadidos `GET` y `PUT /tenant/template-preferences/:templateId/custom.css`, con sesión Tenant, autorización Owner/Admin para escritura, respuesta privada `no-store` y borrado al guardar cadena vacía.
+- Validador dedicado limita el contenido a 32 KiB, reglas CSS planas y selectores bajo `.bee-template-{templateId}`; bloquea at-rules, URL, expresiones, JavaScript, behavior, binding y escapes.
+- Runtime Cuore y Lite obtiene el CSS del template activo, lo aplica en un elemento `style` separado después del skin base y lo vuelve a cargar al cambiar template; lo retira fuera del Dashboard. Los runtimes exponen operaciones `getTenantCustomCss` y `saveTenantCustomCss`.
+- **CSS-10: HECHO estáticamente en ambas ediciones.** No se ejecutaron peticiones HTTP ni se comprobó el resultado en navegador.
+
+#### Sincronización de bloques 4, 5 y 6
+
+- Bloque 4: PKG-01–PKG-07 HECHOS estáticamente.
+- Bloque 5: CSS-01–CSS-10 HECHOS estáticamente.
+- Bloque 6: UI-01–UI-16 HECHOS estáticamente.
+- Se mantiene la distinción entre cierre estático y verificación de ejecución: esta última sigue pendiente de autorización para builds/tests/typechecks/HTTP/navegador. No se han ejecutado esas operaciones.
