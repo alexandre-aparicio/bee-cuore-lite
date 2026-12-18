@@ -62,6 +62,8 @@ export class TemplateRegistry {
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
       throw new Error("Template manifest must be an object");
     }
+    const allowedManifestKeys = new Set(["schemaVersion", "id", "version", "displayName", "runtimeRange", "defaultMode", "defaultFor", "entrypoints", "layouts", "navigation", "navigationVariant", "components", "slots", "tokens", "stylesheets", "assets"]);
+    if (Object.keys(manifest).some(key => !allowedManifestKeys.has(key))) throw new Error("Template manifest contains unsupported fields");
     if (manifest.schemaVersion !== 1) throw new Error("Unsupported template manifest schema");
     if (typeof manifest.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(manifest.id)) throw new Error("Invalid template id");
     if (typeof manifest.version !== "string" || !isSemanticVersion(manifest.version) || typeof manifest.displayName !== "string" || !manifest.displayName.trim()) {
@@ -75,6 +77,9 @@ export class TemplateRegistry {
       || manifest.defaultFor.some(surface => surface !== "dashboard" && surface !== "public")
       || new Set(manifest.defaultFor).size !== manifest.defaultFor.length)) {
       throw new Error("Template defaultFor must contain unique supported surfaces");
+    }
+    if (manifest.defaultFor?.some(surface => !manifest.layouts.includes(surface))) {
+      throw new Error("Template defaultFor must be a subset of declared layouts");
     }
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
