@@ -78,9 +78,6 @@ export class TemplateRegistry {
       || new Set(manifest.defaultFor).size !== manifest.defaultFor.length)) {
       throw new Error("Template defaultFor must contain unique supported surfaces");
     }
-    if (manifest.defaultFor?.some(surface => !manifest.layouts.includes(surface))) {
-      throw new Error("Template defaultFor must be a subset of declared layouts");
-    }
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
     }
@@ -97,6 +94,9 @@ export class TemplateRegistry {
     }
     if (manifest.layouts.some(layout => layout !== "dashboard" && layout !== "public")) {
       throw new Error("Template layouts must use supported dashboard or public surfaces");
+    }
+    if (manifest.defaultFor?.some(surface => !manifest.layouts.includes(surface))) {
+      throw new Error("Template defaultFor must be a subset of declared layouts");
     }
     if (!Array.isArray(manifest.navigation) || manifest.navigation.length > 100) {
       throw new Error("Template navigation must be a bounded array");
