@@ -702,7 +702,7 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-members", locale: "es", tenantScope: "lite",
+        surface: "dashboard", pageId: "dashboard-members", tenantScope: "lite",
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
@@ -719,6 +719,7 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/ui-reference")}`);
     const preferences = await tenantTemplates.get(context);
+    const appearanceMode = await tenantTemplates.getAppearanceMode(context);
     const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
     const template = resolvedTemplate.template;
     const browserPackage = resolvedTemplate.browserPackage;
@@ -831,7 +832,7 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-ui-reference", locale: "es", tenantScope: "lite",
+        surface: "dashboard", pageId: "dashboard-ui-reference", tenantScope: "lite", initialMode: appearanceMode,
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
@@ -874,7 +875,7 @@ form.addEventListener("submit",async event=>{
     try {
       html = renderTemplateSurface({
         surface: "dashboard",
-                tenantScope: "lite",
+                tenantScope: "lite", initialMode: appearanceMode,
         manifest: registered.manifest,
         stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
@@ -1070,7 +1071,7 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-public-site", locale: "es", tenantScope: "lite",
+        surface: "dashboard", pageId: "dashboard-public-site", tenantScope: "lite",
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Sitio público · Bee Cuore Lite", description: "Gestión del sitio público.",
