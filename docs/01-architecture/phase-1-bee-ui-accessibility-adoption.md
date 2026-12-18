@@ -1,12 +1,12 @@
 # Fase 1 — adopción de auditoría de accesibilidad Bee UI
 
 
-> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Antes de continuar, actualizarlo y no marcar como hecho nada que no tenga código y evidencia.
+> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Consulta también la [auditoría estática de paridad](./lite-cuore-parity/phase-1-static-parity-audit.md) y el [registro de diferencias aprobadas](./lite-cuore-parity/phase-1-approved-edition-differences.md).
 
 - Fecha: 15-12-2026.
 - Autoridad de implementación: `alexandre-aparicio/bee-cuore`, rama `v2`.
 - Alcance: revisión estática de los contratos de formularios compartidos y registro de los criterios de adopción Lite.
-- Estado: adopción documental; no hay runtime Lite ejecutable identificado.
+- Estado actualizado (18-12-2026): Lite dispone de renderer SSR/HTML recursivo independiente, 41 renderers, slots y bridge de eventos; QUA-05–QUA-11 están implementados estáticamente. Las afirmaciones históricas de bloqueo que siguen en este documento se consideran resueltas por la implementación posterior y el TODO maestro.
 
 ## 1. Contrato verificado en V2
 
@@ -48,10 +48,13 @@ La modificación es evidencia de código fuente en V2, no de compilación ni com
 No se ejecutaron tests, builds, Actions, workflows ni despliegues.
 
 
-## 5. Bloqueo de adopción: composición dinámica
+## 5. Resolución del bloqueo histórico de composición dinámica (18-12-2026)
 
-La auditoría estática más reciente de Bee Cuore V2 ha detectado que el registro de IDs Angular y la validación de manifests no constituyen todavía un renderer de composiciones. La rama normativa no contiene el puente que recorra nodos `ComponentCompositionNode`, cree componentes Angular de forma recursiva y conecte los slots declarados. La página de referencia es una composición estática.
+El bloqueo descrito en la auditoría original quedó resuelto estáticamente en ambas implementaciones:
 
-También hay tres tipos de slots que no deben confundirse: proyección Angular (ej. empty-state), templates tipados (form-layout) y partes internas (pagination). Antes de adoptar Lite debe existir un contrato común que declare el modo de cada slot, su binding y su validación, junto con paridad verificable entre catálogo Core, registro Angular y manifests.
+- Cuore V2: outlet Angular recursivo conectado al root, con slots projection/template/part, bindings e intents tipados.
+- Lite: renderer SSR recursivo propio con registry de 41 componentes, slots, `pageData`, `componentData` acotado y bridge de eventos allowlisted.
+- Los contratos neutrales y el catálogo permanecen alineados; Lite no copia ni importa el Core ni los renderers Angular de Cuore.
+- La ejecución de navegador, build, HTTP y fidelidad visual no está verificada; consultar VER-01–VER-09 del TODO maestro.
 
-**Regla de adopción Lite:** no implementar un renderer alternativo ni copiar componentes. Consumir el renderer compartido una vez que esté implementado y validado en V2. Hasta entonces, la adopción de Fase 1 es documental/parcial y no se puede certificar composición dinámica funcional. No se ejecutaron tests, builds, Actions, workflows ni despliegues.
+No se ejecutaron builds, typechecks, tests, Actions, HTTP, navegador ni despliegues.
