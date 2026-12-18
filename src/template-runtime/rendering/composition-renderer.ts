@@ -378,7 +378,7 @@ function renderSpecial(
       : select;
   }
   if (componentId === "bee-ui-tabs") {
-    const items = Array.isArray(props.items) ? props.items : [];
+    const items = Array.isArray(props.tabs) ? props.tabs : Array.isArray(props.items) ? props.items : [];
     const buttons = items.flatMap(item => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return [];
       const entry = item as Record<string, unknown>;
@@ -391,7 +391,8 @@ function renderSpecial(
   }
   if (componentId === "bee-ui-pagination") {
     const current = Number.isInteger(props.page) && Number(props.page) > 0 ? Number(props.page) : 1;
-    const total = Number.isInteger(props.totalPages) && Number(props.totalPages) > 0 ? Number(props.totalPages) : 1;
+    const pageCount = props.pageCount ?? props.totalPages;
+    const total = Number.isInteger(pageCount) && Number(pageCount) > 0 ? Number(pageCount) : 1;
     const showControls = props.showControls !== false;
     const showInfo = props.showInfo !== false;
     const showSize = props.showSize === true;
@@ -459,7 +460,7 @@ export function renderCompositionToHtml(
       "bee-ui-avatar-stack": ["items"],
       "bee-ui-notification-center": ["items"],
       "bee-ui-tabs": ["items", "activeId"],
-      "bee-ui-pagination": ["page", "totalPages", "pageSize"]
+      "bee-ui-pagination": ["page", "pageCount", "totalPages", "pageSize"]
     };
     const supplemental = renderContext.componentData?.[nodePath] ?? {};
     const allowedSupplemental = new Set(supplementalKeys[node.componentId] ?? []);
@@ -479,16 +480,23 @@ export function renderCompositionToHtml(
       if (contract.mode === "template") {
         const input = resolvePath(renderContext.pageData, [contract.input]);
         if (!Array.isArray(input) || input.length > 1000) return "";
+        const keyedTemplates = contract.input === "templates";
         const repeated = input.map((item, index) => {
           const key = item && typeof item === "object" && !Array.isArray(item)
             ? (item as Record<string, unknown>)[contract.keyProp]
             : undefined;
+          const selectedTemplates = keyedTemplates
+            ? nodes.filter(child => child.slotKey === (key === undefined ? undefined : String(key)))
+            : nodes.slice(0, 1);
           const scopedData = Object.assign(Object.create(null), renderContext.pageData ?? {}, {
             [contract.keyProp]: item,
             item,
             index
           }) as Readonly<Record<string, unknown>>;
-          const html = nodes.map((child, childIndex) => renderNode(child, { ...renderContext, pageData: scopedData }, `${nodePath}.slots.${slot}[${childIndex}].items[${index}]`)).join("");
+          const html = selectedTemplates.map((child, childIndex) =>
+            renderNode(child, { ...renderContext, pageData: scopedData },
+              `${nodePath}.slots.${slot}[${childIndex}].items[${index}]`)
+          ).join("");
           const templateTag = node.componentId === "bee-ui-data-list" ? "li" : "div";
           return `<${templateTag} data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</${templateTag}>`;
         }).join("");
