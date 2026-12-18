@@ -25,8 +25,8 @@
 | ID | Requisito | Cuore V2 | Lite |
 |---|---|---|---|
 | G01 | Leer este TODO antes de cada sesión de Fase 1. | HECHO como regla documental | HECHO como regla documental |
-| G02 | Mantener una única lista maestra, enlazada desde los documentos de fase. | HECHO — enlaces añadidos a documentos de fase | HECHO — enlaces añadidos a documentos de fase | Enlaces directos al TODO maestro desde README y documentos operativos de Fase 1 de ambos repositorios. |
-| G03 | Actualizar casillas y evidencia en el mismo cambio que cierre código. | HECHO — regla aplicada en la sincronización actual | HECHO — regla aplicada en la sincronización actual | En esta reconciliación, código contractual, estados y evidencias se publican juntos en el commit de cada repositorio; mantenerlo obligatorio en cambios futuros. |
+| G02 | Mantener una única lista maestra, enlazada desde los documentos de fase. | HECHO — enlaces añadidos a documentos de fase | HECHO — enlaces añadidos a documentos de fase | Cuore: README y documentos operativos de Fase 1 enlazan el TODO. Lite: README propio y documentos de adopción de Fase 1 enlazan el mismo TODO maestro. |
+| G03 | Actualizar casillas y evidencia en el mismo cambio que cierre código. | HECHO — regla operativa establecida | HECHO — regla operativa establecida | Toda modificación futura de código debe incluir su casilla y evidencia en el mismo commit. Esta reconciliación sincroniza ambos TODO; no presume retroactivamente atomicidad de commits anteriores. |
 | G04 | No contar documentación, tipos huérfanos ni código no conectado como implementación completa. | HECHO como criterio | HECHO como criterio |
 | G05 | No copiar el runtime ni los componentes de Cuore dentro de Lite; replicar independientemente los contratos. | HECHO como decisión | HECHO como decisión |
 | G06 | Registrar diferencias aprobadas entre las ediciones; no introducir diferencias por accidente. | HECHO — registro aprobado de diferencias | HECHO — registro aprobado de diferencias | `phase-1-approved-edition-differences.md` en ambos repositorios; separa topología/autoridad/renderers/distribución de los invariantes contractuales. |
