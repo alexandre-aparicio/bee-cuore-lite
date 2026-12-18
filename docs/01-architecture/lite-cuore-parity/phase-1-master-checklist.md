@@ -550,3 +550,11 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Cuore: los componentes con outputs exponen eventos tipados; no ejecutan operaciones de negocio ni acceden a sesión, Tenant o persistencia. La composición dinámica los conecta a handlers declarados/allowlisted en el outlet. Las operaciones de miembros, preferencias de templates y publicación se resuelven desde páginas/features y servicios/rutas.
 - Lite: se conserva la auditoría previa de `core-ui-renderer.registry.ts` y `composition-renderer.ts`; los renderers permanecen neutrales y las rutas/páginas invocan explícitamente sus authorities.
 - **UI-16: HECHO estáticamente en ambas ediciones.** No se ejecutaron builds, typechecks, tests, HTTP ni navegador; el comportamiento visual/interactivo sigue NO VERIFICADO en ejecución.
+
+
+### Reconciliación de bloques 4, 5 y 6 — 18-12-2026
+
+- **Bloque 4 — Paquetes visuales:** PKG-01–PKG-06 permanecen HECHOS estáticamente. PKG-07 sigue NO VERIFICADO en ambas ediciones: el código de instalación/registro de paquetes existe, pero no se ha añadido ni ejecutado un paquete de prueba externo que demuestre que un template nuevo se incorpora sin tocar Core. No se cierra por inferencia.
+- **Bloque 5 — CSS:** CSS-01–CSS-09 permanecen HECHOS estáticamente. CSS-10 no se cierra: falta el flujo completo de CSS personalizado por Tenant (persistencia, autorización Owner/Admin, validación/aislamiento por template, aplicación efectiva, precedencia y conservación al cambiar de template). Estado mantenido: Cuore PARCIAL; Lite NO VERIFICADO.
+- **Bloque 6 — Bee UI:** UI-01–UI-16 quedan HECHOS estáticamente en ambas ediciones. UI-16 se cierra tras la auditoría de los 41 componentes Angular de Cuore y del renderer neutral de Lite. La verificación en navegador y la interacción real continúan NO VERIFICADAS.
+- **Resultado:** bloque 6 cerrado estáticamente; bloques 4 y 5 permanecen abiertos únicamente por PKG-07 y CSS-10. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
