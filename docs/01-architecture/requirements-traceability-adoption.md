@@ -1,3 +1,5 @@
+> **Precedencia (2026-12-18):** este documento es una adopción histórica de trazabilidad. Para Fase 2 prevalecen el TODO maestro y la matriz de paridad: no se migran datos V1; Location física está bloqueada; Cuore y Lite implementan runtimes independientes. Los requisitos de migración, multi-Location y parity runtime citados aquí son futuros y no autorizan implementación en Fase 2.
+
 # Registro de adopción de requisitos — Bee Cuore Lite
 
 - Rama: main.
@@ -105,6 +107,6 @@ Lite adopta PERF-001..011 de la matriz maestra. Su resolución pública utiliza 
 
 ## 10. Adopción detallada de Fase 2 — bootstrap, identidad y tenancy
 
-La adopción Lite de INV-001..005, IDN-001..012, SEC-002 y PERF-001..011 queda consolidada en [Fase 2 — adopción de bootstrap, identidad y tenancy](./phase-2-bootstrap-identity-tenancy-adoption.md). El documento desglosa cardinalidad single-tenant, separación Platform/Tenant/Location, bootstrap seguro, migración V1, resolución pública y los gates por requisito.
+La adopción histórica de INV-001..005, IDN-001..012, SEC-002 y PERF-001..011 queda consolidada en [Fase 2 — adopción de bootstrap, identidad y tenancy](./phase-2-bootstrap-identity-tenancy-adoption.md). El documento desglosa cardinalidad single-tenant, separación Platform/Tenant/Location, bootstrap seguro, exclusión de migración V1 en Fase 2, resolución pública y los gates por requisito.
 
 Estado por defecto: DOC / implementación BLOQUEADA / auditoría pendiente / despliegue pendiente. La única evidencia de código que se hereda es la especificación/implementación de referencia compartida en Cuore cuando está explícitamente citada; no constituye evidencia de ejecución Lite. El bloqueo de runtime identificado en este repositorio continúa vigente.
