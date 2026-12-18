@@ -495,6 +495,7 @@ form.addEventListener("submit",async event=>{
     } catch {
       return reply.code(503).send("Tenant template preferences are unavailable");
     }
+    const appearanceMode = await tenantTemplates.getAppearanceMode(context);
     const templateId = preferences.selectedTemplateId;
     const resolvedTemplate = await resolveDashboardTemplate(templateId, preferences.enabledTemplateIds);
     const registered = resolvedTemplate.template;
@@ -539,8 +540,8 @@ form.addEventListener("submit",async event=>{
       html = renderTemplateSurface({
         surface: "dashboard",
         pageId: "dashboard",
-        locale: "es",
-        tenantScope: "lite",
+        initialMode: appearanceMode,
+                tenantScope: "lite",
         manifest: registered.manifest,
         stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
@@ -562,6 +563,7 @@ form.addEventListener("submit",async event=>{
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/members")}`);
     const preferences = await tenantTemplates.get(context);
+    const appearanceMode = await tenantTemplates.getAppearanceMode(context);
     const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
     const template = resolvedTemplate.template;
     const browserPackage = resolvedTemplate.browserPackage;
@@ -872,8 +874,7 @@ form.addEventListener("submit",async event=>{
     try {
       html = renderTemplateSurface({
         surface: "dashboard",
-        locale: "es",
-        tenantScope: "lite",
+                tenantScope: "lite",
         manifest: registered.manifest,
         stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
