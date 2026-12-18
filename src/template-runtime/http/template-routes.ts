@@ -3,6 +3,9 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { SessionAuthority } from "../../core/session/session-authority.js";
 import type { TenantTemplateAuthority } from "../registry/tenant-template-authority.js";
 import type { LitePublicSiteAuthority } from "../registry/public-site-authority.js";
+import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
+import type { AccountAuthority } from "../../core/identity/account-authority.js";
+import { createMemberReference } from "../../core/membership/member-reference.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
@@ -20,7 +23,9 @@ export function registerTemplateRoutes(
   registry: TemplateRegistry,
   sessions: SessionAuthority,
   tenantTemplates: TenantTemplateAuthority,
-  publicSite: LitePublicSiteAuthority
+  publicSite: LitePublicSiteAuthority,
+  memberships: MembershipAuthority,
+  accounts: AccountAuthority
 ): void {
   const isSameOriginCookieMutation = (request: { headers: { authorization?: string; cookie?: string; origin?: string; referer?: string; host?: string }; protocol: string }): boolean => {
     const authorization = request.headers.authorization;
@@ -331,6 +336,147 @@ form.addEventListener("submit",async event=>{
     }
     reply.header("Cache-Control", "no-store");
     return reply.code(dashboardFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
+  });
+
+  app.get("/dashboard/members", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/members")}`);
+    const preferences = await tenantTemplates.get(context);
+    const template = registry.list().find(item => item.manifest.id === preferences.selectedTemplateId
+      && item.manifest.layouts.includes("dashboard") && preferences.enabledTemplateIds.includes(item.manifest.id));
+    const browserPackage = template ? listBrowserTemplatePackages(registry).find(item => item.id === template.manifest.id) : null;
+    if (!template || !browserPackage) return reply.code(404).send("Dashboard template not found");
+
+    let rows: Readonly<Record<string, unknown>>[] = [];
+    let memberOptions: Readonly<Record<string, unknown>>[] = [];
+    let accessDenied = false;
+    try {
+      const actor = await memberships.resolveCurrent(context);
+      if (actor.role !== "owner" && actor.role !== "admin") {
+        accessDenied = true;
+      } else {
+        const page = await memberships.listPageForCurrentTenant(context, { limit: 100 });
+        const accountsById = new Map((await accounts.findManyByIds(page.items.map(item => item.userId)))
+          .map(account => [account._id, account]));
+        rows = page.items.map(member => {
+          const account = accountsById.get(member.userId);
+          const displayName = account?.displayName?.trim() || account?.email || "Miembro";
+          return {
+            name: displayName,
+            email: account?.email ?? "—",
+            role: member.role === "owner" ? "Owner" : member.role === "custom" ? "Personalizado" : member.role,
+            status: member.status === "active" ? "Activo" : member.status === "suspended" ? "Suspendido" : "Revocado"
+          };
+        });
+        memberOptions = page.items.map(member => {
+          const account = accountsById.get(member.userId);
+          const displayName = account?.displayName?.trim() || account?.email || "Miembro";
+          const label = account?.email && account.displayName
+            ? `${displayName} · ${account.email}` : displayName;
+          return {
+            value: createMemberReference(context, member.userId),
+            label,
+            disabled: member.role === "owner" || member.role === "custom"
+          };
+        });
+      }
+    } catch {
+      accessDenied = true;
+    }
+
+    const composition: ComponentCompositionNode = accessDenied
+      ? {
+          componentId: "bee-ui-page",
+          slots: {
+            header: [{ componentId: "bee-ui-page-header", slots: {
+              default: [{ componentId: "bee-ui-page-identity", props: {
+                title: "Miembros", description: "Administración de miembros del Tenant."
+              }}]
+            }}],
+            default: [{ componentId: "bee-ui-error-state", props: {
+              title: "Acceso restringido",
+              description: "Solo el Owner o un Admin del Tenant pueden consultar y administrar sus miembros."
+            }}]
+          }
+        }
+      : {
+          componentId: "bee-ui-page",
+          slots: {
+            header: [{ componentId: "bee-ui-page-header", slots: {
+              default: [{ componentId: "bee-ui-page-identity", props: {
+                title: "Miembros", description: "Consulta las cuentas y administra sus roles y estados."
+              }}]
+            }}],
+            default: [
+              { componentId: "bee-ui-form-section", props: {
+                title: "Administrar miembro", description: "Owner y roles personalizados están protegidos. Los cambios se validan de nuevo en el servidor.",
+              }, slots: { default: [
+                { componentId: "bee-ui-form-field", props: { label: "Miembro", forId: "bee-member-target" }, slots: {
+                  default: [{ componentId: "bee-ui-select", props: {
+                    id: "bee-member-target",
+                    options: [{ value: "", label: "Selecciona un miembro" }, ...memberOptions]
+                  }, bindings: { actions: {
+                    valueChange: { kind: "intent", actionId: "member-selected", forwardEventPayload: true }
+                  }} }]
+                }},
+                { componentId: "bee-ui-form-field", props: { label: "Nuevo rol", forId: "bee-member-role" }, slots: {
+                  default: [{ componentId: "bee-ui-select", props: {
+                    id: "bee-member-role", disabled: true,
+                    options: [
+                      { value: "admin", label: "Admin" },
+                      { value: "manager", label: "Manager" },
+                      { value: "member", label: "Miembro" },
+                      { value: "guest", label: "Invitado" }
+                    ]
+                  }}]
+                }},
+                { componentId: "bee-ui-form-field", props: { label: "Nuevo estado", forId: "bee-member-status" }, slots: {
+                  default: [{ componentId: "bee-ui-select", props: {
+                    id: "bee-member-status", disabled: true,
+                    options: [{ value: "active", label: "Activo" }, { value: "suspended", label: "Suspendido" }]
+                  }}]
+                }},
+                { componentId: "bee-ui-form-actions", slots: { default: [
+                  { componentId: "bee-ui-action-button", props: { label: "Guardar rol", disabled: true }, bindings: { actions: {
+                    requested: { kind: "intent", actionId: "update-member-role" }
+                  }}},
+                  { componentId: "bee-ui-action-button", props: { label: "Guardar estado", disabled: true }, bindings: { actions: {
+                    requested: { kind: "intent", actionId: "update-member-status" }
+                  }}}
+                ]}}
+              ]}},
+              { componentId: "bee-ui-catalog-table", props: {
+                columns: [
+                  { key: "name", label: "Miembro" },
+                  { key: "email", label: "Correo" },
+                  { key: "role", label: "Rol" },
+                  { key: "status", label: "Estado" }
+                ],
+                rows,
+                emptyLabel: "Todavía no hay miembros registrados."
+              }}
+            ]
+          }
+        };
+    const issues = validateComposition(composition, template.manifest);
+    let failed = issues.length > 0;
+    let content = renderCompositionFallbackToHtml();
+    if (!failed) {
+      try {
+        content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-members" })
+          + (accessDenied ? "" : '<p id="bee-members-status" class="bee-ui-notice" role="status" aria-live="polite">Se muestran hasta 100 miembros. Los cambios se comprueban en el servidor.</p>');
+      } catch {
+        failed = true;
+      }
+    }
+    const html = renderTemplateSurface({
+      surface: "dashboard", pageId: "dashboard-members", locale: "es", tenantScope: "lite",
+      manifest: template.manifest, stylesheet: browserPackage.stylesheet,
+      title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
+      brand: "Bee Cuore Lite", templateSelector: true, content
+    });
+    reply.header("Cache-Control", "no-store");
+    return reply.code(failed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
 
   app.get("/dashboard/ui-reference", async (request, reply) => {
