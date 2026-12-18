@@ -32,7 +32,7 @@ export class BeeLiteTemplateRuntime {
   get activeTemplate() { return this.#activeTemplate; }
   get mode() { return this.#mode; }
 
-  async initialize({ templateId = "aura" } = {}) {
+  async initialize({ templateId = null } = {}) {
     const response = await this.#fetch("/template-runtime/packages", {
       headers: { Accept: "application/json" }
     });
@@ -91,12 +91,19 @@ export class BeeLiteTemplateRuntime {
     if (!templatesPayload || !Array.isArray(templatesPayload.items)) throw new Error("Invalid Lite template manifests");
     this.#navigation = new Map(templatesPayload.items.map(item => [item.manifest.id, item.manifest.navigation ?? []]));
     const storedTemplateId = this.#readActiveTemplate();
+    const defaultPackage = this.list().sort((left, right) => {
+      const leftDefault = left.defaultFor?.includes("dashboard") ? 1 : 0;
+      const rightDefault = right.defaultFor?.includes("dashboard") ? 1 : 0;
+      return rightDefault - leftDefault || left.id.localeCompare(right.id);
+    })[0];
     const initialTemplateId = this.#serverPreferencesAvailable
       ? serverSelectedTemplateId
       : storedTemplateId && this.#enabledTemplateIds.has(storedTemplateId)
         ? storedTemplateId
-        : templateId;
-    if (!this.#packages.has(initialTemplateId)) throw new Error("Requested Lite template is not registered");
+        : typeof templateId === "string" && this.#enabledTemplateIds.has(templateId)
+          ? templateId
+          : defaultPackage?.id;
+    if (!initialTemplateId || !this.#packages.has(initialTemplateId)) throw new Error("No enabled Lite template is registered");
     if (await this.activate(initialTemplateId)) return this.list();
     const fallbackCandidates = this.list().sort((left, right) => {
       const leftDefault = left.defaultFor?.includes("dashboard") ? 1 : 0;
