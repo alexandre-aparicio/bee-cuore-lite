@@ -56,7 +56,10 @@ export class TenantTemplateAuthority {
       tenantId,
       principalId: context.principal.id
     });
-    return record?.mode === "dark" ? "dark" : "light";
+    if (record?.mode === "dark" || record?.mode === "light") return record.mode;
+    const templatePreferences = await this.get(context);
+    const selected = this.registry.list().find(item => item.manifest.id === templatePreferences.selectedTemplateId);
+    return selected?.manifest.defaultMode === "dark" ? "dark" : "light";
   }
 
   async setAppearanceMode(context: ExecutionContext, mode: "light" | "dark"): Promise<"light" | "dark"> {
