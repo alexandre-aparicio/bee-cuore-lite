@@ -332,10 +332,33 @@ function renderSpecial(
     return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${attributes}>${children}</div>`;
   }
   if (componentId === "bee-ui-form-field") {
-    const hint = typeof props.hint === "string" ? `<small class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
-    const error = typeof props.error === "string" ? `<small class="bee-ui-form-field__error" role="alert">${textValue(props.error)}</small>` : "";
+    const existingControlId = children.match(/<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"/i)?.[1];
+    const requestedControlId = typeof props.forId === "string" && /^[A-Za-z][A-Za-z0-9_:.-]{0,127}$/.test(props.forId)
+      ? props.forId
+      : existingControlId ?? (typeof props.id === "string" && /^[A-Za-z][A-Za-z0-9_:.-]{0,120}$/.test(props.id) ? props.id + "-control" : null);
+    const fieldId = requestedControlId ?? null;
+    const hintId = fieldId && typeof props.hint === "string" ? fieldId + "-hint" : null;
+    const errorId = fieldId && typeof props.error === "string" ? fieldId + "-error" : null;
+    const describedBy = [typeof props.describedBy === "string" ? props.describedBy : "", hintId ?? "", errorId ?? ""]
+      .filter(Boolean).join(" ");
+    let control = children;
+    if (fieldId) {
+      control = control.replace(/<(input|select|textarea)\\b([^>]*)>/i, (_match, tag, rawAttributes) => {
+        let nextAttributes = rawAttributes;
+        if (!/\\bid=/.test(nextAttributes)) nextAttributes += ` id="${escapeHtml(fieldId)}"`;
+        if (describedBy && !/\\baria-describedby=/.test(nextAttributes)) nextAttributes += ` aria-describedby="${escapeHtml(describedBy)}"`;
+        if (props.invalid === true || typeof props.error === "string") {
+          if (/\\baria-invalid=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\\baria-invalid="[^"]*"/, 'aria-invalid="true"');
+          else nextAttributes += ' aria-invalid="true"';
+        }
+        return `<${tag}${nextAttributes}>`;
+      });
+    }
+    const hint = typeof props.hint === "string" ? `<small id="${hintId ?? ""}" class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
+    const error = typeof props.error === "string" ? `<small id="${errorId ?? ""}" class="bee-ui-form-field__error" role="alert" aria-live="assertive">${textValue(props.error)}</small>` : "";
     const required = props.required === true ? '<span aria-hidden="true"> *</span>' : "";
-    return `<div class="bee-ui-form-field" data-bee-component="bee-ui-form-field"${attributes}><label${typeof props.forId === "string" ? ` for="${escapeHtml(props.forId)}"` : ""}>${textValue(props.label)}${required}</label>${children}${hint}${error}</div>`;
+    const labelFor = fieldId ? ` for="${escapeHtml(fieldId)}"` : "";
+    return `<div class="bee-ui-form-field" data-bee-component="bee-ui-form-field"${attributes}><label${labelFor}>${textValue(props.label)}${required}</label>${control}${hint}${error}</div>`;
   }
   if (componentId === "bee-ui-form-section") return `<fieldset class="bee-ui-form-section" data-bee-component="bee-ui-form-section"${attributes}><legend>${textValue(props.title)}</legend>${typeof props.description === "string" ? `<p>${textValue(props.description)}</p>` : ""}${children}</fieldset>`;
   if (componentId === "bee-ui-card" || componentId === "bee-ui-panel" || componentId === "bee-ui-catalog" || componentId === "bee-ui-catalog-card") {
@@ -352,10 +375,10 @@ function renderSpecial(
   if (componentId === "bee-ui-read-only-field") return `<output class="bee-ui-read-only-field" data-bee-component="bee-ui-read-only-field"${attributes}>${textFor(componentId, props)}${children}</output>`;
   if (componentId === "bee-ui-badge") return `<span class="bee-ui-badge" data-bee-component="bee-ui-badge"${attributes}>${textValue(props.label ?? props.value ?? props.tone)}${children}</span>`;
   if (componentId === "bee-ui-icon") return renderIcon(props, children, attributes);
-  if (componentId === "bee-ui-empty-state") return `<section class="bee-ui-empty-state" data-bee-component="bee-ui-empty-state"${attributes}><h2>${textValue(props.title)}</h2><p>${textValue(props.description)}</p>${children}</section>`;
+  if (componentId === "bee-ui-empty-state") return `<section class="bee-ui-empty-state" data-bee-component="bee-ui-empty-state" role="status" aria-live="polite"${attributes}><h2>${textValue(props.title)}</h2><p>${textValue(props.description)}</p>${children}</section>`;
   if (componentId === "bee-ui-loading-state") return `<p class="bee-ui-loading-state" data-bee-component="bee-ui-loading-state" role="status" aria-live="polite"${attributes}>${textValue(props.label ?? "Cargando…")}${children}</p>`;
   if (componentId === "bee-ui-error-state") return `<section class="bee-ui-error-state" data-bee-component="bee-ui-error-state" role="alert"${attributes}><h2>${textValue(props.title ?? "Se ha producido un error")}</h2><p>${textValue(props.description)}</p>${children}</section>`;
-  if (componentId === "bee-ui-notice") return `<aside class="bee-ui-notice" data-bee-component="bee-ui-notice" role="${escapeHtml(String(props.role ?? "status"))}"${attributes}>${textValue(props.text ?? props.label)}${children}</aside>`;
+  if (componentId === "bee-ui-notice") { const role = props.role === "alert" ? "alert" : props.role === "note" ? "note" : "status"; const live = role === "alert" ? "assertive" : role === "status" ? "polite" : "off"; return `<aside class="bee-ui-notice" data-bee-component="bee-ui-notice" role="${role}" aria-live="${live}"${attributes}>${textValue(props.text ?? props.label)}${children}</aside>`; }
   if (componentId === "bee-ui-navigation-menu") return renderNavigation(props);
   if (componentId === "bee-ui-breadcrumbs") return renderBreadcrumbs(props);
   if (componentId === "bee-ui-catalog-table") return renderTable(props);
@@ -371,7 +394,7 @@ function renderSpecial(
       const initials = label.trim().split(/\\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase();
       return [`<span class="bee-ui-avatar-stack__avatar" role="img" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${escapeHtml(initials)}</span>`];
     }).join("");
-    return `<div class="bee-ui-avatar-stack" data-bee-component="bee-ui-avatar-stack" aria-label="${textValue(props.ariaLabel ?? "Participantes")}"${attributes}>${avatars}</div>`;
+    return `<div class="bee-ui-avatar-stack" data-bee-component="bee-ui-avatar-stack" role="group" aria-label="${textValue(props.ariaLabel ?? "Participantes")}"${attributes}>${avatars}</div>`;
   }
   if (componentId === "bee-ui-filter-select" || componentId === "bee-ui-select") {
     const select = `<select${attributes} class="${componentId}" data-bee-component="${componentId}">${renderOptions(props.options, props.value)}${children}</select>`;
@@ -426,8 +449,8 @@ function renderSpecial(
       if (!id) return "";
       return `<li data-notification-id="${escapeHtml(id)}"><div><strong>${textValue(entry.title)}</strong><p>${textValue(entry.description)}</p></div><button type="button" data-notification-id="${escapeHtml(id)}" aria-label="Abrir notificación">${textValue(entry.actionLabel ?? "Ver")}</button><button type="button" data-notification-id="${escapeHtml(id)}" aria-label="Marcar notificación como leída">${textValue(entry.markReadLabel ?? "Marcar leída")}</button></li>`;
     }).join("");
-    const empty = list ? "" : `<p class="bee-ui-notification-center__empty">${textValue(props.emptyLabel ?? "No hay notificaciones")}</p>`;
-    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${empty}<footer><button type="button" data-notification-show-all>${textValue(props.showAllLabel ?? "Ver todas")}</button><button type="button" data-notification-mark-all>${textValue(props.markAllReadLabel ?? "Marcar todas como leídas")}</button></footer>${children}</section>`;
+    const empty = list ? "" : `<p class="bee-ui-notification-center__empty" role="status" aria-live="polite">${textValue(props.emptyLabel ?? "No hay notificaciones")}</p>`;
+    return `<section class="bee-ui-notification-center" data-bee-component="bee-ui-notification-center" role="region" aria-label="Notificaciones"${attributes}><ul>${list}</ul>${empty}<footer><button type="button" data-notification-show-all>${textValue(props.showAllLabel ?? "Ver todas")}</button><button type="button" data-notification-mark-all>${textValue(props.markAllReadLabel ?? "Marcar todas como leídas")}</button></footer>${children}</section>`;
   }
   if (componentId === "bee-ui-dialog") {
     return `<dialog class="bee-ui-dialog" data-bee-component="bee-ui-dialog"${attributes}>${children}<button type="button" data-bee-dialog-close aria-label="Cerrar diálogo">Cerrar</button></dialog>`;
