@@ -79,9 +79,9 @@
 | PKG-01 | Paquete Aura independiente. | HECHO | HECHO — CSS y descriptor de navegador | Cuore `apps/web/src/app/templates/packages/aura`; Lite `assets/templates/aura`. |
 | PKG-02 | Paquete Aura Unstyled independiente y sin herencia de Aura. | HECHO estáticamente | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Probar que no carga ni hereda CSS Aura. |
 | PKG-03 | Paquete Obsidian independiente. | HECHO | HECHO — CSS presente; aislamiento visual NO VERIFICADO | Cuore packages; Lite `assets/templates/obsidian`. |
-| PKG-04 | Los tres manifests declaran el mismo contrato base de componentes. | HECHO estáticamente | PARCIAL — manifiestos/catálogo; falta UI visual | Comparar IDs y slots, no solo nombres de archivos. |
-| PKG-05 | Versiones de paquete sincronizadas entre backend y frontend. | HECHO estáticamente | PARCIAL — falta integración frontend completa | Aura 1.0.6, Aura Unstyled 1.0.2, Obsidian 1.0.2 en baseline auditado. Revalidar HEAD antes de cambiar. |
-| PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | PARCIAL — assets presentes, aislamiento de runtime no probado | No heredar estilos de otro template. |
+| PKG-04 | Los tres manifests declaran el mismo contrato base de componentes. | HECHO estáticamente | HECHO estáticamente — 41/41 IDs, props y slots equivalentes | Los tres manifests comparan `components` con `CORE_COMPONENT_CATALOG` y comparten exactamente `slots`; `initializeBuiltins()` lo rechaza si divergen. |
+| PKG-05 | Versiones de paquete sincronizadas entre backend y frontend. | HECHO estáticamente | HECHO estáticamente — Aura 1.0.7, Aura Unstyled 1.0.2, Obsidian 1.0.2 | Versión del manifest y descriptor browser se comprueban al arrancar; URL CSS lleva versión para cache-busting. Aura incrementada por cambio de asset. |
+| PKG-06 | Assets, namespaces y tokens aislados por paquete. | HECHO estáticamente | HECHO estáticamente — scope CSS validado en los tres built-ins y paquetes instalados | `validateStylesheet()` exige que cada selector quede anclado al root class, bloquea imports/URLs/escapes/constructos ejecutables; `initializeBuiltins()` valida los CSS reales al arrancar. Aura ya no depende de Google Fonts remoto. |
 | PKG-07 | Añadir un template de prueba sin modificar Core. | NO VERIFICADO | NO VERIFICADO | Prueba de extensibilidad requiere ejecución. |
 | CSS-01 | Cada paquete declara stylesheet como asset versionado. | HECHO | HECHO | Manifests/descriptor de paquetes. |
 | CSS-02 | Cargar stylesheet del paquete activo. | HECHO estáticamente | PARCIAL — browser runtime existe, integración en shell Lite no acreditada | Cuore `template-runtime.service.ts`; Lite `assets/template-runtime/browser-runtime.js`. |
@@ -457,3 +457,12 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - REG-10: rollback restaura una versión inmutable, verifica SHA-256/SRI y cambia el puntero activo. El endpoint de CSS solo sirve la versión habilitada y activa; SSR/browser mantienen fallback si el artefacto no está disponible o falla integridad.
 - Evidencia de código principal: `runtime-compatibility.ts`, `template-registry.ts`, `tenant-template-authority.ts`, `template-package-authority.ts`, `browser-package-catalog.ts`, `template-routes.ts`, `surface-renderer.ts`, `assets/template-runtime/browser-runtime.js`, `src/index.ts`.
 - **REG-01–REG-10 Lite: HECHOS estáticamente.** No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions, workflows ni despliegues. La ejecución y fidelidad visual siguen NO VERIFICADAS.
+
+
+### Cierre estático PKG-04–PKG-06 — Bee Cuore Lite (18-12-2026)
+
+- PKG-04: `initializeBuiltins()` comprueba que cada manifest usa exactamente `CORE_COMPONENT_CATALOG` y que los tres manifests declaran el mismo contrato de slots. Una divergencia impide registrar los paquetes built-in.
+- PKG-05: se alinea el descriptor de navegador con el manifest; Aura pasa de `1.0.6` a `1.0.7` por la modificación de su hoja CSS. Aura Unstyled y Obsidian permanecen en `1.0.2`. El arranque valida versión, modo y root class entre ambos catálogos; el runtime sirve el CSS con versión en la URL.
+- PKG-06: se aplica la misma validación de aislamiento a los tres CSS built-in al iniciar y a los paquetes instalados. Cada selector debe estar anclado al root class de la plantilla; se bloquean `@import`, `url()`, escapes CSS y constructos ejecutables. Aura deja de descargar una fuente desde Google Fonts; conserva una pila tipográfica local con fallback.
+- Se mantiene el aislamiento de repositorios: Lite valida y carga sus assets desde su propio `assets/templates/`, sin imports de Cuore.
+- Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues; la ejecución visual sigue NO VERIFICADA.

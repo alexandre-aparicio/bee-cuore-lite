@@ -10,7 +10,7 @@ export const BUILTIN_TEMPLATE_MANIFESTS: readonly TemplateManifest[] = Object.fr
   {
     schemaVersion: 1,
     id: "aura",
-    version: "1.0.6",
+    version: "1.0.7",
     defaultMode: "light",
     defaultFor: ["dashboard", "public"],
     displayName: "Aura",

@@ -4,7 +4,7 @@ import type { LiteBrowserPackage } from "./template-package-authority.js";
 export interface TemplateBrowserPackage extends LiteBrowserPackage {}
 
 export const BUILTIN_TEMPLATE_BROWSER_PACKAGES: readonly TemplateBrowserPackage[] = Object.freeze([
-  Object.freeze({ id: "aura", version: "1.0.6", defaultMode: "light", defaultFor: ["dashboard", "public"], navigationVariant: "sidebar", stylesheet: "aura.css", rootClass: "bee-template-aura" }),
+  Object.freeze({ id: "aura", version: "1.0.7", defaultMode: "light", defaultFor: ["dashboard", "public"], navigationVariant: "sidebar", stylesheet: "aura.css", rootClass: "bee-template-aura" }),
   Object.freeze({ id: "aura-unstyled", version: "1.0.2", defaultMode: "light", navigationVariant: "horizontal", stylesheet: "aura-unstyled.css", rootClass: "bee-template-aura-unstyled" }),
   Object.freeze({ id: "obsidian", version: "1.0.2", defaultMode: "light", navigationVariant: "compact", stylesheet: "obsidian.css", rootClass: "bee-template-obsidian" })
 ]);

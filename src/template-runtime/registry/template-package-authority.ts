@@ -67,12 +67,16 @@ function validateStylesheet(templateId: string, css: string): void {
   if (css.includes("\\")) throw new Error("CSS escape sequences are not permitted in installed templates");
   const root = `.bee-template-${templateId}`;
   if (!css.includes(root)) throw new Error("Template stylesheet must be scoped to its generated root class");
-  const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(match => match[1]!.trim());
+  const escapedRoot = root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rootSelector = new RegExp(`(?:^|[\\s>+~])${escapedRoot}(?=$|[\\s>+~.#:[\\]])`);
+  const documentRootSelector = new RegExp(`^(?:html|body)(?:\\[[^\\]]+\\])*${escapedRoot}(?=$|[\\s>+~.#:[\\]])`);
+  const normalizedCss = css.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
+  const selectors = [...normalizedCss.matchAll(/([^{}]+)\\{/g)].map(match => match[1]!.trim());
   for (const selectorGroup of selectors) {
     if (selectorGroup.startsWith("@")) continue;
     if (selectorGroup.split(",").some(selector => {
       const value = selector.trim();
-      return !value.startsWith(root) && !value.startsWith("html." + root) && !value.startsWith("body." + root);
+      return !rootSelector.test(value) && !documentRootSelector.test(value);
     })) throw new Error("Every template CSS selector must be scoped to its generated root class");
   }
 }
@@ -97,15 +101,38 @@ export class LiteTemplatePackageAuthority {
   }
 
   async initializeBuiltins(manifests: readonly TemplateManifest[]): Promise<void> {
+    if (manifests.length !== BUILTIN_TEMPLATE_BROWSER_PACKAGES.length) {
+      throw new Error("Built-in template manifests and browser packages are not aligned");
+    }
+    const referenceSlots = canonical(manifests[0]?.slots ?? []);
     for (const manifest of manifests) {
+      const browserPackage = BUILTIN_TEMPLATE_BROWSER_PACKAGES.find(item => item.id === manifest.id);
+      if (!browserPackage
+        || browserPackage.version !== manifest.version
+        || browserPackage.defaultMode !== (manifest.defaultMode ?? "light")
+        || browserPackage.rootClass !== `bee-template-${manifest.id}`
+        || canonical(manifest.components) !== canonical(CORE_COMPONENT_CATALOG)
+        || canonical(manifest.slots) !== referenceSlots) {
+        throw new Error("Built-in template package metadata or component contracts are not aligned");
+      }
+      const css = await readFile(
+        resolve(process.cwd(), "assets", "templates", manifest.id, browserPackage.stylesheet),
+        "utf8"
+      );
+      validateStylesheet(manifest.id, css);
+      const now = new Date();
+      await this.lifecycle.updateMany(
+        { templateId: manifest.id, version: { $ne: manifest.version }, status: "enabled" },
+        { $set: { status: "disabled", updatedAt: now } }
+      );
       await this.lifecycle.updateOne(
         { templateId: manifest.id, version: manifest.version },
-        { $setOnInsert: { status: "enabled", updatedAt: new Date() } },
+        { $setOnInsert: { status: "enabled", updatedAt: now } },
         { upsert: true }
       );
       await this.activeVersions.updateOne(
         { templateId: manifest.id },
-        { $setOnInsert: { version: manifest.version, updatedAt: new Date() } },
+        { $set: { version: manifest.version, updatedAt: now } },
         { upsert: true }
       );
       const state = await this.lifecycle.findOne({ templateId: manifest.id, version: manifest.version });
