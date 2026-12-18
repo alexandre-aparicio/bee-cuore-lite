@@ -89,7 +89,7 @@
 | CSS-04 | Retirar stylesheet al salir de la superficie correspondiente. | HECHO estáticamente | HECHO estáticamente — estilos limitados al documento/superficie y retirados al navegar | Dashboard/Public son documentos SSR independientes; al salir se destruye el documento y su hoja. `#clearStylesheet()` limpia además al salir de una superficie dentro del runtime. |
 | CSS-05 | Cache-busting por versión y coherencia de metadata. | HECHO estáticamente | HECHO estáticamente — versión en query/path y cache immutable | Built-ins usan `?v=manifest.version`; paquetes instalados usan URL con `templateId/version`; el endpoint valida versión exacta y publica `Cache-Control: immutable`. |
 | CSS-06 | Tokens CSS como fuente única; sin duplicación inline. | HECHO estáticamente | HECHO estáticamente — estructura en CSS compartido, tokens en assets de paquete | Se elimina el `<style>` inline del renderer y se sirve `assets/template-runtime/structural.css`; las hojas de cada paquete conservan sus tokens scoped. No hay `setProperty()` para duplicarlos. |
-| CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | NO HECHO — no existe capa visual/build equivalente Lite | Lite debe decidir e implementar pipeline compatible sin compartir código de Cuore. |
+| CSS-07 | Tailwind con prefijo `tw:` en componentes. | HECHO — pipeline configurado | HECHO estáticamente — Tailwind CSS v4 propio de Lite, prefijo `tw:`, escaneo de `src/` y `assets/`, build CSS integrado, ruta servida y hoja enlazada en SSR | `assets/template-runtime/tailwind.css`, `package.json` (`@tailwindcss/cli`/`tailwindcss` 4.3.5), `/template-runtime/utilities.css`, `surface-renderer.ts`. No comparte pipeline ni código con Cuore. Build y resultado visual NO VERIFICADOS por restricción expresa. |
 | CSS-08 | Variante `dark:` ligada al modo explícito, no al sistema operativo. | HECHO estáticamente | HECHO estáticamente — modo explícito, sin detección del sistema | `BeeLiteTemplateRuntime` mantiene `light/dark`, persiste el modo y escribe `data-bee-active-mode`; los tres CSS responden a ese atributo y no usan `prefers-color-scheme`. |
 | CSS-09 | Modo por defecto de paquete coincide con V1. | HECHO estáticamente — default light | HECHO estáticamente — default light en los tres paquetes | Los tres manifests y descriptores browser declaran `defaultMode: light`; `initializeBuiltins()` valida la coincidencia entre backend y navegador. |
 | CSS-10 | CSS personalizado real se aplica y se conserva al cambiar template. | PARCIAL | NO VERIFICADO | Comprobar CSS de usuario, precedencia, scope y limpieza. |
@@ -531,3 +531,14 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - El SSR publica el defaultMode del manifest en `data-bee-active-mode` y ejecuta un bootstrap pequeño antes de cargar CSS para aplicar la preferencia local guardada y reducir el flash inicial.
 - QUA-03 sigue PARCIAL: la preferencia permanece en localStorage de cada navegador, con scope fijo `lite`; falta conectarla al contexto autenticado y persistirla server-side para sincronización entre dispositivos.
 - Auditoría estática; no se ejecutaron builds, typechecks, tests, HTTP ni navegador.
+
+
+### Cierre estático CSS-07 — Bee Cuore Lite (18-12-2026)
+
+- Se incorpora un pipeline Tailwind CSS v4 propio de Lite, sin importar ni compartir código del workspace Cuore.
+- `assets/template-runtime/tailwind.css` importa únicamente theme/utilities, configura el prefijo `tw:` y liga la variante `dark:` al atributo explícito `data-bee-active-mode="dark"`; no introduce Preflight/reset global.
+- Las fuentes de escaneo quedan limitadas a `src/` y `assets/` del repositorio Lite.
+- `package.json` declara `tailwindcss` y `@tailwindcss/cli` en versión 4.3.5. El script `build:css` genera `dist/template-runtime-utilities.css` y el build principal lo ejecuta antes de TypeScript.
+- La ruta `GET /template-runtime/utilities.css` sirve el CSS generado; SSR enlaza esa hoja en las superficies Dashboard y Public entre el CSS estructural y el CSS del template.
+- El pipeline está conectado estáticamente. No se instalaron dependencias ni se ejecutaron build, typecheck, tests, HTTP, navegador, Actions o despliegues. La generación real y las utilidades aplicadas visualmente quedan NO VERIFICADAS.
+- Commits de implementación: `88b13aa`, `317af81`, `1d70158`, `1c89fea`.
