@@ -8,7 +8,7 @@ export function validateTenantCustomCss(templateId: string, css: string): string
   }
   const source = css.trim();
   if (!source) return "";
-  if (/@|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:|-moz-binding|\\[0-9a-f]{1,6}\s?|<\/style|\\\\/i.test(source)) {
+  if (/@|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:|-moz-binding|\\[0-9a-f]{1,6}\s?|<\/style|\\/i.test(source)) {
     throw new Error("Custom CSS contains a forbidden construct");
   }
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, "");
