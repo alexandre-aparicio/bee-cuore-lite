@@ -29,6 +29,7 @@ export interface LiteBrowserPackage {
   readonly id: string;
   readonly version: string;
   readonly defaultMode: "light" | "dark";
+  readonly defaultFor?: readonly ("dashboard" | "public")[];
   readonly navigationVariant: "sidebar" | "horizontal" | "compact";
   readonly stylesheet: string;
   readonly stylesheetUrl?: string;
@@ -128,6 +129,26 @@ export class LiteTemplatePackageAuthority {
           { upsert: true }
         );
       }
+    }
+    await this.reconcileActiveVersions();
+  }
+
+  async reconcileActiveVersions(): Promise<void> {
+    const enabled = await this.lifecycle.find({ status: "enabled" }).sort({ updatedAt: -1 }).toArray();
+    const grouped = new Map<string, LifecycleRecord[]>();
+    for (const record of enabled) grouped.set(record.templateId, [...(grouped.get(record.templateId) ?? []), record]);
+    for (const [templateId, records] of grouped) {
+      const current = await this.activeVersions.findOne({ templateId });
+      const active = records.find(record => record.version === current?.version) ?? records[0];
+      if (!active) continue;
+      await this.activeVersions.updateOne({ templateId }, { $set: { version: active.version, updatedAt: new Date() } }, { upsert: true });
+      await this.lifecycle.updateMany({ templateId, status: "enabled", version: { $ne: active.version } }, { $set: { status: "disabled", updatedAt: new Date() } });
+      for (const record of records) if (record.version !== active.version && this.registry.get(templateId, record.version)) this.registry.setStatus(templateId, record.version, "disabled");
+    }
+    const pointers = await this.activeVersions.find({}).toArray();
+    for (const pointer of pointers) {
+      const state = await this.lifecycle.findOne({ templateId: pointer.templateId, version: pointer.version, status: "enabled" });
+      if (!state) await this.activeVersions.deleteOne({ templateId: pointer.templateId, version: pointer.version });
     }
   }
 
@@ -300,6 +321,7 @@ export class LiteTemplatePackageAuthority {
       custom.push({
         id: record.templateId, version: record.version,
         defaultMode: registered.manifest.defaultMode ?? "light",
+        defaultFor: registered.manifest.defaultFor ?? [],
         navigationVariant: registered.manifest.navigationVariant ?? "sidebar",
         stylesheet: `${record.templateId}-${record.version}.css`,
         stylesheetUrl: registered.stylesheetUrl,
