@@ -436,7 +436,7 @@ form.addEventListener("submit",async event=>{
                     options: [{ value: "active", label: "Activo" }, { value: "suspended", label: "Suspendido" }]
                   }}]
                 }},
-                { componentId: "bee-ui-form-actions", slots: { default: [
+                { componentId: "bee-ui-form-actions", slots: { end: [
                   { componentId: "bee-ui-action-button", props: { label: "Guardar rol", disabled: true }, bindings: { actions: {
                     requested: { kind: "intent", actionId: "update-member-role" }
                   }}},
