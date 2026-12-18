@@ -207,7 +207,7 @@ export class BeeLiteTemplateRuntime {
     const href = template.stylesheetUrl || ("/assets/templates/" + encodeURIComponent(template.id) + "/"
       + encodeURIComponent(template.stylesheet) + "?v=" + encodeURIComponent(template.version));
     const current = this.#document.getElementById(STYLE_ID);
-    if (current?.getAttribute("href") === href) {
+    if (current?.getAttribute("href") === href && Boolean((current as HTMLLinkElement).sheet)) {
       if (activateAfterLoad) this.#commitTemplate(template);
       return Promise.resolve(true);
     }
