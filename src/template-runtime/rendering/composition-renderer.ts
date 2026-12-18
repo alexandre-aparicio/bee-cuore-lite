@@ -341,6 +341,9 @@ function renderSpecial(
     const describedBy = [typeof props.describedBy === "string" ? props.describedBy : "", hintId ?? "", errorId ?? ""]
       .filter(Boolean).join(" ");
     let control = children;
+    if (control.startsWith('<label class="bee-ui-checkbox">') && control.endsWith("</label>")) {
+      control = control.replace(/^<label class="bee-ui-checkbox">/, '<span class="bee-ui-checkbox">').replace(/<\\/label>$/, "</span>");
+    }
     if (fieldId) {
       control = control.replace(/<(input|select|textarea)\b([^>]*)>/i, (_match, tag, rawAttributes) => {
         let nextAttributes = rawAttributes;
