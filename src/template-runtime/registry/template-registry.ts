@@ -1,6 +1,7 @@
 import type { TemplateManifest, RegisteredTemplate } from "../contracts/manifest.contract.js";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
 import { CORE_COMPONENT_PROP_KEYS, validateCoreComponentProps } from "../contracts/core-component-props.validator.js";
+import { LITE_TEMPLATE_RUNTIME_VERSION, satisfiesRuntimeRange } from "./runtime-compatibility.js";
 
 const CORE_COMPONENTS = new Map(CORE_COMPONENT_CATALOG.map(component => [component.id, component]));
 
@@ -14,14 +15,20 @@ function freezeDeep<T>(value: T): T {
 export class TemplateRegistry {
   readonly #templates = new Map<string, RegisteredTemplate>();
 
-  register(manifest: TemplateManifest, source: RegisteredTemplate["source"] = "package"): void {
+  register(
+    manifest: TemplateManifest,
+    source: RegisteredTemplate["source"] = "package",
+    metadata: { stylesheetUrl?: string; stylesheetIntegrity?: string; status?: RegisteredTemplate["status"] } = {}
+  ): void {
     this.#validate(manifest);
     const key = `${manifest.id}@${manifest.version}`;
     if (this.#templates.has(key)) throw new Error(`Template already registered: ${key}`);
     this.#templates.set(key, Object.freeze({
       manifest: freezeDeep(structuredClone(manifest)),
-      status: "installed",
-      source
+      status: metadata.status ?? "installed",
+      source,
+      ...(metadata.stylesheetUrl ? { stylesheetUrl: metadata.stylesheetUrl } : {}),
+      ...(metadata.stylesheetIntegrity ? { stylesheetIntegrity: metadata.stylesheetIntegrity } : {})
     }));
   }
 
@@ -33,6 +40,24 @@ export class TemplateRegistry {
     return [...this.#templates.values()];
   }
 
+  setStatus(id: string, version: string, status: RegisteredTemplate["status"]): void {
+    const key = `${id}@${version}`;
+    const current = this.#templates.get(key);
+    if (!current) throw new Error(`Template is not registered: ${key}`);
+    this.#templates.set(key, Object.freeze({ ...current, status }));
+  }
+
+  remove(id: string, version: string): void {
+    const key = `${id}@${version}`;
+    const current = this.#templates.get(key);
+    if (current?.source === "builtin") throw new Error("Built-in templates cannot be uninstalled");
+    this.#templates.delete(key);
+  }
+
+  validateManifest(manifest: TemplateManifest): void {
+    this.#validate(manifest);
+  }
+
   #validate(manifest: TemplateManifest): void {
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
       throw new Error("Template manifest must be an object");
@@ -42,7 +67,15 @@ export class TemplateRegistry {
     if (typeof manifest.version !== "string" || typeof manifest.displayName !== "string" || !manifest.version.trim() || !manifest.displayName.trim()) {
       throw new Error("Template version and displayName are required");
     }
-    if (typeof manifest.runtimeRange !== "string" || !manifest.runtimeRange.trim()) throw new Error("Template runtime compatibility is required");
+    if (typeof manifest.runtimeRange !== "string" || !satisfiesRuntimeRange(LITE_TEMPLATE_RUNTIME_VERSION, manifest.runtimeRange)) {
+      throw new Error("Template runtime range is incompatible with this Lite installation");
+    }
+    if (manifest.defaultFor !== undefined && (!Array.isArray(manifest.defaultFor)
+      || manifest.defaultFor.length === 0
+      || manifest.defaultFor.some(surface => surface !== "dashboard" && surface !== "public")
+      || new Set(manifest.defaultFor).size !== manifest.defaultFor.length)) {
+      throw new Error("Template defaultFor must contain unique supported surfaces");
+    }
     if (manifest.defaultMode !== undefined && manifest.defaultMode !== "light" && manifest.defaultMode !== "dark") {
       throw new Error("Template defaultMode must be light or dark");
     }
