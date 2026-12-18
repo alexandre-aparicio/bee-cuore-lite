@@ -36,13 +36,13 @@
 
 | ID | Requisito | Código Cuore | Código Lite | Docs Cuore | Docs Lite | Paridad / evidencia |
 |---|---|---|---|---|---|---|
-| GOV-01 | Mantener este TODO maestro enlazado desde los documentos de Fase 2 de ambos repositorios. | HECHO | HECHO | HECHO | HECHO | Este mismo fichero debe existir en ambos repositorios y conservar el mismo contenido. |
-| GOV-02 | Actualizar estados y evidencia junto al cambio que implemente/cierre código. | HECHO como regla | HECHO como regla | HECHO | HECHO | No cerrar retrospectivamente sin inspección del HEAD real. |
-| GOV-03 | Mantener dos implementaciones independientes con contratos y aceptación equivalentes. | HECHO como decisión | HECHO como decisión | HECHO | HECHO | No importar código de Cuore desde Lite ni presentar similitud de archivos como dependencia. |
-| GOV-04 | Reconciliar documentos históricos que aún hablan de Core compartido, Organization Lite o migración V1. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Cuore Fase 2 contiene texto histórico de implementación compartida; Lite conserva planes de feature anteriores al código actual. |
-| GOV-05 | Mantener una matriz de paridad con diferencias intencionales y brechas reales. | PARCIAL | PARCIAL | PARCIAL | PARCIAL | Actualizar la matriz global con evidencia de código de esta fase, no solo decisiones documentales. |
-| GOV-06 | Respetar la decisión de no migrar datos V1 y conservar V1 intacta. | NO APLICA | NO APLICA | PARCIAL | PARCIAL | La especificación antigua aún menciona mapping/migración; sustituirlo por instalación nueva independiente y no migración. |
-| GOV-07 | No implementar Location sin aprobación explícita del modelo físico. | BLOQUEADO | BLOQUEADO | HECHO como decisión | HECHO como decisión | Contexto puede reservar el campo; no crear autoridad, colección, endpoints ni UI de Location. |
+| GOV-01 | Mantener este TODO maestro enlazado desde los documentos de Fase 2 de ambos repositorios. | HECHO | HECHO | HECHO | HECHO | Enlazado desde la especificación normativa Cuore, la adopción Lite, los índices de paridad y los README de ambos repositorios. |
+| GOV-02 | Actualizar estados y evidencia junto al cambio que implemente/cierre código. | HECHO como regla | HECHO como regla | HECHO | HECHO | Regla operativa mantenida; las evidencias GOV se registran en esta actualización. No cerrar retrospectivamente sin inspección del HEAD real. |
+| GOV-03 | Mantener dos implementaciones independientes con contratos y aceptación equivalentes. | HECHO | HECHO | HECHO | HECHO | Confirmado en package metadata y árboles independientes: Cuore package `@bee/core`, Lite `@bee/cuore-lite`; cada repo contiene sus propios Edition/Installation/Tenant/Execution/Membership/Session authorities. No hay dependencia de paquete Cuore en package.json Lite. |
+| GOV-04 | Reconciliar documentos históricos que aún hablan de Core compartido, Organization Lite o migración V1. | NO APLICA | NO APLICA | HECHO | HECHO | Reescritas la especificación normativa Cuore y la adopción Lite; README de ambos corregidos; ADR histórico rotulado como supersedido; se elimina la afirmación de core/runtime compartido y se aclara que V1 no se migra. |
+| GOV-05 | Mantener una matriz de paridad con diferencias intencionales y brechas reales. | HECHO | HECHO | HECHO | HECHO | Creada `phase-2-parity-matrix.md` en ambos repositorios con el mismo contenido: topología, ownership, contratos comunes, diferencias aprobadas y evidencias enlazadas al TODO. |
+| GOV-06 | Respetar la decisión de no migrar datos V1 y conservar V1 intacta. | NO APLICA | NO APLICA | HECHO | HECHO | La especificación Cuore y la adopción Lite declaran explícitamente que Fase 2 no importa, copia, transforma ni migra datos de producción V1; auditorías V1 quedan solo como referencia histórica. |
+| GOV-07 | No implementar Location sin aprobación explícita del modelo físico. | BLOQUEADO | BLOQUEADO | HECHO | HECHO | La matriz y ambas especificaciones mantienen bloqueados modelo físico, authorities, APIs, UI, memberships y transferencias. No se ha creado código de Location. |
 
 ## 2. EDT — Edition Profile
 
@@ -240,3 +240,15 @@ La Fase 2 solo se cierra cuando:
 - los gates de ejecución y despliegue autorizados tienen evidencia en ambas ediciones.
 
 **Estado inicial:** baseline estática a 18-12-2026. Las casillas NO VERIFICADO siguen abiertas. La Fase 2 no se declara terminada por crear este TODO.
+
+## 22. Historial de auditoría GOV — 18-12-2026
+
+- GOV-01: el TODO maestro está enlazado desde los documentos normativos/adopción de Fase 2 y los índices de ambos repositorios.
+- GOV-02: estados y evidencia se mantienen en este fichero; no se ha usado documentación para declarar código funcional terminado.
+- GOV-03: comprobados los package metadata y árboles fuente. Cuore y Lite tienen paquetes, repositorios y authorities propios; Lite no declara dependencia del paquete Cuore. Las authorities de Installation, Tenant, Execution Context, Membership y Session existen en ambos árboles, con implementación separada.
+- GOV-04: corregidos los README y las especificaciones de Fase 2; las antiguas referencias a core compartido se marcan como históricas/supersedidas. Lite no tiene entidad Organization separada.
+- GOV-05: matriz de Fase 2 creada en ambos repositorios con contenido idéntico. La matriz registra topología y diferencias; el TODO conserva los estados y evidencias por requisito.
+- GOV-06: V1 permanece intacta. No se implementa ni ejecuta migración de datos V1 en esta fase.
+- GOV-07: Location continúa BLOQUEADO. No se implementa modelo físico ni autoridad.
+
+**Límite de verificación:** auditoría estática de GitHub. No se ejecutaron builds, typechecks, tests, Actions, instalaciones, migraciones, HTTP, navegador ni despliegues. La equivalencia de runtime no queda certificada por esta auditoría.
