@@ -2,7 +2,7 @@
 
 Fecha: 17-12-2026  
 Rama: main  
-HEAD Lite al cierre de código: `b8d3f08eb2e86b83049c7fae58e9b7121e5976fd`  
+HEAD Lite al cierre de código previo a CMP-10: `d7193447096e56095a1c45a2ac1e85c481692ee4`; implementación CMP-10: `f0d987ac723ef9a443088cabd63f284896a0c3c0`.  
 Referencia Cuore V2 consultada, solo lectura: 674d836d4cb8710748eb1e3d580a0605bdc6d048.
 
 ## Dictamen corregido
