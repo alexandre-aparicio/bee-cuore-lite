@@ -50,21 +50,18 @@ function validateStylesheet(templateId: string, css: string): void {
   if (typeof css !== "string" || !css.trim() || Buffer.byteLength(css, "utf8") > MAX_STYLESHEET_BYTES) {
     throw new Error("Template stylesheet is empty or exceeds the 1 MiB limit");
   }
-  if (/@import\\b|url\\s*\\(|expression\\s*\\(|javascript\\s*:|behavior\\s*:|-moz-binding|<\\/style/i.test(css)) {
+  if (/@import\b|url\s*\(|expression\s*\(|javascript\s*:|behavior\s*:|-moz-binding|<\/style/i.test(css)) {
     throw new Error("Template stylesheet contains a prohibited external or executable construct");
   }
   const root = `.bee-template-${templateId}`;
   if (!css.includes(root)) throw new Error("Template stylesheet must be scoped to its generated root class");
-  const selectors = [...css.matchAll(/([^{}]+)\\{/g)].map(match => match[1]!.trim());
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(match => match[1]!.trim());
   for (const selectorGroup of selectors) {
     if (selectorGroup.startsWith("@")) continue;
     if (selectorGroup.split(",").some(selector => {
       const value = selector.trim();
       return !value.startsWith(root) && !value.startsWith("html." + root) && !value.startsWith("body." + root);
     })) throw new Error("Every template CSS selector must be scoped to its generated root class");
-  }
-  if (/(^|})\\s*(@font-face|@keyframes|@media|@supports|@layer|@container)\\b/i.test(css)) {
-    // At-rules are accepted only when they cannot import external content.
   }
 }
 
