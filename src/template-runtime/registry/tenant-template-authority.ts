@@ -121,6 +121,8 @@ export class TenantTemplateAuthority {
     if (!this.registry.list().some(item => item.manifest.id === templateId && item.status === "enabled" && item.manifest.layouts.includes("dashboard"))) {
       throw new Error("Dashboard template is not enabled");
     }
+    const preferences = await this.get(context);
+    if (!preferences.enabledTemplateIds.includes(templateId)) throw new Error("Dashboard template is not enabled for this Tenant");
     const record = await this.preferences.findOne({ tenantId });
     return record?.customCssByTemplate?.[templateId] ?? "";
   }
@@ -132,6 +134,7 @@ export class TenantTemplateAuthority {
       throw new Error("Dashboard template is not enabled");
     }
     const current = await this.get(context);
+    if (!current.enabledTemplateIds.includes(templateId)) throw new Error("Dashboard template is not enabled for this Tenant");
     const field = "customCssByTemplate." + templateId;
     await this.preferences.updateOne(
       { tenantId: context.tenantId! },
