@@ -205,7 +205,7 @@ function renderDataList(props: Readonly<Record<string, unknown>>, templateChildr
     const content = items.length ? templateChildren : `<li class="bee-ui-data-list__empty" role="status" aria-live="polite">${textValue(props.emptyLabel ?? "No hay elementos")}</li>`;
     return `<ul class="bee-ui-data-list">${content}</ul>`;
   }
-  if (!items.length) return `<ul class="bee-ui-data-list"><li class="bee-ui-data-list__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
+  if (!items.length) return `<ul class="bee-ui-data-list"><li class="bee-ui-data-list__empty" role="status" aria-live="polite">${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
   const trackKey = typeof props.trackKey === "string" ? props.trackKey : "";
   return `<ul class="bee-ui-data-list">${items.map(item => {
     const record = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : undefined;
