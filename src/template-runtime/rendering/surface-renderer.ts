@@ -58,9 +58,6 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
   const navigationRegion = navigationVariant === "horizontal"
     ? `<div class="bee-ui-horizontal-navigation">${navigation}</div>`
     : `<aside class="bee-ui-sidebar">${navigation}</aside>`;
-  const appearanceStorageKey = typeof options.tenantScope === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(options.tenantScope)
-    ? JSON.stringify("bee-template-mode:dashboard:" + options.tenantScope)
-    : "null";
   const initialMode = options.initialMode === "dark" ? "dark" : options.initialMode === "light" ? "light" : manifest.defaultMode ?? "light";
   const appearanceBootstrap = options.templateSelector
     ? `<script>document.documentElement.dataset.beeActiveMode="${initialMode}";</script>`
