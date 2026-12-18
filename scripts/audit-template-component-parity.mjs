@@ -8,6 +8,7 @@ const cuoreRoot = process.argv[2] ? resolve(process.argv[2]) : null;
 
 const paths = {
   catalog: "src/template-runtime/catalog/core-components.ts",
+  manifestContract: "src/template-runtime/contracts/manifest.contract.ts",
   componentContract: "src/template-runtime/contracts/component.contract.ts",
   props: "src/template-runtime/contracts/core-component-props.validator.ts",
   compositionValidator: "src/template-runtime/composition/composition-validator.ts",
@@ -18,9 +19,10 @@ const paths = {
   cuoreRenderers: "apps/web/src/app/ui/registry/core-ui-component.registry.ts"
 };
 
-const [catalog, componentContract, props, compositionValidator, registry, manifests, liteRenderers, compositionRenderer] =
+const [catalog, manifestContract, componentContract, props, compositionValidator, registry, manifests, liteRenderers, compositionRenderer] =
   await Promise.all([
     read(root, paths.catalog),
+    read(root, paths.manifestContract),
     read(root, paths.componentContract),
     read(root, paths.props),
     read(root, paths.compositionValidator),
@@ -116,8 +118,9 @@ console.log("Typed slot contracts: " + slotContractCount);
 console.log("SSR parity behaviors: keyed form-layout, itemTemplate data-list, tabs and pagination present");
 
 if (cuoreRoot) {
-  const [cuoreCatalog, cuoreContract, cuoreProps, cuoreValidator, cuoreRenderers] = await Promise.all([
+  const [cuoreCatalog, cuoreManifestContract, cuoreContract, cuoreProps, cuoreValidator, cuoreRenderers] = await Promise.all([
     read(cuoreRoot, paths.catalog),
+    read(cuoreRoot, paths.manifestContract),
     read(cuoreRoot, paths.componentContract),
     read(cuoreRoot, paths.props),
     read(cuoreRoot, paths.compositionValidator),
@@ -138,10 +141,11 @@ if (cuoreRoot) {
   }
 
   if (cuoreCatalog !== catalog) throw new Error("Lite and Cuore canonical component catalogs are not byte-identical");
+  if (cuoreManifestContract !== manifestContract) throw new Error("Lite and Cuore manifest contracts are not byte-identical");
   if (cuoreProps !== props) throw new Error("Lite and Cuore public prop validators are not byte-identical");
   if (cuoreContract !== componentContract) throw new Error("Lite and Cuore component composition contracts are not byte-identical");
   if (cuoreValidator !== compositionValidator) throw new Error("Lite and Cuore composition validators are not byte-identical");
 
-  console.log("Cuore comparison: PASS (catalog, composition contract, composition validator, prop validator, allowlists and renderer IDs)");
+  console.log("Cuore comparison: PASS (manifest/component contracts, catalog, composition validator, prop validator, allowlists and renderer IDs)");
 }
 console.log("Scope: static structural parity only; this does not assert builds, Angular/SSR runtime execution, browser behavior or visual fidelity.");
