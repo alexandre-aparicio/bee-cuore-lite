@@ -272,6 +272,61 @@ export class BeeLiteTemplateRuntime {
     }
   }
 
+  async getTenantCustomCss() {
+    const id = this.#activeTemplate;
+    const response = await this.#fetch("/tenant/template-preferences/" + encodeURIComponent(id) + "/custom.css", {
+      credentials: "same-origin", headers: { Accept: "text/css" }
+    });
+    if (!response.ok) throw new Error("Lite Tenant custom CSS is unavailable");
+    return response.text();
+  }
+
+  async saveTenantCustomCss(css) {
+    const id = this.#activeTemplate;
+    const response = await this.#fetch("/tenant/template-preferences/" + encodeURIComponent(id) + "/custom.css", {
+      method: "PUT", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ css })
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      throw new Error(payload?.error || "Lite Tenant custom CSS could not be saved");
+    }
+    const payload = await response.json();
+    this.#applyTenantCustomCss(payload.css);
+    return true;
+  }
+
+  async #syncTenantCustomCss(templateId) {
+    const pathname = this.#document.defaultView?.location.pathname ?? "/";
+    if (!(pathname === DASHBOARD_PATH || pathname.startsWith(DASHBOARD_PATH + "/"))) {
+      this.#clearTenantCustomCss();
+      return;
+    }
+    try {
+      const response = await this.#fetch("/tenant/template-preferences/" + encodeURIComponent(templateId) + "/custom.css", {
+        credentials: "same-origin", headers: { Accept: "text/css" }
+      });
+      if (!response.ok) { this.#clearTenantCustomCss(); return; }
+      this.#applyTenantCustomCss(await response.text());
+    } catch { this.#clearTenantCustomCss(); }
+  }
+
+  #applyTenantCustomCss(css) {
+    let style = this.#document.getElementById("bee-lite-tenant-custom-css");
+    if (!css) { style?.remove(); return; }
+    if (!style) {
+      style = this.#document.createElement("style");
+      style.id = "bee-lite-tenant-custom-css";
+      this.#document.head.appendChild(style);
+    }
+    style.textContent = css;
+  }
+
+  #clearTenantCustomCss() {
+    this.#document.getElementById("bee-lite-tenant-custom-css")?.remove();
+  }
+
   #commitTemplate(template) {
     this.#activeTemplate = template.id;
     if (!this.#serverPreferencesAvailable) {
@@ -286,6 +341,7 @@ export class BeeLiteTemplateRuntime {
     this.#syncNavigationMenu();
     this.#syncNavigationLayout(template.navigationVariant);
     this.#syncAppearance();
+    void this.#syncTenantCustomCss(template.id);
   }
 
   #applyRootClass(template) {
