@@ -61,6 +61,8 @@ export class BeeLiteTemplateRuntime {
         version: descriptor.version,
         stylesheet: descriptor.stylesheet,
         rootClass: descriptor.rootClass,
+        stylesheetUrl: typeof descriptor.stylesheetUrl === "string" && descriptor.stylesheetUrl.startsWith("/") && !descriptor.stylesheetUrl.startsWith("//") ? descriptor.stylesheetUrl : null,
+        stylesheetIntegrity: typeof descriptor.stylesheetIntegrity === "string" && /^sha256-[A-Za-z0-9+/]+=*$/.test(descriptor.stylesheetIntegrity) ? descriptor.stylesheetIntegrity : null,
         defaultMode: descriptor.defaultMode,
         navigationVariant: descriptor.navigationVariant
       }));
@@ -181,8 +183,8 @@ export class BeeLiteTemplateRuntime {
   }
 
   #syncTemplateStylesheet(template, activateAfterLoad) {
-    const href = "/assets/templates/" + encodeURIComponent(template.id) + "/"
-      + encodeURIComponent(template.stylesheet) + "?v=" + encodeURIComponent(template.version);
+    const href = template.stylesheetUrl || ("/assets/templates/" + encodeURIComponent(template.id) + "/"
+      + encodeURIComponent(template.stylesheet) + "?v=" + encodeURIComponent(template.version));
     const current = this.#document.getElementById(STYLE_ID);
     if (current?.getAttribute("href") === href) {
       if (activateAfterLoad) this.#commitTemplate(template);
@@ -205,6 +207,10 @@ export class BeeLiteTemplateRuntime {
     link.id = PENDING_STYLE_ID;
     link.rel = "stylesheet";
     link.href = href;
+    if (template.stylesheetIntegrity) {
+      link.integrity = template.stylesheetIntegrity;
+      link.crossOrigin = "anonymous";
+    }
     link.onload = () => {
       if (this.#requestedStylesheetHref !== href) {
         link.remove();
