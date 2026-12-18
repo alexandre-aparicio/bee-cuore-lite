@@ -96,6 +96,10 @@ function registerIntentHandlers(pageId, handlers) {
   };
 }
 
+document.querySelector("[data-bee-composition-fallback]")?.focus();
+
+window.addEventListener("pagehide", () => intentRegistries.clear(), { once: true });
+
 function showIntentFallback(target) {
   const component = target instanceof Element ? target.closest("[data-bee-component]") : null;
   if (!component) return;
