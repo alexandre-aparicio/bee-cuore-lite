@@ -5,7 +5,7 @@ import type { TenantTemplateAuthority } from "../registry/tenant-template-author
 import type { LitePublicSiteAuthority } from "../registry/public-site-authority.js";
 import type { MembershipAuthority } from "../../core/membership/membership-authority.js";
 import type { AccountAuthority } from "../../core/identity/account-authority.js";
-import { createMemberReference } from "../../core/membership/member-reference.js";
+import { createMemberCursorReference, createMemberReference } from "../../core/membership/member-reference.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
@@ -349,6 +349,7 @@ form.addEventListener("submit",async event=>{
 
     let rows: Readonly<Record<string, unknown>>[] = [];
     let memberOptions: Readonly<Record<string, unknown>>[] = [];
+    let nextCursorMask: string | null = null;
     let accessDenied = false;
     try {
       const actor = await memberships.resolveCurrent(context);
@@ -356,6 +357,7 @@ form.addEventListener("submit",async event=>{
         accessDenied = true;
       } else {
         const page = await memberships.listPageForCurrentTenant(context, { limit: 100 });
+        nextCursorMask = page.nextCursor ? createMemberCursorReference(context, page.nextCursor) : null;
         const accountsById = new Map((await accounts.findManyByIds(page.items.map(item => item.userId)))
           .map(account => [account._id, account]));
         rows = page.items.map(member => {
@@ -455,7 +457,12 @@ form.addEventListener("submit",async event=>{
                 ],
                 rows,
                 emptyLabel: "Todavía no hay miembros registrados."
-              }}
+              }},
+              { componentId: "bee-ui-action-button", props: {
+                label: "Cargar más", disabled: !nextCursorMask
+              }, bindings: { actions: {
+                requested: { kind: "intent", actionId: "load-more-members" }
+              }}}
             ]
           }
         };
@@ -465,7 +472,7 @@ form.addEventListener("submit",async event=>{
     if (!failed) {
       try {
         content = renderCompositionToHtml(composition, template.manifest, { pageId: "dashboard-members" })
-          + (accessDenied ? "" : '<p id="bee-members-status" class="bee-ui-notice" role="status" aria-live="polite">Se muestran hasta 100 miembros. Los cambios se comprueban en el servidor.</p>');
+          + (accessDenied ? "" : `<p id="bee-members-status" class="bee-ui-notice" role="status" aria-live="polite" data-next-cursor="${nextCursorMask ?? ""}">${nextCursorMask ? "Se muestran los primeros 100 miembros." : "Todos los miembros están cargados."} Los cambios se comprueban en el servidor.</p>`);
       } catch {
         failed = true;
       }
