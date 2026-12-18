@@ -196,14 +196,14 @@ function renderTable(props: Readonly<Record<string, unknown>>): string {
       return `<td>${typeof key === "string" ? textValue(record[key]) : ""}</td>`;
     }).join("")}</tr>`;
   }).join("");
-  const empty = rows.length ? "" : `<p class="bee-ui-catalog-table__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</p>`;
+  const empty = rows.length ? "" : `<p class="bee-ui-catalog-table__empty" role="status" aria-live="polite">${textValue(props.emptyLabel ?? "No hay elementos")}</p>`;
   return `<div class="bee-ui-catalog-table"><table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>${empty}</div>`;
 }
 
 function renderDataList(props: Readonly<Record<string, unknown>>, templateChildren = ""): string {
   const items = Array.isArray(props.items) ? props.items : [];
   if (templateChildren) {
-    const content = items.length ? templateChildren : `<li class="bee-ui-data-list__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</li>`;
+    const content = items.length ? templateChildren : `<li class="bee-ui-data-list__empty" role="status" aria-live="polite">${textValue(props.emptyLabel ?? "No hay elementos")}</li>`;
     return `<ul class="bee-ui-data-list">${content}</ul>`;
   }
   if (!items.length) return `<ul class="bee-ui-data-list"><li class="bee-ui-data-list__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
@@ -332,7 +332,7 @@ function renderSpecial(
     return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${attributes}>${children}</div>`;
   }
   if (componentId === "bee-ui-form-field") {
-    const existingControlId = children.match(/<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"/i)?.[1];
+    const existingControlId = children.match(/<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"/i)?.[1];
     const requestedControlId = typeof props.forId === "string" && /^[A-Za-z][A-Za-z0-9_:.-]{0,127}$/.test(props.forId)
       ? props.forId
       : existingControlId ?? (typeof props.id === "string" && /^[A-Za-z][A-Za-z0-9_:.-]{0,120}$/.test(props.id) ? props.id + "-control" : null);
@@ -343,12 +343,12 @@ function renderSpecial(
       .filter(Boolean).join(" ");
     let control = children;
     if (fieldId) {
-      control = control.replace(/<(input|select|textarea)\\b([^>]*)>/i, (_match, tag, rawAttributes) => {
+      control = control.replace(/<(input|select|textarea)\b([^>]*)>/i, (_match, tag, rawAttributes) => {
         let nextAttributes = rawAttributes;
-        if (!/\\bid=/.test(nextAttributes)) nextAttributes += ` id="${escapeHtml(fieldId)}"`;
-        if (describedBy && !/\\baria-describedby=/.test(nextAttributes)) nextAttributes += ` aria-describedby="${escapeHtml(describedBy)}"`;
+        if (!/\bid=/.test(nextAttributes)) nextAttributes += ` id="${escapeHtml(fieldId)}"`;
+        if (describedBy) { const current = nextAttributes.match(/\baria-describedby="([^"]*)"/)?.[1] ?? ""; const merged = [...new Set((current + " " + describedBy).trim().split(/\s+/).filter(Boolean))].join(" "); if (/\baria-describedby=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\baria-describedby="[^"]*"/, `aria-describedby="${escapeHtml(merged)}"`); else nextAttributes += ` aria-describedby="${escapeHtml(merged)}"`; }
         if (props.invalid === true || typeof props.error === "string") {
-          if (/\\baria-invalid=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\\baria-invalid="[^"]*"/, 'aria-invalid="true"');
+          if (/\baria-invalid=/.test(nextAttributes)) nextAttributes = nextAttributes.replace(/\baria-invalid="[^"]*"/, 'aria-invalid="true"');
           else nextAttributes += ' aria-invalid="true"';
         }
         return `<${tag}${nextAttributes}>`;
