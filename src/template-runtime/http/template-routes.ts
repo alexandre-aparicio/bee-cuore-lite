@@ -93,6 +93,39 @@ export function registerTemplateRoutes(
   });
 
 
+  app.get("/tenant/appearance-preference", async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      return reply.send({ mode: await tenantTemplates.getAppearanceMode(context) });
+    } catch {
+      return reply.code(403).send({ error: "Lite appearance preference is unavailable" });
+    }
+  });
+
+  app.put<{ Body: { mode: "light" | "dark" } }>("/tenant/appearance-preference", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["mode"],
+        additionalProperties: false,
+        properties: { mode: { type: "string", enum: ["light", "dark"] } }
+      }
+    }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      const mode = await tenantTemplates.setAppearanceMode(context, request.body.mode);
+      return reply.send({ mode, saved: true });
+    } catch {
+      return reply.code(422).send({ error: "Lite appearance preference could not be saved" });
+    }
+  });
+
   app.get<{ Params: { templateId: string } }>("/tenant/template-preferences/:templateId/custom.css", {
     schema: { params: { type: "object", required: ["templateId"], additionalProperties: false,
       properties: { templateId: { type: "string", minLength: 1, maxLength: 80, pattern: "^[a-z][a-z0-9-]*$" } } } }
