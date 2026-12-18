@@ -142,3 +142,14 @@ Estado: **HECHO estáticamente en Lite**. La ejecución HTTP y navegador permane
 - TODO maestro: fila CMP-10 actualizada a HECHO estáticamente para Lite.
 
 No se ejecutaron builds, typechecks, tests, peticiones HTTP, navegador, GitHub Actions ni despliegues. El cierre es de implementación y conexión estática, no de ejecución verificada.
+
+
+### SUR-07 — página funcional de gestión del sitio público (18-12-2026)
+
+- `GET /dashboard/public` construye una composición Bee UI SSR validada en vez de emitir un formulario HTML manual.
+- La página muestra la selección de template, título, descripción e idioma mediante `bee-ui-select`, `bee-ui-text-input`, `bee-ui-form-field` y `bee-ui-form-section`; el catálogo usa `bee-ui-catalog` + `bee-ui-catalog-table` con los paquetes públicos reales del registry.
+- Guardar, publicar y retirar publicación son intents declarativos conectados por `composition-runtime.js` a los endpoints ya existentes de Lite. El endpoint de negocio mantiene Owner/Admin, validación de composición y protección same-origin.
+- El estado de borrador/publicación y los errores se muestran con `bee-ui-notice`; si el usuario carece de permiso de gestión, la pantalla queda en modo solo lectura.
+- No se ha añadido dependencia de Cuore ni se ha compartido su runtime.
+- Commits: `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, `a27a06654d77eac216879c82cc663541f1ea34c3`, `8f0e9d2b04d4084faa1933393a926095f696ebfe`.
+- Auditoría estática únicamente. No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues.
