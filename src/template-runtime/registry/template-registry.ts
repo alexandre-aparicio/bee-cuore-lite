@@ -1,7 +1,7 @@
 import type { TemplateManifest, RegisteredTemplate } from "../contracts/manifest.contract.js";
 import { CORE_COMPONENT_CATALOG } from "../catalog/core-components.js";
 import { CORE_COMPONENT_PROP_KEYS, validateCoreComponentProps } from "../contracts/core-component-props.validator.js";
-import { LITE_TEMPLATE_RUNTIME_VERSION, satisfiesRuntimeRange } from "./runtime-compatibility.js";
+import { isSemanticVersion, LITE_TEMPLATE_RUNTIME_VERSION, satisfiesRuntimeRange } from "./runtime-compatibility.js";
 
 const CORE_COMPONENTS = new Map(CORE_COMPONENT_CATALOG.map(component => [component.id, component]));
 
@@ -64,7 +64,7 @@ export class TemplateRegistry {
     }
     if (manifest.schemaVersion !== 1) throw new Error("Unsupported template manifest schema");
     if (typeof manifest.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(manifest.id)) throw new Error("Invalid template id");
-    if (typeof manifest.version !== "string" || typeof manifest.displayName !== "string" || !manifest.version.trim() || !manifest.displayName.trim()) {
+    if (typeof manifest.version !== "string" || !isSemanticVersion(manifest.version) || typeof manifest.displayName !== "string" || !manifest.displayName.trim()) {
       throw new Error("Template version and displayName are required");
     }
     if (typeof manifest.runtimeRange !== "string" || !satisfiesRuntimeRange(LITE_TEMPLATE_RUNTIME_VERSION, manifest.runtimeRange)) {
