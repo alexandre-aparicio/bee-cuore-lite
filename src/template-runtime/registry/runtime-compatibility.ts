@@ -5,7 +5,7 @@ export function isSemanticVersion(value: string): boolean {
 }
 
 function parseVersion(value: string): readonly [number, number, number] | null {
-  const match = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value);
   if (!match) return null;
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
