@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { Collection, Db } from "mongodb";
 import type { TemplateManifest, RegisteredTemplate } from "../contracts/manifest.contract.js";
 import type { TemplateRegistry } from "./template-registry.js";
@@ -322,10 +324,17 @@ export class LiteTemplatePackageAuthority {
   }
 
   async listBrowserPackages(): Promise<readonly LiteBrowserPackage[]> {
-    const builtin = BUILTIN_TEMPLATE_BROWSER_PACKAGES.filter(item => {
+    const builtin: LiteBrowserPackage[] = [];
+    for (const item of BUILTIN_TEMPLATE_BROWSER_PACKAGES) {
       const registered = this.registry.get(item.id, item.version);
-      return Boolean(registered && registered.status === "enabled");
-    });
+      if (!registered || registered.status !== "enabled") continue;
+      try {
+        const css = await readFile(resolve(process.cwd(), "assets", "templates", item.id, item.stylesheet), "utf8");
+        if (css.trim()) builtin.push({ ...item, stylesheetIntegrity: sri(css) });
+      } catch {
+        // Missing built-in CSS is excluded so SSR/browser can choose a deterministic fallback.
+      }
+    }
     const records = await this.lifecycle.find({ status: "enabled" }).toArray();
     const custom: LiteBrowserPackage[] = [];
     for (const record of records) {
