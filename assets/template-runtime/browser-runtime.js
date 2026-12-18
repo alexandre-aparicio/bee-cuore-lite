@@ -15,6 +15,7 @@ export class BeeLiteTemplateRuntime {
   #pendingActivation = false;
   #tenantScope = null;
   #mode = "light";
+  #serverAppearanceMode = null;
   #sessionModes = new Map();
   #navigation = new Map();
   #enabledTemplateIds = new Set();
@@ -163,6 +164,7 @@ export class BeeLiteTemplateRuntime {
   setDashboardMode(mode, { persist = true } = {}) {
     if (mode !== "light" && mode !== "dark") return;
     this.#mode = mode;
+    this.#serverAppearanceMode = mode;
     this.#sessionModes.set(this.#sessionKey(), mode);
     if (this.#tenantScope) {
       try {
@@ -213,6 +215,7 @@ export class BeeLiteTemplateRuntime {
       if (!response.ok) return;
       const preference = await response.json();
       if (preference?.mode === "light" || preference?.mode === "dark") {
+        this.#serverAppearanceMode = preference.mode;
         this.setDashboardMode(preference.mode, { persist: false });
       }
     } catch {
@@ -379,7 +382,7 @@ export class BeeLiteTemplateRuntime {
         // Keep the active selection for this page when browser storage is unavailable.
       }
     }
-    this.#mode = this.#readMode(template.defaultMode);
+    this.#mode = this.#serverAppearanceMode ?? this.#readMode(template.defaultMode);
     this.#applyRootClass(template);
     this.#syncNavigationMenu();
     this.#syncNavigationLayout(template.navigationVariant);
