@@ -113,7 +113,7 @@
 | UI-13 | Registro único de renderers visuales. | HECHO — registry Angular de 41 IDs | HECHO — registry SSR independiente de 41 IDs | Los registros no importan entre sí y cubren exactamente el catálogo neutral. |
 | UI-14 | Todos los componentes tienen contrato/props y renderer alineados. | HECHO estáticamente — 41/41 | HECHO estáticamente — 41/41 | Catálogo, allowlists públicas y registro de renderer cubren los mismos 41 IDs; allowlists de props idénticas. Verificación de ejecución NO VERIFICADA. |
 | UI-15 | No duplicar componentes por template. | HECHO como arquitectura | HECHO estáticamente — renderer único independiente del skin | Aura, Aura Unstyled y Obsidian cambian presentación, no catálogo ni lógica del renderer. |
-| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | PARCIAL — falta auditoría de adopción completa | HECHO estáticamente — renderer neutral puro; negocio en rutas/páginas | `core-ui-renderer.registry.ts` contiene solo metadatos/registry; `composition-renderer.ts` no importa DB, authorities, request ni APIs; las rutas/páginas invocan Membership, Account, TenantTemplate y PublicSite authorities. |
+| UI-16 | La lógica de negocio permanece en páginas/features, no en componentes neutrales. | HECHO estáticamente — auditoría de los 41 componentes y sus páginas/features | HECHO estáticamente — renderer neutral puro; negocio en rutas/páginas | Cuore: los 41 componentes registrados importan únicamente Angular (y CDK/Forms/NgIcons en los casos necesarios); no inyectan HttpClient, authorities, repositorios ni servicios de negocio. La lógica de membresías, plantillas, autenticación y publicación está en páginas/features y sus servicios/rutas. Lite: renderer neutral y negocio en rutas/páginas. Ejecución de UI NO VERIFICADA. |
 
 **Inventario localizado en Cuore:** `apps/web/src/app/ui/components/` y `apps/web/src/app/ui/registry/core-ui-component.registry.ts`. Catálogo, allowlist de props y registry Angular contienen exactamente 41 IDs.
 
@@ -542,3 +542,11 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - La ruta `GET /template-runtime/utilities.css` sirve el CSS generado; SSR enlaza esa hoja en las superficies Dashboard y Public entre el CSS estructural y el CSS del template.
 - El pipeline está conectado estáticamente. No se instalaron dependencias ni se ejecutaron build, typecheck, tests, HTTP, navegador, Actions o despliegues. La generación real y las utilidades aplicadas visualmente quedan NO VERIFICADAS.
 - Commits de implementación: `88b13aa`, `317af81`, `1d70158`, `1c89fea`, `432a69d`.
+
+
+### Auditoría y cierre estático UI-16 — Bee Cuore V2 + Bee Cuore Lite (18-12-2026)
+
+- Cuore: se inspeccionaron los 41 ficheros de componentes Angular registrados por `CORE_UI_COMPONENT_RENDERERS`. Sus imports están limitados a Angular y dependencias de presentación (Angular CDK, Forms y NgIcons); no se detectaron inyecciones de HttpClient, authorities, repositorios ni servicios de negocio.
+- Cuore: los componentes con outputs exponen eventos tipados; no ejecutan operaciones de negocio ni acceden a sesión, Tenant o persistencia. La composición dinámica los conecta a handlers declarados/allowlisted en el outlet. Las operaciones de miembros, preferencias de templates y publicación se resuelven desde páginas/features y servicios/rutas.
+- Lite: se conserva la auditoría previa de `core-ui-renderer.registry.ts` y `composition-renderer.ts`; los renderers permanecen neutrales y las rutas/páginas invocan explícitamente sus authorities.
+- **UI-16: HECHO estáticamente en ambas ediciones.** No se ejecutaron builds, typechecks, tests, HTTP ni navegador; el comportamiento visual/interactivo sigue NO VERIFICADO en ejecución.
