@@ -202,8 +202,11 @@ function renderTable(props: Readonly<Record<string, unknown>>): string {
 
 function renderDataList(props: Readonly<Record<string, unknown>>, templateChildren = ""): string {
   const items = Array.isArray(props.items) ? props.items : [];
-  if (!items.length && templateChildren) return `<ul class="bee-ui-data-list">${templateChildren}</ul>`;
-  if (!items.length) return `<ul class="bee-ui-data-list"><li>${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
+  if (templateChildren) {
+    const content = items.length ? templateChildren : `<li class="bee-ui-data-list__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</li>`;
+    return `<ul class="bee-ui-data-list">${content}</ul>`;
+  }
+  if (!items.length) return `<ul class="bee-ui-data-list"><li class="bee-ui-data-list__empty">${textValue(props.emptyLabel ?? "No hay elementos")}</li></ul>`;
   const trackKey = typeof props.trackKey === "string" ? props.trackKey : "";
   return `<ul class="bee-ui-data-list">${items.map(item => {
     const record = item && typeof item === "object" && !Array.isArray(item) ? item as Record<string, unknown> : undefined;
@@ -326,8 +329,7 @@ function renderSpecial(
   }
   if (componentId === "bee-ui-form-actions") return `<div class="bee-ui-form-actions" data-bee-component="bee-ui-form-actions"${attributes}>${children}</div>`;
   if (componentId === "bee-ui-form-layout") {
-    const rows = Number.isInteger(props.rows) ? Math.max(1, Math.min(12, Number(props.rows))) : 0;
-    return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${rows ? ` data-layout-rows="${rows}" style="grid-template-rows:repeat(${rows},minmax(0,auto))"` : ""}${attributes}>${children}</div>`;
+    return `<div class="bee-ui-form-layout" data-bee-component="bee-ui-form-layout"${attributes}>${children}</div>`;
   }
   if (componentId === "bee-ui-form-field") {
     const hint = typeof props.hint === "string" ? `<small class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
@@ -483,29 +485,43 @@ export function renderCompositionToHtml(
         return `<div data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="projection">${projected}</div>`;
       }
       if (contract.mode === "template") {
-        const input = resolvePath(renderContext.pageData, [contract.input]);
-        if (!Array.isArray(input) || input.length > 1000) return "";
-        const keyedTemplates = contract.input === "templates";
-        const repeated = input.map((item, index) => {
-          const key = item && typeof item === "object" && !Array.isArray(item)
-            ? (item as Record<string, unknown>)[contract.keyProp]
-            : undefined;
-          const selectedTemplates = keyedTemplates
-            ? nodes.filter(child => child.slotKey === (key === undefined ? undefined : String(key)))
-            : nodes.slice(0, 1);
-          const scopedData = Object.assign(Object.create(null), renderContext.pageData ?? {}, {
-            [contract.keyProp]: item,
-            item,
-            index
-          }) as Readonly<Record<string, unknown>>;
-          const html = selectedTemplates.map((child, childIndex) =>
-            renderNode(child, { ...renderContext, pageData: scopedData },
-              `${nodePath}.slots.${slot}[${childIndex}].items[${index}]`)
-          ).join("");
-          const templateTag = node.componentId === "bee-ui-data-list" ? "li" : "div";
-          return `<${templateTag} data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${key === undefined ? "" : ` data-bee-key="${escapeHtml(String(key))}"`}>${html}</${templateTag}>`;
-        }).join("");
-        return repeated;
+        if (node.componentId === "bee-ui-form-layout" && contract.input === "templates") {
+          const rows = Array.isArray(props.rows) ? props.rows.slice(0, 1000) : [];
+          return rows.map((row, rowIndex) => {
+            if (!row || typeof row !== "object" || Array.isArray(row)) return "";
+            const record = row as Record<string, unknown>;
+            const fields = Array.isArray(record.fields) ? record.fields : [];
+            const columns = Number.isInteger(record.columns) && Number(record.columns) >= 1 && Number(record.columns) <= 4
+              ? Number(record.columns) : 1;
+            const renderedFields = fields.map((field, fieldIndex) => {
+              if (typeof field !== "string") return "";
+              const templateIndex = nodes.findIndex(child => child.slotKey === field);
+              if (templateIndex < 0) return "";
+              return renderNode(nodes[templateIndex], renderContext,
+                `${nodePath}.slots.${slot}[${templateIndex}].rows[${rowIndex}].fields[${fieldIndex}]`);
+            }).join("");
+            const rowId = typeof record.id === "string" ? ` data-row-id="${escapeHtml(record.id)}"` : "";
+            return `<div class="bee-ui-form-layout__row" data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${rowId} style="grid-template-columns:repeat(${columns},minmax(0,1fr))">${renderedFields}</div>`;
+          }).join("");
+        }
+        if (node.componentId === "bee-ui-data-list" && contract.input === "itemTemplate") {
+          const items = Array.isArray(props.items) ? props.items.slice(0, 1000) : [];
+          const template = nodes[0];
+          if (!template) return "";
+          const trackKey = typeof props[contract.keyProp] === "string" ? String(props[contract.keyProp]) : "";
+          return items.map((item, index) => {
+            const record = item && typeof item === "object" && !Array.isArray(item)
+              ? item as Record<string, unknown> : undefined;
+            const key = record && trackKey ? record[trackKey] : undefined;
+            const scopedData = Object.assign(Object.create(null), renderContext.pageData ?? {}, { item, index })
+              as Readonly<Record<string, unknown>>;
+            const html = renderNode(template, { ...renderContext, pageData: scopedData },
+              `${nodePath}.slots.${slot}[0].items[${index}]`);
+            const keyAttribute = key === undefined ? "" : ` data-track-key="${escapeHtml(String(key))}"`;
+            return `<li data-bee-slot="${escapeHtml(slot)}" data-bee-slot-mode="template"${keyAttribute}>${html}</li>`;
+          }).join("");
+        }
+        return "";
       }
       const order = resolvePath(renderContext.pageData, [contract.input])
         ?? resolvePath(props, [contract.input]);
