@@ -174,8 +174,8 @@
 | SEC-04 | CSS y assets de templates aislados. | HECHO estáticamente; ejecución NO VERIFICADA | HECHO estáticamente — CSS por root class y assets versionados | Built-ins se validan al arrancar y CSS de paquetes al instalar; todos los selectores deben anclarse al root class exacto; assets se resuelven por ID/versión y no se comparten hojas entre skins. |
 | SEC-05 | Fallback seguro ante errores de manifest, assets o renderer. | PARCIAL | HECHO estáticamente — fallback SSR/browser y respuestas fail-closed | Browser prueba paquetes habilitados y cambia a alternativa; SSR usa composición error-state, fallback public por defaultFor y 500/503 genéricos si falla el shell; miembros/configuración también capturan errores del renderer. |
 | SEC-06 | Límites de tamaño, profundidad, nodos y props. | HECHO estáticamente | HECHO estáticamente | Confirmar límites efectivos y coherencia entre HTTP/validador. |
-| PERF-01 | Carga diferida de assets cuando proceda. | PARCIAL | PARCIAL | Medir, no asumir. |
-| PERF-02 | Render determinista para misma versión/configuración. | NO VERIFICADO | NO VERIFICADO | Pruebas de repetibilidad. |
+| PERF-01 | Carga diferida de assets cuando proceda. | PARCIAL | HECHO estáticamente — solo se entrega CSS de la superficie/plantilla activa | SSR enlaza solo structural.css y stylesheet activo; browser runtime recibe catálogo metadata y carga CSS únicamente al activar la plantilla, con fallback secuencial. |
+| PERF-02 | Render determinista para misma versión/configuración. | NO VERIFICADO | HECHO estáticamente — renderers puros y sin fuentes temporales/aleatorias | `composition-renderer.ts` y `surface-renderer.ts` dependen solo de inputs explícitos; no usan Date/Math.random/UUID/timers. Orden de fallback es explícito y estable. |
 | PERF-03 | Rendimiento de carga/cambio de template medido. | NO VERIFICADO | NO VERIFICADO | Medición de tiempo, bytes y memoria. |
 | PERF-04 | No hay flash de template anterior ni de tema. | NO VERIFICADO | NO VERIFICADO | Comprobación visual con cambio lento y caché fría. |
 
@@ -506,3 +506,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Dashboard, Miembros, Configuración, Referencia y gestión Public convierten errores de composición/renderizado en estados controlados o HTTP 500 genérico. Se añadieron capturas explícitas alrededor del renderizado de Miembros y Configuración para evitar errores sin manejar.
 - El sitio público resuelve fallback compatible por `defaultFor`, renderiza un estado accesible `role=alert` si la composición no es válida y devuelve 503 sin cache ante fallo de shell. Artefactos custom con hash/SRI inválido se marcan `error` y se excluyen del catálogo.
 - No se exponen stacks ni detalles internos en respuestas controladas. **SEC-05 Lite: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP, navegador ni despliegues; la ejecución sigue NO VERIFICADA.
+
+
+### Cierre estático PERF-01/PERF-02 — Bee Cuore Lite (18-12-2026)
+
+- PERF-01: las superficies SSR enlazan el CSS estructural común y únicamente la hoja de la plantilla activa. El catálogo browser publica metadata; no descarga hojas de paquetes inactivos. Al cambiar, el runtime carga la hoja solicitada y solo recurre a otras hojas si la activa falla.
+- PERF-02: `composition-renderer.ts` y `surface-renderer.ts` son funciones deterministas sobre sus argumentos; no usan reloj, aleatoriedad, UUID ni temporizadores. El orden de fallback por `defaultFor` e ID es estable. Persistencia/lifecycle usan timestamps, pero estos no participan en el HTML generado.
+- **PERF-01 y PERF-02 Lite: HECHOS estáticamente.** No se ejecutaron mediciones, builds, tests ni navegador; latencia, memoria, bytes y determinismo observado siguen NO VERIFICADOS en ejecución.
