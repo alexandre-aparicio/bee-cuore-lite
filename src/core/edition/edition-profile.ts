@@ -8,7 +8,8 @@ export interface EditionProfile {
     readonly maximum: number | null;
     readonly bootstrap: "platform-managed" | "single-tenant";
   };
-  readonly locationPolicy: "multiple-per-tenant";
+  /** Location is not an operational scope until its physical model is approved. */
+  readonly locationPolicy: "blocked-until-approved";
   readonly platformIdentity: "enabled" | "disabled";
   readonly superOrganization: "enabled" | "disabled";
   readonly publicResolution: "multi-tenant-registry" | "single-tenant-fast-path";
@@ -19,7 +20,7 @@ const PROFILES: Readonly<Record<EditionId, EditionProfile>> = Object.freeze({
     schemaVersion: 1,
     id: "cuore",
     tenantPolicy: Object.freeze({ minimum: 1, maximum: null, bootstrap: "platform-managed" }),
-    locationPolicy: "multiple-per-tenant",
+    locationPolicy: "blocked-until-approved",
     platformIdentity: "enabled",
     superOrganization: "enabled",
     publicResolution: "multi-tenant-registry"
@@ -28,7 +29,7 @@ const PROFILES: Readonly<Record<EditionId, EditionProfile>> = Object.freeze({
     schemaVersion: 1,
     id: "lite",
     tenantPolicy: Object.freeze({ minimum: 1, maximum: 1, bootstrap: "single-tenant" }),
-    locationPolicy: "multiple-per-tenant",
+    locationPolicy: "blocked-until-approved",
     platformIdentity: "disabled",
     superOrganization: "disabled",
     publicResolution: "single-tenant-fast-path"
@@ -48,8 +49,7 @@ export class EditionPolicyError extends Error {
   }
 }
 
-/**
- * Structural guard for the Tenant Authority. Call immediately before a tenant
+/** Structural guard for the Tenant Authority. Call immediately before a tenant
  * creation command is committed; never rely on a UI or caller-supplied edition.
  */
 export function assertTenantCapacity(profile: EditionProfile, existingTenantCount: number): void {
