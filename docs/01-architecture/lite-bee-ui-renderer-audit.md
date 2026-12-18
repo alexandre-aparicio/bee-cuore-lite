@@ -129,6 +129,7 @@ Estado: **HECHO estáticamente en Lite**. La ejecución HTTP y navegador permane
 - `POST /template-runtime/validate-composition` devuelve HTTP 422 para composiciones inválidas. `POST /template-runtime/render-composition` devuelve 422 para validación fallida y un 500 genérico si el renderer falla; no expone stacks.
 - El bridge de intents captura excepciones síncronas y rechazos asíncronos de handlers. Sustituye solo el componente afectado por un fallback `role="alert"` con reintento; el error no rompe el resto del shell.
 - El botón de reintento recarga la superficie, por lo que vuelve a solicitar la composición al servidor y no intenta reutilizar un árbol potencialmente corrupto.
+- El bridge mueve el foco al fallback tanto cuando este ya viene en el HTML SSR como cuando sustituye un componente después de un error de intent. Los handlers registrados se liberan al recibir `pagehide`; el registro también devuelve un disposer idempotente por página.
 - Los mensajes de fallback son constantes y se insertan con DOM/textContent en cliente; no se reflejan excepciones ni HTML no confiable.
 - Lite mantiene un renderer SSR independiente; no incorpora el outlet Angular de Cuore.
 
