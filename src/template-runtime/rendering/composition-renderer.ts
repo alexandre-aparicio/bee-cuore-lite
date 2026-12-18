@@ -356,8 +356,8 @@ function renderSpecial(
         return `<${tag}${nextAttributes}>`;
       });
     }
-    const hint = typeof props.hint === "string" ? `<small id="${hintId ?? ""}" class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
-    const error = typeof props.error === "string" ? `<small id="${errorId ?? ""}" class="bee-ui-form-field__error" role="alert" aria-live="assertive">${textValue(props.error)}</small>` : "";
+    const hint = typeof props.hint === "string" ? `<small${hintId ? ` id="${escapeHtml(hintId)}"` : ""} class="bee-ui-form-field__hint">${textValue(props.hint)}</small>` : "";
+    const error = typeof props.error === "string" ? `<small${errorId ? ` id="${escapeHtml(errorId)}"` : ""} class="bee-ui-form-field__error" role="alert" aria-live="assertive">${textValue(props.error)}</small>` : "";
     const required = props.required === true ? '<span aria-hidden="true"> *</span>' : "";
     const labelFor = fieldId ? ` for="${escapeHtml(fieldId)}"` : "";
     return `<div class="bee-ui-form-field" data-bee-component="bee-ui-form-field"${attributes}><label${labelFor}>${textValue(props.label)}${required}</label>${control}${hint}${error}</div>`;
