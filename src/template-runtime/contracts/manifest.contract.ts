@@ -14,6 +14,7 @@ export interface TemplateManifest {
   readonly displayName: string;
   readonly runtimeRange: string;
   readonly defaultMode?: "light" | "dark";
+  readonly defaultFor?: readonly ("dashboard" | "public")[];
   readonly entrypoints: readonly string[];
   readonly layouts: readonly ("dashboard" | "public")[];
   readonly navigation: readonly TemplateNavigationItem[];
@@ -27,6 +28,8 @@ export interface TemplateManifest {
 
 export interface RegisteredTemplate {
   readonly manifest: TemplateManifest;
-  readonly status: "installed" | "enabled" | "disabled" | "error";
+  readonly status: "installed" | "enabled" | "disabled" | "error" | "uninstalled";
   readonly source: "builtin" | "package";
+  readonly stylesheetUrl?: string;
+  readonly stylesheetIntegrity?: string;
 }
