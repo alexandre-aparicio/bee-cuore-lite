@@ -198,7 +198,7 @@
 
 1. **CORE:** CORE-01..06 están HECHOS estáticamente en ambas ediciones. Cuore es multitenant; Lite es standalone/single-tenant. Mantener sus autoridades, persistencia y bootstraps independientes.
 2. **CTR:** CTR-01..10 están HECHOS estáticamente en ambas ediciones. Catálogo, contrato de composición, validador y allowlists públicas de props están alineados; cada edición mantiene su propio renderer.
-3. **Renderer:** Cuore materializa composición mediante Angular; Lite genera SSR/HTML mediante registry propio. Son implementaciones diferentes con el mismo contrato funcional; no se debe describir a Lite como carente de renderer.
+3. **Renderer:** Cuore Dashboard materializa composición mediante Angular; Lite usa SSR/HTML propio en Dashboard y Public. El SSR de Public en Cuore todavía usa un renderer genérico que no materializa toda la semántica Bee UI/slots: SUR-05 Cuore permanece PARCIAL. No describir a Lite como carente de renderer.
 4. **Slots:** `slotKey` está presente en ambos contratos. `form-layout.templates` requiere claves únicas; `data-list.itemTemplate` requiere una única definición sin clave. La semántica y las reglas de validación son comunes.
 5. **Datos de colecciones:** las props públicas comunes incluyen `columns/rows`, `tabs/activeId`, paginación y `notification-center.items`. Lite conserva `componentData` como canal adicional server-owned, allowlisted y acotado; no sustituye el contrato público.
 6. **Verificación:** build, typecheck, tests, HTTP, navegador, accesibilidad efectiva y fidelidad visual siguen NO VERIFICADOS. No se ejecutan sin autorización explícita.
@@ -335,7 +335,7 @@ Las auditorías anteriores que describían a Lite como carente de renderer visua
 - Auditoría automática: scripts/audit-template-component-parity.mjs ahora compara contrato de manifest/composición, catálogo, validadores byte-identical, allowlists exactas, semántica SSR y registros de renderer. El script se actualizó, pero no se ejecutó.
 - Documentación sincronizada: filas CORE/CTR/UI/CMP/SUR-03/SUR-05/SUR-07, inventarios, bloqueos y orden de trabajo se reconciliaron en ambos TODO maestros. Se actualizaron lite-bee-ui-renderer-audit.md y phase-1-template-css-runtime-parity.md en Lite. Los registros históricos que describen a Lite sin renderer, sin slots template/part o sin handlers quedan superados y no representan el estado vigente.
 - Verificación: auditoría estática de código y documentación. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions, workflows ni despliegues. El funcionamiento en ejecución, accesibilidad efectiva y fidelidad visual siguen NO VERIFICADOS.
-- Pendiente fuera del cierre CORE/CTR: CMP-10 Lite sigue PARCIAL; CMP-12 y varias tareas de CSS/skin/accesibilidad continúan separadas; SUR-04 Lite y SUR-06 Lite siguen PARCIAL; SUR-07 sigue PARCIAL en ambas por la adopción incompleta en páginas de negocio.
+- Pendiente fuera del cierre CORE/CTR: CMP-10 Lite sigue PARCIAL por su fallback SSR; SUR-05 Cuore sigue PARCIAL porque Public aún no materializa toda la semántica Bee UI/slots (Lite está HECHO estáticamente); SUR-07 sigue PARCIAL en ambas por la adopción incompleta en páginas de negocio. CMP-12, SUR-04 y SUR-06 están HECHOS estáticamente; la verificación visual/browser sigue NO VERIFICADA.
 
 ### Evidencia cruzada SUR-07 — Cuore V2 (18-12-2026)
 
