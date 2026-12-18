@@ -85,4 +85,6 @@ export interface ComponentCompositionNode {
   readonly props?: Readonly<Record<string, unknown>>;
   readonly bindings?: TemplateNodeBindings;
   readonly slots?: Readonly<Record<string, readonly ComponentCompositionNode[]>>;
+  /** Stable key for selecting a template definition in a keyed template slot. */
+  readonly slotKey?: string;
 }
