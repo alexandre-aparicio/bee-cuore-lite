@@ -75,7 +75,7 @@ Reglas de producto vigentes para esta alineación:
 | Bee MCP | Módulo Premium | Instalación/uso sujeto a licencia/entitlement específico |
 | Bee AI Providers | Módulo/capacidad Premium | Módulo oficial opcional de Lite conforme a V2-ADR-003, sujeto a su propio entitlement/licencia; nunca queda habilitado por licencias MCP o Devices |
 
-Las variantes de distribución Lite no deben convertirse en implementaciones independientes. Cuando el perfil Lite tenga menos funciones, el mismo módulo debe resolver el perfil/capacidades autorizados desde el contrato común. Solo se separarán paquetes o releases cuando el manifiesto y el lifecycle lo requieran, sin duplicar la lógica de dominio.
+Las implementaciones de módulos y motores en Lite son propias e independientes de Cuore. Deben respetar contratos y comportamiento equivalentes donde aplique; el Edition Profile, distribución y entitlements determinan las diferencias funcionales permitidas. No se comparte runtime ni lógica ejecutable por dependencia.
 
 Las licencias de MCP y Devices son independientes. Una no concede derechos sobre la otra ni sobre AI Providers. Documents y Contacts Lite deben respetar su perfil funcional y sus derechos comerciales; no se presume gratuidad ni acceso al catálogo Premium completo.
 
@@ -122,12 +122,12 @@ La relación debe entenderse como **un hermano mayor y musculoso (Bee Cuore) y u
 | Administración | Owner/Admin administra la instalación y sus capacidades | Control Plane y Super Admin administran la plataforma |
 | Control Plane / Super Organization | No incluidos | Exclusivos de Bee Cuore |
 | Core, Query Runtime, APIs y SDK | Compartidos | Compartidos |
-| Motores | Module, MCP, AI Providers y Template Runtime comunes | Los mismos motores |
+| Motores | Implementaciones propias de Cuore | Implementaciones propias de Lite con contratos equivalentes donde aplique |
 | Módulos | Implementaciones y contratos comunes; distribución, perfil, entitlement y administración según política Lite | Catálogo comercial completo, módulos de sistema y derechos por Tenant |
 | Distribución | Paquetes/capacidades disponibles para Lite; instalación local autorizada | Provisionamiento y lifecycle centralizado de módulos de sistema |
 | Licencias | No requiere licencia de operador SaaS; módulos/capacidades de pago sujetos a licencia propia | Licencia de operador y derechos comerciales por Tenant, módulo o capacidad |
 | Escala | Un Tenant por instalación; puede tener varias localizaciones | Varios Tenants aislados por empresa |
-| Evolución | Comparte el núcleo y contratos; cualquier conversión requiere procedimiento operativo | Plataforma completa sobre el mismo núcleo |
+| Evolución | Runtime independiente; una conversión futura requiere migración explícita entre implementaciones | Runtime independiente; no comparte ni sustituye el runtime de Cuore |
 
 ### 3.1 Lo que Lite comparte y lo que no incorpora
 
@@ -221,7 +221,7 @@ La clasificación en los Grupos A–E de la sección 2 es la forma de organizar 
 - V2-ADR-002 separa capacidades, entitlement, instalación, activación, readiness y autorización. Se aplica el mismo modelo conceptual, usando únicamente los scopes y servicios comerciales necesarios en Lite.
 - V2-ADR-003 distingue distribución de sistema, instalación/provisionamiento y derechos comerciales. Sus módulos del catálogo se tratan como módulos de arquitectura compartida (Grupo C); esto no significa que Lite los incluya gratuitamente ni que se habiliten todos con una única licencia.
 
-Por tanto, se elimina la interpretación anterior de que los módulos Lite debían ser implementaciones independientes. Las diferencias de edición se expresan mediante distribución, perfil de capacidades, entitlement, activación y administración sobre los contratos comunes.
+Por tanto, se elimina la interpretación anterior de que los módulos Lite no debían ser implementaciones independientes. Las diferencias de edición se expresan mediante implementaciones propias, distribución, perfil de capacidades, entitlement, activación y administración sobre contratos comunes.
 
 La disponibilidad comercial concreta en Lite queda sujeta a la clasificación de la sección 2 y a las decisiones explícitas del producto. Este documento no modifica el repositorio Bee Cuore ni su rama `v2`.
 
