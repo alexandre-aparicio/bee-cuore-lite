@@ -344,7 +344,7 @@ La columna Cuore se rectificó a PARCIAL tras inspeccionar el árbol completo `a
 
 ### Evidencia cruzada SUR-07 — avance de Cuore (18-12-2026)
 
-Cuore migró el formulario real de login al outlet Bee UI dinámico: campos, acciones y error usan componentes del catálogo con datos de página e intents allowlisted. El formulario conserva el POST de autenticación y validación nativa. Referencias: commits `eaeb29d6272118df39125afb8beb1501378e8358` y `22be5660502f9478a314161dcefd9a6c02513a83`; evidencia y estado en TODO Cuore commit `86ae613c986a569cda28c2d789b3d3238fd0e3e1`. SUR-07 sigue PARCIAL en Cuore y Lite; no supone que Lite comparta código ni que tenga su login migrado.
+Cuore migró el formulario real de login al outlet Bee UI dinámico: campos, acciones y error usan componentes del catálogo con datos de página e intents allowlisted. El formulario conserva el POST de autenticación y validación nativa. Referencias: commits `eaeb29d6272118df39125afb8beb1501378e8358` y `22be5660502f9478a314161dcefd9a6c02513a83`; evidencia y estado en TODO Cuore commit `86ae613c986a569cda28c2d789b3d3238fd0e3e1`. En aquella auditoría intermedia SUR-07 seguía PARCIAL en Cuore y Lite; ese estado fue superado por los cierres posteriores registrados al final.
 
 
 ### Evidencia cruzada SUR-07 — Cuore V2 (18-12-2026)
@@ -368,5 +368,5 @@ Cuore V2 ha cerrado SUR-07 estáticamente con una página real de administració
 - El bridge registra handlers por `pageId=dashboard-public-site`. Los intents guardan borrador (`PUT /tenant/public-site/draft`), publican (`POST /tenant/public-site/publish`), retiran publicación (`DELETE /tenant/public-site/publication`) y abren el sitio público. El estado se carga desde `GET /tenant/public-site`.
 - La autoridad Lite mantiene autorización Owner/Admin y validación same-origin para mutaciones cookie; la pantalla no introduce endpoints ni permisos alternativos. El feedback se actualiza mediante `bee-ui-notice` y errores de autorización pasan a modo solo lectura.
 - Lite conserva SSR, bridge, authority y rutas propias; no importa componentes ni runtime de Cuore.
-- Commits: ruta `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, ajuste de slots `a27a06654d77eac216879c82cc663541f1ea34c3`, handlers `8f0e9d2b04d4084faa1933393a926095f696ebfe`.
+- Commits: ruta `60dcd0db3467fecea249fe377d1ef61b85d83aa7`, ajuste de slots `a27a06654d77eac216879c82cc663541f1ea34c3`, handlers `8f0e9d2b04d4084faa1933393a926095f696ebfe`; correcciones de allowlist/feedback `95ae05e92ad0f5b109dd87b7337578448919df83` y `f1ef91e12e26ef3f89346ca3901df0a899510a8d`.
 - **SUR-07 Lite: HECHO estáticamente.** No se ejecutaron builds, typechecks, tests, HTTP, navegador, Actions ni despliegues; ejecución y fidelidad visual siguen NO VERIFICADAS.
