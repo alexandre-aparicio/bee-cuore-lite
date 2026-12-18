@@ -191,9 +191,11 @@ export class BeeLiteTemplateRuntime {
     if (!template) return false;
     if (!this.#isTemplateSurface()) {
       this.#clearStylesheet();
+      this.#clearTenantCustomCss();
       this.#syncAppearance();
       return true;
     }
+    void this.#syncTenantCustomCss(template.id);
     return this.#syncTemplateStylesheet(template, false);
   }
 
