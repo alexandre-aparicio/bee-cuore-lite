@@ -151,6 +151,7 @@ function renderOptions(value: unknown, selected: unknown): string {
 
 function renderNavigation(props: Readonly<Record<string, unknown>>): string {
   const items = Array.isArray(props.items) ? props.items : [];
+  const activeHref = safeHref(props.activeHref);
   const renderItem = (item: unknown): string => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return "";
     const entry = item as Record<string, unknown>;
@@ -166,7 +167,8 @@ function renderNavigation(props: Readonly<Record<string, unknown>>): string {
     const icon = typeof entry.icon === "string"
       ? '<span aria-hidden="true" class="bee-ui-navigation-menu__icon">' + escapeHtml(entry.icon) + '</span>'
       : "";
-    return '<a class="bee-ui-navigation-menu__item" href="' + escapeHtml(href) + '" data-menu-item="' + escapeHtml(entry.id) + '">'
+    const current = activeHref === href ? ' aria-current="page"' : "";
+    return '<a class="bee-ui-navigation-menu__item" href="' + escapeHtml(href) + '" data-menu-item="' + escapeHtml(entry.id) + '"' + current + '>'
       + icon + '<span>' + escapeHtml(entry.label) + '</span></a>';
   };
   const links = items.map(renderItem).join("");
