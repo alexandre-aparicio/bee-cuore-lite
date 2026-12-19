@@ -50,7 +50,7 @@ La composición inicial no contiene nodos hijos. Cuando se implementen funcional
 
 ## 4. Contrato del menú
 
-El menú admite entradas de navegación y grupos jerárquicos:
+El menú admite entradas de navegación y grupos jerárquicos bajo el contrato Bee UI `navigation-menu.props.v2`:
 
 - Un enlace tiene `id`, `label` y una ruta interna `href`.
 - Un grupo tiene `id`, `label` y una colección acotada de `children`; no necesita ruta propia.
