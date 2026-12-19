@@ -17,7 +17,7 @@ import { findBrowserTemplatePackage } from "../registry/browser-package-catalog.
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 import { renderTemplateSurface } from "../rendering/surface-renderer.js";
-import { LITE_APPLICATION_NAVIGATION } from "../../application/application-navigation.js";
+import { LITE_APPLICATION_NAVIGATION, LITE_APPLICATION_PAGES } from "../../application/application-navigation.js";
 import { renderCompositionFallbackToHtml, renderCompositionToHtml } from "../rendering/composition-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
@@ -138,8 +138,8 @@ export function registerTemplateRoutes(
     });
   };
 
-  registerBlankSettingsPage("/dashboard/settings/general", "settings-general", "General");
-  registerBlankSettingsPage("/dashboard/settings/languages", "settings-languages", "Idiomas");
+  registerBlankSettingsPage(LITE_APPLICATION_PAGES.settingsGeneral.path, LITE_APPLICATION_PAGES.settingsGeneral.id, LITE_APPLICATION_PAGES.settingsGeneral.label);
+  registerBlankSettingsPage(LITE_APPLICATION_PAGES.settingsLanguages.path, LITE_APPLICATION_PAGES.settingsLanguages.id, LITE_APPLICATION_PAGES.settingsLanguages.label);
 
   app.get("/tenant/template-preferences", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -894,13 +894,13 @@ form.addEventListener("submit",async event=>{
     return reply.code(referenceFailed ? 500 : 200).type("text/html; charset=utf-8").send(html);
   });
 
-  app.get("/dashboard/settings", async (request, reply) => {
+  app.get(LITE_APPLICATION_PAGES.settings.path, async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
-    if (!context) return reply.redirect(303, "/login?next=" + encodeURIComponent(request.raw.url ?? "/dashboard/settings"));
-    return reply.redirect(303, "/dashboard/settings/general");
+    if (!context) return reply.redirect(303, "/login?next=" + encodeURIComponent(request.raw.url ?? LITE_APPLICATION_PAGES.settings.path));
+    return reply.redirect(303, LITE_APPLICATION_PAGES.settingsGeneral.path);
   });
 
-  app.get("/dashboard/settings/templates", async (request, reply) => {
+  app.get(LITE_APPLICATION_PAGES.legacyTemplateSettings.path, async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/settings")}`);
     let preferences;
