@@ -103,13 +103,15 @@ export function validateCoreComponentProps(
           const children = entry.children;
           const hasChildren = Array.isArray(children) && children.length > 0;
           const hasHref = typeof entry.href === "string";
-          const validHref = hasHref && entry.href!.startsWith("/") && !entry.href!.startsWith("//")
-            && !entry.href!.includes("\\") && !/[\u0000-\u001f]/.test(entry.href!);
+          const href = hasHref ? entry.href as string : "";
+          const validHref = hasHref && href.startsWith("/") && !href.startsWith("//")
+            && !href.includes("\\") && !/[\u0000-\u001f]/.test(href);
           const validId = typeof entry.id === "string" && /^[a-z][a-z0-9-]*$/.test(entry.id) && !ids.has(entry.id);
           const validLabel = typeof entry.label === "string" && Boolean(entry.label.trim()) && entry.label.length <= 120;
           const validIcon = entry.icon === undefined || (typeof entry.icon === "string" && entry.icon.length <= 32);
           const validKeys = Object.keys(entry).every(key => ["id", "label", "href", "icon", "children"].includes(key));
           if (!validId || !validLabel || !validIcon || !validKeys
+            || (entry.href !== undefined && !hasHref)
             || (hasChildren ? hasHref || children.length > 30 : !validHref || children !== undefined)) {
             issues.push({ key: "items", message: "Navigation item " + itemPath + " is invalid" });
             return;
