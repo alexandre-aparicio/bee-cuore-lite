@@ -567,8 +567,7 @@ form.addEventListener("submit",async event=>{
     if (!dashboardFailed) {
       try {
         dashboardContent = renderCompositionToHtml(dashboardComposition, registered.manifest, {
-          pageId: "dashboard",
-          pageData: { page: { title: "Dashboard", description: "Área de trabajo de la instalación." } }
+          pageId: "dashboard"
         });
       } catch {
         dashboardFailed = true;
