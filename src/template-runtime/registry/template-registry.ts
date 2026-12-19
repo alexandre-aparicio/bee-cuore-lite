@@ -135,7 +135,7 @@ export class TemplateRegistry {
       if (typeof component.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(component.id)) throw new Error(`Invalid component id: ${component.id}`);
       if (ids.has(component.id)) throw new Error(`Duplicate component id: ${component.id}`);
       ids.add(component.id);
-      if (component.contractVersion !== 1) throw new Error(`Unsupported component contract: ${component.id}`);
+      if (component.contractVersion !== 1 && component.contractVersion !== 2) throw new Error(`Unsupported component contract: ${component.id}`);
       if (component.bindingProps !== undefined) {
         if (!Array.isArray(component.bindingProps)
           || component.bindingProps.some(key => typeof key !== "string" || !/^[A-Za-z][A-Za-z0-9_]*$/.test(key))
@@ -208,6 +208,7 @@ export class TemplateRegistry {
         if (validateCoreComponentProps(component.id, {}).length) {
           throw new Error(`Missing Core UI props schema: ${component.id}`);
         }
+        if (canonical.contractVersion !== component.contractVersion) throw new Error(`Core UI contract version mismatch: ${component.id}`);
         if (canonical.kind !== component.kind) throw new Error(`Core UI kind mismatch: ${component.id}`);
         if (canonical.propsSchema !== component.propsSchema) {
           throw new Error(`Core UI props schema mismatch: ${component.id}`);
