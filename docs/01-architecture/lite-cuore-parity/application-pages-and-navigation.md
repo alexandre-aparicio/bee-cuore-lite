@@ -109,3 +109,8 @@ La revisión de código puede acreditar wiring estático, pero no el resultado v
 La especificación común define `bee-ui-theme-toggle` como componente neutral: recibe `mode` (`light`/`dark`) y emite `toggleRequested`; el host conserva el estado y conecta su servicio de apariencia. Cuore V2 ya lo implementa y Aura lo habilita con CSS scoped propio.
 
 **Lite: NO HECHO.** Esta edición debe crear su propio componente, contrato de renderer SSR y conexión con su browser runtime; no importa ni comparte el componente Angular de Cuore. El skin Aura de Lite podrá decidir mostrarlo y definir sus estilos cuando esa implementación independiente esté conectada.
+
+
+## Sidebar compacto de Aura — NAV-11
+
+**Lite: NO HECHO.** El comportamiento está implementado en Cuore V2 mediante un control Bee UI neutral, pero Lite mantiene su propio runtime SSR/browser y no comparte componentes Angular. La futura adopción requiere crear el control equivalente, conectar el estado al ancho de su shell y adaptar su renderer y skin Aura propios. Esta entrega no altera el código de Lite.

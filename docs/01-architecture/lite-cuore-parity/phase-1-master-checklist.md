@@ -748,3 +748,5 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Pendiente: definir el contrato SSR propio de Lite, renderizar el dropdown desde su registry y conectar el browser runtime para apertura/cierre, Escape, clic exterior y emisión de la acción al host.
 - La visibilidad y el skin deberán configurarse en los paquetes Lite Aura, Aura Unstyled y Obsidian sin mover autorización ni lógica de navegación a los templates.
 - No se ejecutan builds, typechecks, tests, HTTP ni navegador.
+
+| NAV-11 | Plegado compacto del menú lateral desde la cabecera de Aura; conservar iconos y submenús accesibles. | NO HECHO — implementación independiente pendiente | NO APLICA — feature visual solicitada solo para Aura Cuore en esta entrega | Cuore implementa `bee-ui-sidebar-toggle`, estado del host y modo compacto de navegación con flyout; Aura lo habilita y define el skin. Lite no importa componentes Angular de Cuore y aún no implementa el equivalente SSR/browser. |
