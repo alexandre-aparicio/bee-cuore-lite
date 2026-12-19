@@ -630,6 +630,15 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 | NAV-05 | Mostrar exclusivamente Dashboard y Settings → General/Idiomas en el menú inicial. | HECHO | HECHO | Grupo Settings sin ruta propia; enlaces General e Idiomas. El grupo no concede permisos. Entradas provisionales o de otras funciones no forman parte del mapa inicial. |
 | NAV-06 | Resolver ruta activa y destino de `/dashboard/settings`. | HECHO | HECHO | Cuore canonicaliza Settings a General y marca el enlace activo. Lite redirige el grupo Settings a General y marca el enlace activo en SSR. La antigua pantalla de gestión de templates Lite se conserva fuera del menú en `/dashboard/settings/templates`. |
 | NAV-07 | Verificar navegación, render y accesibilidad en ejecución. | NO VERIFICADO | NO VERIFICADO | No se han ejecutado build, typecheck, tests, HTTP ni navegador. La revisión de este cambio es estática; no declarar validación visual o dinámica. |
+| NAV-08 | Navegar entre páginas del menú sin recarga completa, preservando shell y runtime. | HECHO estáticamente | HECHO estáticamente | Cuore: el componente Angular intercepta clics primarios internos, actualiza History API y emite popstate para sincronizar la ruta sin destruir la aplicación. Lite: el browser runtime obtiene la superficie SSR y sustituye solo el main, actualiza título/activo/History API y conserva shell, skin y runtime. Fallback a navegación completa solo ante destinos/respuestas no válidos o error. Verificación dinámica incluida en NAV-07 y pendiente. |
 
 **Límite de alcance:** esta entrega no implementa opciones de General ni gestión de idiomas, selector de idioma, traducciones de contenido ni configuración persistida. Tampoco crea variantes por Aura, Aura Unstyled u Obsidian ni modifica sus skins. La shell conserva el ciclo de vida visual existente; las páginas y el árbol de navegación no dependen del manifest activo.
 
+
+
+### Corrección de navegación SPA — 19-12-2026
+
+- Cuore V2: los enlaces del menú usan el handler del componente neutral Angular; la navegación interna actualiza URL/estado mediante History API y el listener `popstate` del root actualiza página y enlace activo sin reload.
+- Lite: `assets/template-runtime/composition-runtime.js` intercepta únicamente enlaces internos del menú Dashboard, solicita la página SSR y reemplaza el main manteniendo el documento, la shell, la hoja del template y el runtime; soporta atrás/adelante.
+- Ambas implementaciones son independientes. No se modifica la selección de template, el contrato de composición ni las rutas/autorización del servidor.
+- NAV-08 queda HECHO por inspección estática. NAV-07 permanece NO VERIFICADO hasta validación autorizada en navegador/HTTP; no se ejecutaron builds, typechecks, tests, Actions ni despliegues.

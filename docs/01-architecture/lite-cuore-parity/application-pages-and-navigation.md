@@ -66,6 +66,15 @@ El menú admite entradas de navegación y grupos jerárquicos bajo el contrato B
 - El menú debe exponer estructura semántica y foco accesible.
 - El mapa de producto no se toma de `TemplateManifest.navigation`; el registro de aplicación es la fuente de verdad.
 
+### Navegación interna del Dashboard (SPA)
+
+Los enlaces del menú dentro de `/dashboard` deben navegar sin solicitar un documento completo ni reiniciar la shell:
+
+- Cuore V2 intercepta los clics primarios de los enlaces internos del menú, actualiza History API y sincroniza la ruta activa mediante `popstate`; modificadores, destinos externos y apertura en otra pestaña conservan el comportamiento nativo.
+- Lite mantiene su renderer SSR independiente, pero el browser runtime intercepta los enlaces del menú y solicita el HTML de destino con `fetch`. Sustituye únicamente el `main#bee-main-content`, actualiza título, página activa e historial, y conserva shell, skin, selector y runtime del navegador.
+- La navegación atrás/adelante vuelve a resolver la página sin recarga. Si la respuesta no es una superficie Dashboard válida o falla la petición, se conserva un fallback de navegación completa para no dejar la interfaz bloqueada.
+- Esta optimización no altera autenticación ni autorización: cada destino sigue resolviéndose en su ruta protegida del servidor.
+
 ## 5. Alcance y exclusiones
 
 En esta primera entrega el menú contiene exclusivamente Dashboard y Settings → General/Idiomas. No se declaran como entradas aprobadas todavía Miembros, Sitio público, Plantillas, Empresa raíz ni Empresas cliente. Sus implementaciones o rutas existentes no se borran por esta decisión; quedan fuera del menú inicial hasta que se aprueben sus fichas de página, permisos y alcance.

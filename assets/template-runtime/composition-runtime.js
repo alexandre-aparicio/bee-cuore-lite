@@ -1,3 +1,85 @@
+
+// Dashboard navigation is client-side: preserve the shell, template skin and
+// browser runtime while replacing only the server-rendered Bee UI page.
+let dashboardNavigationSequence = 0;
+
+function dashboardNavigationPaths() {
+  return new Set(Array.from(document.querySelectorAll('.bee-ui-navigation-menu a[data-menu-item][href]'))
+    .map(anchor => {
+      try { return new URL(anchor.href, window.location.href).pathname; }
+      catch { return ""; }
+    }).filter(Boolean));
+}
+
+async function loadDashboardPage(destination, pushHistory) {
+  const sequence = ++dashboardNavigationSequence;
+  const url = new URL(destination, window.location.href);
+  if (url.origin !== window.location.origin || !dashboardNavigationPaths().has(url.pathname)) {
+    window.location.assign(url.href);
+    return;
+  }
+  try {
+    const response = await fetch(url.href, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "text/html" }
+    });
+    if (sequence !== dashboardNavigationSequence) return;
+    if (!response.ok || response.redirected || !response.headers.get("content-type")?.includes("text/html")) {
+      window.location.assign(response.redirected ? response.url : url.href);
+      return;
+    }
+    const html = await response.text();
+    if (sequence !== dashboardNavigationSequence) return;
+    const nextDocument = new DOMParser().parseFromString(html, "text/html");
+    const nextMain = nextDocument.querySelector("main#bee-main-content[data-bee-component='bee-ui-page']");
+    const currentMain = document.querySelector("main#bee-main-content");
+    if (nextDocument.body?.dataset.beeSurface !== "dashboard" || !nextMain || !currentMain) {
+      window.location.assign(url.href);
+      return;
+    }
+    if (pushHistory) window.history.pushState(null, "", url.pathname + url.search + url.hash);
+    currentMain.replaceWith(document.importNode(nextMain, true));
+    document.title = nextDocument.title;
+    const nextPageId = nextDocument.body.getAttribute("data-bee-page-id");
+    if (nextPageId) document.body.setAttribute("data-bee-page-id", nextPageId);
+    document.querySelectorAll('.bee-ui-navigation-menu a[data-menu-item]').forEach(anchor => {
+      const active = new URL(anchor.href, window.location.href).pathname === url.pathname;
+      if (active) anchor.setAttribute("aria-current", "page");
+      else anchor.removeAttribute("aria-current");
+    });
+    const main = document.querySelector("main#bee-main-content");
+    if (main instanceof HTMLElement) {
+      if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+      main.focus({ preventScroll: true });
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  } catch {
+    if (sequence === dashboardNavigationSequence) window.location.assign(url.href);
+  }
+}
+
+document.addEventListener("click", event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const anchor = event.target instanceof Element
+    ? event.target.closest('.bee-ui-navigation-menu a[data-menu-item][href]')
+    : null;
+  if (!(anchor instanceof HTMLAnchorElement) || (anchor.target && anchor.target !== "_self")
+    || anchor.hasAttribute("download")) return;
+  const destination = new URL(anchor.href, window.location.href);
+  if (destination.origin !== window.location.origin || !dashboardNavigationPaths().has(destination.pathname)) return;
+  event.preventDefault();
+  if (destination.pathname === window.location.pathname && destination.search === window.location.search
+    && destination.hash === window.location.hash) return;
+  void loadDashboardPage(destination.href, true);
+});
+
+window.addEventListener("popstate", () => {
+  if (document.body?.dataset.beeSurface !== "dashboard") return;
+  void loadDashboardPage(window.location.href, false);
+});
+
 const EVENT_TO_DOM = Object.freeze({
   requested: "click",
   valueChange: "input",
