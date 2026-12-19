@@ -58,3 +58,8 @@ El bloqueo descrito en la auditoría original quedó resuelto estáticamente en 
 - La ejecución de navegador, build, HTTP y fidelidad visual no está verificada; consultar VER-01–VER-09 del TODO maestro.
 
 No se ejecutaron builds, typechecks, tests, Actions, HTTP, navegador ni despliegues.
+
+
+## 6. Catálogo inicial de páginas y navegación
+
+La adopción Lite de Bee UI utiliza el [catálogo inicial de páginas y navegación](./lite-cuore-parity/application-pages-and-navigation.md). La navegación se registra en la aplicación Lite y se renderiza mediante su renderer SSR independiente; no se toma del manifest de un template. Dashboard, Settings → General e Idiomas se componen con el contrato neutral `bee-ui-page`. La verificación en navegador permanece pendiente.
