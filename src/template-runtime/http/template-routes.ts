@@ -17,6 +17,7 @@ import { findBrowserTemplatePackage } from "../registry/browser-package-catalog.
 import { validateComposition } from "../composition/composition-validator.js";
 import type { ComponentCompositionNode } from "../contracts/component.contract.js";
 import { renderTemplateSurface } from "../rendering/surface-renderer.js";
+import { LITE_APPLICATION_NAVIGATION } from "../../application/application-navigation.js";
 import { renderCompositionFallbackToHtml, renderCompositionToHtml } from "../rendering/composition-renderer.js";
 
 /** Read-only, cacheable metadata endpoints. No tenant or authorization data is exposed. */
@@ -83,6 +84,63 @@ export function registerTemplateRoutes(
       : undefined;
     return { template, browserPackage };
   };
+
+  const registerBlankSettingsPage = (path: string, pageId: string, pageTitle: string): void => {
+    app.get(path, async (request, reply) => {
+      const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+      if (!context) return reply.redirect(303, "/login?next=" + encodeURIComponent(request.raw.url ?? path));
+      let preferences;
+      try {
+        preferences = await tenantTemplates.get(context);
+      } catch {
+        return reply.code(503).header("Cache-Control", "no-store").send("Tenant template preferences are unavailable");
+      }
+      const appearanceMode = await tenantTemplates.getAppearanceMode(context);
+      const resolvedTemplate = await resolveDashboardTemplate(preferences.selectedTemplateId, preferences.enabledTemplateIds);
+      const registered = resolvedTemplate.template;
+      const browserPackage = resolvedTemplate.browserPackage;
+      if (!registered || !browserPackage) {
+        return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
+      }
+      const composition: ComponentCompositionNode = { componentId: "bee-ui-page" };
+      const issues = validateComposition(composition, registered.manifest);
+      if (issues.length) return reply.code(500).header("Cache-Control", "no-store").send({ error: "Settings page composition is invalid" });
+      let content: string;
+      try {
+        content = renderCompositionToHtml(composition, registered.manifest, { pageId });
+      } catch {
+        return reply.code(500).header("Cache-Control", "no-store").send({ error: "Settings page composition could not be rendered" });
+      }
+      let html: string;
+      try {
+        html = renderTemplateSurface({
+          surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar",
+          pageId,
+          navigation: LITE_APPLICATION_NAVIGATION,
+          navigationVariant: "sidebar",
+          tenantScope: "lite",
+          initialMode: appearanceMode,
+          manifest: registered.manifest,
+          stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
+          stylesheetIntegrity: browserPackage.stylesheetIntegrity,
+          title: pageTitle + " · Bee Cuore Lite",
+          description: pageTitle,
+          brand: "Bee Cuore Lite",
+          templateSelector: true,
+          content
+        });
+      } catch {
+        return reply.code(500).header("Cache-Control", "no-store").send({ error: "Settings page surface is unavailable" });
+      }
+      reply.header("Cache-Control", "no-store");
+      return reply.type("text/html; charset=utf-8").send(html);
+    });
+  };
+
+  registerBlankSettingsPage("/dashboard/settings/general", "settings-general", "General");
+  registerBlankSettingsPage("/dashboard/settings/languages", "settings-languages", "Idiomas");
 
   app.get("/tenant/template-preferences", async (request, reply) => {
     reply.header("Cache-Control", "no-store");
@@ -503,27 +561,7 @@ form.addEventListener("submit",async event=>{
     const registered = resolvedTemplate.template;
     const browserPackage = resolvedTemplate.browserPackage;
     if (!registered || !browserPackage) return reply.code(503).header("Cache-Control", "no-store").send("Dashboard template and fallback are unavailable");
-    const dashboardComposition: ComponentCompositionNode = {
-      componentId: "bee-ui-page",
-      slots: {
-        header: [{ componentId: "bee-ui-page-header", slots: {
-          default: [{ componentId: "bee-ui-page-identity", props: {
-            title: "Dashboard",
-            description: "Área de trabajo de la instalación."
-          }}],
-          actions: [{ componentId: "bee-ui-page-actions", slots: {
-            end: [
-              { componentId: "bee-ui-action-button", props: { label: "Sitio público" }, bindings: { actions: {
-                requested: { kind: "intent", actionId: "navigate-public-site" }
-              }}},
-              { componentId: "bee-ui-action-button", props: { label: "Plantillas" }, bindings: { actions: {
-                requested: { kind: "intent", actionId: "navigate-template-settings" }
-              }}}
-            ]
-          }}]
-        }}]
-      }
-    };
+    const dashboardComposition: ComponentCompositionNode = { componentId: "bee-ui-page" };
     const dashboardIssues = validateComposition(dashboardComposition, registered.manifest);
     let dashboardFailed = dashboardIssues.length > 0;
     let dashboardContent = renderCompositionFallbackToHtml();
@@ -541,6 +579,8 @@ form.addEventListener("submit",async event=>{
     try {
       html = renderTemplateSurface({
         surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar",
         pageId: "dashboard",
         initialMode: appearanceMode,
                 tenantScope: "lite",
@@ -704,7 +744,9 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-members", tenantScope: "lite",
+        surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar", pageId: "dashboard-members", tenantScope: "lite",
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Miembros · Bee Cuore Lite", description: "Administración de miembros del Tenant.",
@@ -834,7 +876,9 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-ui-reference", tenantScope: "lite", initialMode: appearanceMode,
+        surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar", pageId: "dashboard-ui-reference", tenantScope: "lite", initialMode: appearanceMode,
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Bee UI · Referencia", description: "Referencia visual de los componentes Bee UI.",
@@ -849,6 +893,12 @@ form.addEventListener("submit",async event=>{
   });
 
   app.get("/dashboard/settings", async (request, reply) => {
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.redirect(303, "/login?next=" + encodeURIComponent(request.raw.url ?? "/dashboard/settings"));
+    return reply.redirect(303, "/dashboard/settings/general");
+  });
+
+  app.get("/dashboard/settings/templates", async (request, reply) => {
     const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
     if (!context) return reply.redirect(303, `/login?next=${encodeURIComponent(request.raw.url ?? "/dashboard/settings")}`);
     let preferences;
@@ -878,6 +928,8 @@ form.addEventListener("submit",async event=>{
     try {
       html = renderTemplateSurface({
         surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar",
                 tenantScope: "lite", initialMode: appearanceMode,
         manifest: registered.manifest,
         stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
@@ -1075,7 +1127,9 @@ form.addEventListener("submit",async event=>{
     let html: string;
     try {
       html = renderTemplateSurface({
-        surface: "dashboard", pageId: "dashboard-public-site", tenantScope: "lite", initialMode: appearanceMode,
+        surface: "dashboard",
+        navigation: LITE_APPLICATION_NAVIGATION,
+        navigationVariant: "sidebar", pageId: "dashboard-public-site", tenantScope: "lite", initialMode: appearanceMode,
         manifest: template.manifest, stylesheet: browserPackage.stylesheetUrl ?? browserPackage.stylesheet,
         stylesheetIntegrity: browserPackage.stylesheetIntegrity,
         title: "Sitio público · Bee Cuore Lite", description: "Gestión del sitio público.",
