@@ -2,7 +2,7 @@ export const CORE_COMPONENT_PROP_KEYS: Readonly<Record<string, readonly string[]
   "bee-ui-app-shell": [],
   "bee-ui-topbar": [],
   "bee-ui-sidebar": [],
-  "bee-ui-navigation-menu": ["items", "variant"],
+  "bee-ui-navigation-menu": ["items", "variant", "activeHref"],
   "bee-ui-page": [],
   "bee-ui-page-header": [],
   "bee-ui-breadcrumbs": ["items"],
@@ -82,6 +82,11 @@ export function validateCoreComponentProps(
     const variant = props.variant;
     if (variant !== undefined && variant !== "sidebar" && variant !== "horizontal" && variant !== "compact") {
       issues.push({ key: "variant", message: "Navigation menu variant is not supported" });
+    }
+    const activeHref = props.activeHref;
+    if (activeHref !== undefined && (typeof activeHref !== "string" || !activeHref.startsWith("/")
+      || activeHref.startsWith("//") || activeHref.includes("\\") || /[\u0000-\u001f]/.test(activeHref))) {
+      issues.push({ key: "activeHref", message: "Navigation activeHref must be a safe internal path" });
     }
     const items = props.items;
     if (items !== undefined) {
