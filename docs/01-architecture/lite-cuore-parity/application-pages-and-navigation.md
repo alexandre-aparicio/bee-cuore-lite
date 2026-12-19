@@ -18,6 +18,12 @@ Este documento es la fuente normativa inicial del mapa de páginas y de la naveg
 
 Cuore y Lite no comparten Core, renderer ni implementación. Comparten este contrato y mantienen equivalencia observable.
 
+Registro de páginas y construcción del menú:
+- Cuore V2: `apps/web/src/app/navigation/application-navigation.ts` (`BEE_APPLICATION_PAGES` y `BEE_APPLICATION_NAVIGATION`).
+- Lite: `src/application/application-navigation.ts` (`LITE_APPLICATION_PAGES` y `LITE_APPLICATION_NAVIGATION`).
+
+Las rutas y los IDs de las páginas se declaran una sola vez por edición; el árbol del menú se construye a partir de esas definiciones. Los renderers solo reciben el árbol ya resuelto.
+
 ## 2. Mapa aprobado — alcance inicial
 
 ```text
