@@ -64,7 +64,7 @@ export interface TemplateComponentEventContract {
 export interface TemplateComponentContract<Props = Record<string, unknown>> {
   readonly id: string;
   readonly kind: TemplateComponentKind;
-  readonly contractVersion: 1;
+  readonly contractVersion: 1 | 2;
   readonly propsSchema: string;
   readonly slots?: readonly string[];
   /** Explicit allowlist for custom-component props that may receive declarative data bindings. */
