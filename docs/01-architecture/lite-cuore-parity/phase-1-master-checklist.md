@@ -650,3 +650,92 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 |---|---|---|---|
 | MOD-A1 | Contrato versionado y validador estricto de Module Manifest v1. | PARCIAL | `src/module-runtime/contracts/module-manifest.contract.ts` implementa `ModuleManifestV1` y `validateModuleManifestV1`. Falta integración con Package Intake/Module Registry y fixtures; build/typecheck/tests no ejecutados. |
 | NAV-13 dependency | Proveer snapshots de módulos/rutas validados al Navigation Resolver. | NO HECHO | No existe todavía Module Registry, Capability Registry, route registry, lifecycle ni entitlement resolver. MOD-A1 no se presenta como runtime operativo. |
+
+## Fase 6 — Module Runtime universal (plan operativo ampliado, 19-12-2026)
+
+> Esta fase construye el runtime de módulos de negocio; no es parte del Template Runtime. Cuore V2 y Lite deben implementar los mismos contratos y garantías con código, persistencia y composición independientes. La documentación de esta sección no equivale a implementación.
+>
+> Estados iniciales reconciliados con el código inspeccionado: MOD-A1 PARCIAL en ambas ediciones; el resto de entregables de esta fase NO HECHO salvo que una evidencia posterior, concreta y auditada actualice su estado. Build, typecheck, tests, HTTP, navegador y despliegue permanecen NO VERIFICADOS y no se ejecutan sin autorización explícita.
+
+### F6-A — Contratos, catálogos y resolución (base del runtime)
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-A1 | Manifest v1 versionado y validador estricto: identidad, SemVer, compatibilidad, capacidades, dependencias, permisos, transports, rutas, assets, datos y migraciones; rechazar campos desconocidos. | PARCIAL | PARCIAL | Existe src/module-runtime/contracts/module-manifest.contract.ts en ambos repositorios, con ModuleManifestV1 y validateModuleManifestV1. Falta integración y fixtures. No concede permisos ni ejecuta entrypoints. |
+| MOD-A2 | Catálogo/Module Registry persistente: registrar paquetes y versiones, identidad estable, estados y versión activa; unicidad y concurrencia protegidas. | NO HECHO | NO HECHO | Debe implementarse sobre persistencia propia de cada edición; no confundir con Template Registry. |
+| MOD-A3 | Capability Registry: catálogo de capacidades del host, contratos/versiones, disponibilidad y resolución fail-closed. | NO HECHO | NO HECHO | Debe distinguir capacidades declaradas por módulos de capacidades realmente ofrecidas por el host. |
+| MOD-A4 | Dependency Resolver: validar dependencias, rangos de versión, ciclos, conflictos, orden de activación y dependencias ausentes. | NO HECHO | NO HECHO | Debe resolver contra paquetes/versiones registrados y capacidades del host; rechazar grafos inválidos sin mutaciones parciales. |
+| MOD-A5 | Registro de contribuciones y snapshots tipados para rutas/navegación y otros puntos de extensión. | NO HECHO | NO HECHO | Fuente confiable derivada del Registry y del estado efectivo; no aceptar contribuciones directamente desde manifests o UI. Desbloquea NAV-13. |
+| MOD-A6 | Fixtures de contrato y casos negativos/versionados para manifests, capacidades, dependencias y snapshots. | NO HECHO | NO HECHO | Criterios: válidos, inválidos, campos extra, incompatibilidad, ciclos, capacidades no disponibles y aislamiento entre módulos. No ejecutar tests hasta autorización. |
+
+### F6-B — Package Intake, integridad y confianza
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-B1 | Ingesta de paquetes: formato/versionado definido, límites de tamaño/archivos y rechazo de entradas malformadas. | NO HECHO | NO HECHO | Depende de MOD-A1 y del formato de distribución aprobado. |
+| MOD-B2 | Extracción ZIP segura: bloquear path traversal, symlinks, rutas duplicadas, bombas ZIP, archivos especiales y límites excedidos. | NO HECHO | NO HECHO | Extracción aislada y validación antes de escribir en el almacén definitivo. |
+| MOD-B3 | Digest criptográfico del paquete y de sus artefactos; almacenamiento inmutable por identidad y versión. | NO HECHO | NO HECHO | El digest debe recalcularse al ingresar y verificarse al recuperar/ejecutar. |
+| MOD-B4 | Verificación de firma, identidad del publicador y cadena de confianza. | NO HECHO | NO HECHO | Definir formato de firma, claves admitidas, rotación y política de confianza; no confiar en metadata autodeclarada. |
+| MOD-B5 | Estados de confianza, revocación y política de instalación/activación. | NO HECHO | NO HECHO | Revocación debe impedir nuevas activaciones y definir tratamiento de módulos ya activos. |
+| MOD-B6 | Package Intake integrado con Module Registry; transacción/compensación ante fallos. | NO HECHO | NO HECHO | No publicar paquetes parcialmente validados ni crear registros huérfanos. |
+
+### F6-C — Loader, SDK, permisos y extensiones
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-C1 | Modelo de ejecución y loader por tipo de módulo, con límites explícitos entre backend y frontend. | NO HECHO | NO HECHO | No ejecutar código arbitrario por el mero hecho de validar un manifest. Documentar el modelo de aislamiento real y sus límites. |
+| MOD-C2 | SDK estable y versionado para módulos; contratos host↔módulo y compatibilidad. | NO HECHO | NO HECHO | API mínima, capacidades explícitas, errores tipados y sin acceso directo a internals del Core. |
+| MOD-C3 | Permission/Capability Grant Resolver: grants efectivos por principal, scope, módulo y capability. | NO HECHO | NO HECHO | Denegar por defecto; separar declaración, disponibilidad, entitlement y concesión; autorización backend obligatoria. |
+| MOD-C4 | Registro de rutas y páginas de módulos; validación de IDs, paths, colisiones y destino permitido. | NO HECHO | NO HECHO | Rutas internas registradas, sin href arbitrario ni rutas externas; integración con snapshots MOD-A5. |
+| MOD-C5 | Integración de navegación con contribuciones validadas del runtime. | NO HECHO | NO HECHO | NAV-13 solo puede cerrarse cuando el resolver consume snapshots reales y filtrados por estado/grants/entitlements. |
+| MOD-C6 | Carga/descarga y aislamiento de assets frontend; compatibilidad con el mecanismo de frontend elegido. | NO HECHO | NO HECHO | Registrar assets con integridad y scope; no introducir dependencias globales ni código no confiable en el contexto privilegiado. |
+
+### F6-D — Lifecycle durable, persistencia y recuperación
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-D1 | Máquina de estados persistente y transiciones válidas para instalación, habilitación, deshabilitación, error y retirada. | NO HECHO | NO HECHO | Estados y transiciones auditables; concurrencia protegida y recuperación tras reinicio. |
+| MOD-D2 | Instalación/activación transaccional y reconciliación al arrancar. | NO HECHO | NO HECHO | No dejar módulos parcialmente activos; idempotencia y recuperación documentadas. |
+| MOD-D3 | Migraciones de datos versionadas, ordenadas y con precondiciones/postcondiciones. | NO HECHO | NO HECHO | Migraciones ligadas a versión del módulo; control de ejecución única, locks y fallos. |
+| MOD-D4 | Actualización de módulos con resolución de dependencias y estrategia segura de cambio de versión. | NO HECHO | NO HECHO | Preservar datos y grants compatibles; bloquear actualización si rompe dependencias/compatibilidad. |
+| MOD-D5 | Rollback y recuperación tras actualización o migración fallida. | NO HECHO | NO HECHO | Definir reversibilidad, snapshots/backup cuando proceda y estados de recuperación; no prometer rollback imposible. |
+| MOD-D6 | Desinstalación/retirada con política explícita de datos, dependencias y referencias. | NO HECHO | NO HECHO | Evitar borrar datos de negocio implícitamente; detectar dependientes y ofrecer política segura. |
+
+### F6-E — Operación, extensiones y administración
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-E1 | Auditoría de ciclo de vida, cambios de estado, grants, confianza y acciones administrativas. | NO HECHO | NO HECHO | Actor, scope, módulo/versión, acción, resultado y correlación; no registrar secretos. |
+| MOD-E2 | Diagnóstico de módulos: estado, compatibilidad, dependencias, capacidades y errores seguros. | NO HECHO | NO HECHO | Exponer información administrativa mínima sin filtrar secretos ni detalles internos a usuarios no autorizados. |
+| MOD-E3 | Recuperación administrativa de módulos bloqueados/error y reconciliación controlada. | NO HECHO | NO HECHO | Operaciones explícitas, autorizadas, idempotentes y auditadas. |
+| MOD-E4 | Contrato de extensiones para módulos: contribuciones permitidas, validación y retirada. | NO HECHO | NO HECHO | No permitir extensiones arbitrarias; cada punto de extensión requiere contrato y política. |
+| MOD-E5 | Documentación de instalación, confianza, permisos, actualización, rollback y soporte operativo. | NO HECHO | NO HECHO | Guías independientes para Cuore y Lite, manteniendo equivalencia conceptual y diferencias de edición. |
+
+### Integración y cierre de Fase 6
+
+| ID | Entrega / criterio de aceptación | Cuore V2 | Lite | Evidencia / dependencia |
+|---|---|---|---|---|
+| MOD-F1 | Integración end-to-end: intake → validación → confianza → registry → dependencias → grants → loader → lifecycle. | NO HECHO | NO HECHO | Solo se cierra con flujo conectado en cada repositorio, no por módulos aislados o documentación. |
+| MOD-F2 | NAV-13: resolver páginas del host y contribuciones reales del Module Runtime. | PARCIAL | NO HECHO | Cuore conserva resolver Core conectado; faltan snapshots reales de módulos. Lite no tiene adopción del resolver. La integración depende de MOD-A5, MOD-C3 y MOD-C4. |
+| MOD-F3 | NAV-14: filtrado efectivo por principal, scope, grants, estado del módulo y entitlement. | PARCIAL | NO HECHO | Cuore aplica sesión/scope/políticas básicas, pero no Permission/Entitlement Resolver ni estado del runtime. Lite pendiente. |
+| MOD-F4 | NAV-15: destinos de módulos resueltos desde route IDs registrados y validados. | PARCIAL | NO HECHO | Cuore reconstruye destinos Core desde el registro; falta route registry extensible. Lite pendiente. |
+| MOD-F5 | NAV-19: altas/retiradas de contribuciones ligadas a disponibilidad, deshabilitación, desinstalación y pérdida de entitlement. | NO HECHO | NO HECHO | No simular lifecycle con filtros visuales. Depende de registry, grants y lifecycle. |
+| MOD-F6 | Auditoría estática completa de ambos repositorios y verificación dinámica autorizada. | NO VERIFICADO | NO VERIFICADO | Builds/typechecks/tests/HTTP/navegador/deploy requieren autorización explícita. Registrar comandos, resultados y HEAD exactos cuando se autoricen. |
+
+### Reglas de avance de Fase 6
+
+1. Implementar cada entrega en Cuore y Lite de forma independiente; compartir especificación y contratos, nunca imports ni runtime Core.
+2. Seguir el orden A → B → C → D → E → integración. Resolver primero dependencias bloqueantes; no implementar NAV-13 con snapshots simulados.
+3. En el mismo cambio que implemente código, actualizar este TODO y la documentación de arquitectura de la fase con estado y evidencia por repositorio.
+4. Un contrato o tipo sin consumidores no cierra una entrega de runtime. Un registro sin persistencia/validación/consumidores tampoco.
+5. Mantener separación entre estado estático y verificación dinámica. No ejecutar builds, tests, typechecks, Actions, HTTP, navegador o despliegues sin autorización explícita.
+6. Una fase solo se declara HECHA cuando todos sus entregables obligatorios están HECHOS en el repositorio correspondiente y sus criterios de aceptación están acreditados. No inferir paridad de una edición a partir de la otra.
+
+### Dependencias de bloqueo
+
+- MOD-A2/MOD-A3/MOD-A4/MOD-A5 bloquean la disponibilidad real de contribuciones de módulos y NAV-13.
+- MOD-B1–MOD-B6 bloquean la admisión confiable de paquetes externos.
+- MOD-C3 bloquea la concesión efectiva de permisos; MOD-C4 bloquea rutas aportadas por módulos.
+- MOD-D1–MOD-D6 bloquean un lifecycle durable y recuperación segura.
+- MOD-E1–MOD-E5 bloquean la operación y administración completa.
+- NAV-13 no se marca HECHO hasta que el resolver consuma snapshots originados por el runtime real; NAV-14/NAV-15/NAV-19 conservan sus propios criterios.
