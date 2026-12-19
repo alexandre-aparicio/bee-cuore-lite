@@ -85,28 +85,41 @@ export function validateCoreComponentProps(
     }
     const items = props.items;
     if (items !== undefined) {
-      if (!Array.isArray(items) || items.length > 100) {
-        issues.push({ key: "items", message: "Navigation menu items must be a bounded array" });
-      } else {
-        const ids = new Set<string>();
-        items.forEach((item, index) => {
-          if (!item || typeof item !== "object" || Array.isArray(item)) {
-            issues.push({ key: "items", message: `Navigation item ${index} must be an object` });
+      const ids = new Set<string>();
+      let total = 0;
+      const validateItems = (entries: unknown[], depth: number, path: string): void => {
+        if (depth > 2 || entries.length > 100) {
+          issues.push({ key: "items", message: "Navigation menu nesting or item count exceeds its limit" });
+          return;
+        }
+        entries.forEach((item, index) => {
+          total += 1;
+          const itemPath = path + "[" + index + "]";
+          if (total > 100 || !item || typeof item !== "object" || Array.isArray(item)) {
+            issues.push({ key: "items", message: "Navigation item " + itemPath + " is invalid" });
             return;
           }
           const entry = item as Record<string, unknown>;
-          const href = entry.href;
-          if (typeof entry.id !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.id) || ids.has(entry.id)
-            || typeof entry.label !== "string" || !entry.label.trim() || entry.label.length > 120
-            || typeof href !== "string" || !href.startsWith("/") || href.startsWith("//")
-            || (entry.icon !== undefined && (typeof entry.icon !== "string" || entry.icon.length > 32))
-            || Object.keys(entry).some(key => !["id", "label", "href", "icon"].includes(key))) {
-            issues.push({ key: "items", message: `Navigation item ${index} is invalid` });
-          } else {
-            ids.add(entry.id);
+          const children = entry.children;
+          const hasChildren = Array.isArray(children) && children.length > 0;
+          const hasHref = typeof entry.href === "string";
+          const validHref = hasHref && entry.href!.startsWith("/") && !entry.href!.startsWith("//")
+            && !entry.href!.includes("\\") && !/[\u0000-\u001f]/.test(entry.href!);
+          const validId = typeof entry.id === "string" && /^[a-z][a-z0-9-]*$/.test(entry.id) && !ids.has(entry.id);
+          const validLabel = typeof entry.label === "string" && Boolean(entry.label.trim()) && entry.label.length <= 120;
+          const validIcon = entry.icon === undefined || (typeof entry.icon === "string" && entry.icon.length <= 32);
+          const validKeys = Object.keys(entry).every(key => ["id", "label", "href", "icon", "children"].includes(key));
+          if (!validId || !validLabel || !validIcon || !validKeys
+            || (hasChildren ? hasHref || children.length > 30 : !validHref || children !== undefined)) {
+            issues.push({ key: "items", message: "Navigation item " + itemPath + " is invalid" });
+            return;
           }
+          ids.add(entry.id as string);
+          if (hasChildren) validateItems(children as unknown[], depth + 1, itemPath + ".children");
         });
-      }
+      };
+      if (!Array.isArray(items)) issues.push({ key: "items", message: "Navigation menu items must be an array" });
+      else validateItems(items, 1, "items");
     }
   }
   if (componentId === "bee-ui-pagination") {
