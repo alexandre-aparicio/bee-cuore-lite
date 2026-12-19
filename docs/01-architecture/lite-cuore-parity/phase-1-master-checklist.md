@@ -608,3 +608,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - QUA-11: los renderers comunes anuncian estados vacíos de tabla/lista/notificaciones y los estados compartidos se conectan a superficies Members, UI reference y sitio público.
 - QUA-01–QUA-11 Lite: HECHOS estáticamente. Las comprobaciones con navegador, lector de pantalla y viewports reales permanecen NO VERIFICADAS en VER-08. No se ejecutaron builds, typechecks, tests, scripts, HTTP, navegador, GitHub Actions ni despliegues.
 - HEAD de código auditado antes de sincronizar este registro: 8f56e2cc5481d21588c12439a925cdb124988f78. Los cambios de esta intervención incluyen persistencia por principal, rutas de preferencia, SSR, renderer de composición, browser runtime, dialog focus, skip navigation, estilos responsive/contraste y locale configurable también en login.
+
+
+### Nota cruzada — navegación de plataforma en Bee Cuore V2 (19-12-2026)
+
+- Cuore V2 corrigió la integración de su ámbito de plataforma para que Super Admin, administrador de la empresa raíz y Tenant compartan la misma shell, navegación y Template Runtime. La navegación se deriva de los manifests activos y se filtra por scope/rol validado.
+- Bee Cuore Lite no incorpora scope de plataforma ni modifica su implementación standalone. Conserva sus propios manifests, renderer SSR y browser runtime independientes; esta diferencia es intencional y no constituye una divergencia de templates o de contrato visual.
+- Esta nota no marca tareas de código Lite como completadas ni cambia los estados de implementación Lite.
