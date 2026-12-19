@@ -1,10 +1,12 @@
-import type { TemplateManifest } from "../contracts/manifest.contract.js";
+import type { TemplateManifest, TemplateNavigationItem } from "../contracts/manifest.contract.js";
 import { renderCompositionToHtml } from "./composition-renderer.js";
 
 export interface SurfaceRenderOptions {
   readonly surface: "dashboard" | "public";
   readonly pageId?: string;
   readonly manifest: TemplateManifest;
+  readonly navigation?: readonly TemplateNavigationItem[];
+  readonly navigationVariant?: "sidebar" | "horizontal" | "compact";
   readonly stylesheet: string;
   readonly stylesheetIntegrity?: string;
   readonly canonicalUrl?: string;
@@ -43,13 +45,13 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     ? JSON.stringify(options.tenantScope)
     : "null";
   const canonical = options.canonicalUrl ? `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}">` : "";
-  const navigationVariant = manifest.navigationVariant ?? "sidebar";
+  const navigationVariant = options.navigationVariant ?? manifest.navigationVariant ?? "sidebar";
   const stylesheet = options.stylesheet.startsWith("/") && !options.stylesheet.startsWith("//")
     ? options.stylesheet
     : `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
   const navigation = renderCompositionToHtml({
     componentId: "bee-ui-navigation-menu",
-    props: { items: manifest.navigation, variant: navigationVariant }
+    props: { items: options.navigation ?? manifest.navigation, variant: navigationVariant }
   }, manifest);
   const brand = escapeHtml(options.brand ?? "Bee Cuore");
   const templateSelector = options.templateSelector
