@@ -151,16 +151,28 @@ function renderOptions(value: unknown, selected: unknown): string {
 
 function renderNavigation(props: Readonly<Record<string, unknown>>): string {
   const items = Array.isArray(props.items) ? props.items : [];
-  const links = items.flatMap(item => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+  const renderItem = (item: unknown): string => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return "";
     const entry = item as Record<string, unknown>;
+    if (typeof entry.id !== "string" || typeof entry.label !== "string") return "";
+    const children = Array.isArray(entry.children) ? entry.children : [];
+    if (children.length) {
+      return '<section class="bee-ui-navigation-menu__group" aria-label="' + escapeHtml(entry.label) + '">'
+        + '<div class="bee-ui-navigation-menu__group-label">' + escapeHtml(entry.label) + '</div>'
+        + '<div class="bee-ui-navigation-menu__children">' + children.map(renderItem).join("") + '</div></section>';
+    }
     const href = safeHref(entry.href);
-    if (typeof entry.id !== "string" || typeof entry.label !== "string" || !href) return [];
-    const icon = typeof entry.icon === "string" ? `<span aria-hidden="true">${escapeHtml(entry.icon)}</span>` : "";
-    return [`<a class="bee-ui-navigation-menu__item" href="${escapeHtml(href)}" data-menu-item="${escapeHtml(entry.id)}">${icon}<span>${escapeHtml(entry.label)}</span></a>`];
-  }).join("");
-  const variant = ["horizontal", "compact"].includes(String(props.variant)) ? props.variant : "sidebar";
-  return `<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" data-navigation-variant="${variant}" aria-label="Navegación principal">${links}</nav>`;
+    if (!href) return "";
+    const icon = typeof entry.icon === "string"
+      ? '<span aria-hidden="true" class="bee-ui-navigation-menu__icon">' + escapeHtml(entry.icon) + '</span>'
+      : "";
+    return '<a class="bee-ui-navigation-menu__item" href="' + escapeHtml(href) + '" data-menu-item="' + escapeHtml(entry.id) + '">'
+      + icon + '<span>' + escapeHtml(entry.label) + '</span></a>';
+  };
+  const links = items.map(renderItem).join("");
+  const variant = props.variant === "horizontal" || props.variant === "compact" ? props.variant : "sidebar";
+  return '<nav class="bee-ui-navigation-menu" data-bee-component="bee-ui-navigation-menu" data-navigation-variant="'
+    + variant + '" aria-label="Navegación principal">' + links + '</nav>';
 }
 
 function renderBreadcrumbs(props: Readonly<Record<string, unknown>>): string {
