@@ -17,6 +17,7 @@ export interface TemplateManifest {
   readonly defaultFor?: readonly ("dashboard" | "public")[];
   readonly entrypoints: readonly string[];
   readonly layouts: readonly ("dashboard" | "public")[];
+  /** Legacy package metadata only; application navigation is defined outside templates. */
   readonly navigation: readonly TemplateNavigationItem[];
   readonly navigationVariant?: "sidebar" | "horizontal" | "compact";
   readonly components: readonly TemplateComponentContract[];
