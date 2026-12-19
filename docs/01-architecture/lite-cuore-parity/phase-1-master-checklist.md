@@ -642,3 +642,11 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Lite: `assets/template-runtime/composition-runtime.js` intercepta únicamente enlaces internos del menú Dashboard, solicita la página SSR y reemplaza el main manteniendo el documento, la shell, la hoja del template y el runtime; soporta atrás/adelante.
 - Ambas implementaciones son independientes. No se modifica la selección de template, el contrato de composición ni las rutas/autorización del servidor.
 - NAV-08 queda HECHO por inspección estática. NAV-07 permanece NO VERIFICADO hasta validación autorizada en navegador/HTTP; no se ejecutaron builds, typechecks, tests, Actions ni despliegues.
+
+
+## Dependencia de navegación — Fase 6 Module Runtime (19-12-2026)
+
+| ID | Entrega | Lite | Evidencia |
+|---|---|---|---|
+| MOD-A1 | Contrato versionado y validador estricto de Module Manifest v1. | PARCIAL | `src/module-runtime/contracts/module-manifest.contract.ts` implementa `ModuleManifestV1` y `validateModuleManifestV1`. Falta integración con Package Intake/Module Registry y fixtures; build/typecheck/tests no ejecutados. |
+| NAV-13 dependency | Proveer snapshots de módulos/rutas validados al Navigation Resolver. | NO HECHO | No existe todavía Module Registry, Capability Registry, route registry, lifecycle ni entitlement resolver. MOD-A1 no se presenta como runtime operativo. |

@@ -2,14 +2,14 @@
 
 ## Estado
 
-- **Rama:** `feat/module-engine`.
-- **Tipo:** especificación técnica de contrato; todavía no es un schema conectado al runtime.
+- **Rama:** `main`.
+- **Tipo:** especificación técnica; contrato TypeScript equivalente y validador estricto implementados, aún no conectados al runtime.
 - **Base normativa:** `main/docs/01-architecture/module-ecosystem.md`.
 - **Referencia de implementación:** ramas modulares recientes de `alexandre-aparicio/bee-cuore`.
 - **Objetivo:** fijar un contrato común, validable y extensible para módulos integrados con el host y módulos distribuidos como paquetes.
-- **No implica:** que el motor, instalador, registro o validadores estén implementados en Lite.
+- **No implica:** que Package Intake, Module Registry, Capability Registry, Trust Manager, Runtime Loader o Lifecycle Manager estén implementados en Lite.
 
-Este documento define el primer contrato propuesto de manifiesto. Antes de programar el validador se debe convertir a JSON Schema (o un validador equivalente con tipos compartidos) y crear fixtures válidos e inválidos.
+Este documento define el contrato de manifiesto v1. Se ha implementado un validador TypeScript equivalente con tipos compartidos en src/module-runtime/contracts/module-manifest.contract.ts. Los fixtures de conformidad y la integración con Package Intake/Module Registry siguen pendientes.
 
 ---
 
@@ -190,7 +190,7 @@ Ejemplo:
 {
   "permissions": [
     {
-      "key": "inventory.items.read",
+      "key": "com.example.inventory.items.read",
       "resource": "items",
       "action": "read",
       "label": "permissions.inventory.items.read",
@@ -234,7 +234,7 @@ Ejemplo:
 ```json
 {
   "data": {
-    "scope": "installation-organization",
+    "scope": "tenant",
     "collections": ["inventory_items", "inventory_locations"],
     "settingsSchema": {},
     "migrations": [
@@ -250,7 +250,7 @@ Ejemplo:
 ```
 
 Reglas:
-- El módulo declara únicamente colecciones que posee.
+- El módulo declara únicamente colecciones que posee. El scope admite tenant o platform; en Lite, tenant se resuelve al único Tenant de la instalación. Una Location es un sub-scope derivado del contexto, no un scope de instalación alternativo.
 - Los nombres deben respetar namespace/prefijo reservado para evitar colisiones.
 - El runtime aplica índices y migraciones mediante APIs controladas.
 - Cada migración tiene ID estable, checksum y fase `install`, `upgrade` o `uninstall`.
@@ -342,7 +342,7 @@ La validación de manifiesto es solo una fase. Después se valida el ZIP, el dig
 
 ## 11. Ejemplo integral ilustrativo
 
-El siguiente ejemplo es orientativo: no se considera un manifiesto instalable hasta que el JSON Schema v1 esté publicado y validado.
+El siguiente ejemplo es orientativo: no se considera un manifiesto instalable hasta que Package Intake contraste entrypoints/assets con el inventario real, se resuelvan capacidades/confianza y existan fixtures de conformidad.
 
 ```json
 {
@@ -439,18 +439,28 @@ No se debe migrar ni descartar el formato existente hasta tener fixtures reales 
 
 ---
 
-## 13. Decisiones que requieren ratificación antes del schema ejecutable
+## 13. Decisiones cerradas para el contrato v1 y decisiones diferidas
 
-1. Patrón definitivo de `moduleId` y política de namespace de editores.
-2. Rangos SemVer admitidos y librería/parser de referencia.
-3. Perfil criptográfico: algoritmo, serialización canónica, domain separation y formato envelope.
-4. Límites ZIP y tamaños máximos por archivo/paquete.
-5. Baseline exacta de runtime/API Lite derivada de la implementación, no inventada.
-6. Catálogo v1 de capacidades y contratos de sus APIs.
-7. Lista exacta de campos de lifecycle hooks y su API.
-8. Si se permite backend de terceros dentro del proceso host en Lite v1; si sí, aceptar explícitamente que solo se cargan editores/keys confiados.
-9. Si Native Federation es el único transporte frontend v1.
-10. Si entitlements comerciales se dejan como extensión declarativa sin enforcement v1.
+Decisiones ratificadas para el contrato declarativo v1:
+
+1. moduleId: minúsculas, segmentos separados por punto o guion, al menos dos segmentos; patrón ^[a-z0-9]+(?:[.-][a-z0-9]+)+$. publisherId es un slug estable en minúsculas con punto/guion opcional.
+2. SemVer completa para releases. Los rangos de runtime/API usan min inclusivo y maxExclusive exclusivo. Dependencias admiten versión exacta, ^x.y.z, ~x.y.z o intervalo >=x.y.z <a.b.c.
+3. Los IDs de capacidades son namespaced y versionados, terminados en .vN. El validador comprueba sintaxis; Capability Registry comprobará disponibilidad real.
+4. Cada permiso debe estar namespaced bajo moduleId. Los grants por defecto son parciales, por edición y limitados a roles conocidos; no son autorización efectiva.
+5. Backend v1: host-process únicamente. No es sandbox; el loader exigirá confianza local explícita antes de importar código.
+6. Frontend v1: native-federation únicamente. Iframe queda fuera del contrato v1.
+7. Extensiones padre/hijo no se admiten en v1; una declaración no vacía se rechaza.
+8. Entitlement comercial se declara con commercial.entitlementRequired, pero no se concede ni evalúa en el validador. El runtime bloqueará activación si es requerido y no hay resolver efectivo.
+9. Al menos uno de backend o frontend debe existir. Entrypoints/assets son rutas relativas seguras y se comprobarán contra el inventario real durante Package Intake.
+10. Data scope solo admite tenant o platform. En Lite, tenant se resuelve al único Tenant de la instalación; Location es un sub-scope del contexto, nunca un selector aportado por el módulo.
+
+Decisiones diferidas a Fase B:
+- Perfil criptográfico, serialización canónica, domain separation, rotación y revocación de claves.
+- Límites ZIP exactos, tamaños y ratios.
+- Trust Store, certificación oficial y política de aceptación de publicadores.
+- La baseline efectiva de runtime/API y el catálogo de capacidades se publicarán desde los registries del host; no se codifican como permisos ni como servicios privados dentro del manifiesto.
+
+El validador actual cubre estructura y sintaxis. No verifica el paquete, la existencia de capacidades, la firma, la confianza, el entitlement ni el grafo de dependencias.
 
 ---
 
@@ -466,4 +476,16 @@ Repositorio: `alexandre-aparicio/bee-cuore`.
 - `src/plugins/connected-devices/plugin.manifest.ts`, blob SHA `c119fddf88878ccb18b73b4502787b6010ff2e0f`: manifiesto de fuente de plugin, distinto del paquete publicado.
 - Rama `feat/module-publishing-signing`, `docs/module-publishing-signing-architecture.md`, blob SHA `96109b8c39a46f015be038c120d170a31bbf0639`: publisher identity, firma de editor, atestación de plataforma y formato canónico propuesto.
 
-**Límite:** se ha leído código y documentación de referencia. No se han ejecutado tests ni CI en esta tarea. El contrato de este documento es una propuesta para Lite y debe ratificarse antes de convertirse en schema ejecutable.
+**Límite:** se ha leído código y documentación de referencia. No se han ejecutado tests ni CI en esta tarea. Las decisiones de contrato v1 de la sección 13 quedan ratificadas; las decisiones criptográficas y los límites ZIP se cierran en Fase B.
+
+
+## Estado de implementación — MOD-A1 (19-12-2026)
+
+El contrato TypeScript equivalente y el validador están en src/module-runtime/contracts/module-manifest.contract.ts. El validador:
+- aplica allowlists estrictas de campos;
+- valida identidad, SemVer, compatibilidad, capacidades, dependencias, permisos, transportes, rutas, assets, datos y migraciones;
+- falla cerrado ante extensiones no soportadas y campos desconocidos;
+- no importa ni ejecuta entrypoints;
+- devuelve una copia defensiva congelada cuando la declaración es válida.
+
+No se considera todavía integrado: Package Intake, Module Registry, Capability Registry, fixtures y lifecycle siguen pendientes. No se han ejecutado build/typecheck/tests.

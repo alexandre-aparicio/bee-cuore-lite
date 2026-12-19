@@ -307,7 +307,7 @@ Esta auditoría ha leído archivos y localizado tests. No ha ejecutado comandos,
 ## 14. Fases propuestas de implementación
 
 ### Fase A — Contratos y registro
-- Esquema versionado del manifiesto.
+- Esquema versionado del manifiesto: **PARCIAL**; contrato TypeScript v1 y validador declarativo implementados en `src/module-runtime/contracts/module-manifest.contract.ts`, aún sin conexión al registry ni fixtures.
 - Tipos de módulo y capacidades.
 - Registro local y estados independientes.
 - Resolución de dependencias y ciclos.
@@ -367,3 +367,8 @@ Repositorio de referencia: `alexandre-aparicio/bee-cuore`.
 - Ramas de reconciliación: `docs/reconcile-async-plugin-lifecycle`, `docs/reconcile-durable-plugin-install`, `docs/roadmap-after-async-uninstall`, `docs/roadmap-after-install-queue`.
 
 Este documento define el plan del motor de Lite. No declara que el motor esté implementado.
+
+
+### Evidencia MOD-A1 — 19-12-2026
+
+El contrato/validador v1 existe en `src/module-runtime/contracts/module-manifest.contract.ts`. Es una implementación independiente del mismo contrato lógico de Cuore. No se ha conectado al boot, al registro persistente, al Package Intake ni al lifecycle. La Fase A permanece abierta. Build/typecheck/tests no ejecutados.

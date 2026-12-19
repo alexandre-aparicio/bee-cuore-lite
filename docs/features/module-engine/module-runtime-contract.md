@@ -5,7 +5,7 @@
 - **Rama:** `main` (especificación consolidada).
 - **Tipo:** perfil Lite del runtime universal compartido con Bee Cuore V2; no es un runtime alternativo.
 - **Depende de:** [Contrato de manifiesto v1](./module-manifest-v1.md), [ecosistema universal](../../01-architecture/module-ecosystem.md) y contratos normativos de Bee Cuore V2.
-- **Estado:** especificación documental; decisiones pendientes y conformidad de implementación no acreditadas.
+- **Estado:** especificación normativa; MOD-A1 dispone de contrato/validador TypeScript en `src/module-runtime/contracts/module-manifest.contract.ts`, pero no hay Module Registry, Capability Registry ni lifecycle conectado.
 - **No implica:** que estos servicios, interfaces o endpoints estén implementados en Lite.
 
 ## 1. Objetivo
@@ -313,3 +313,8 @@ No se deben implementar todos los servicios candidatos de una vez. Cada capacida
 **Perfil Lite:** un Tenant por instalación, varias localizaciones dentro del Tenant, sin Control Plane ni PlatformMembership. El runtime, Query Runtime, Bee MCP Runtime, contratos de repositorio, autorización y lifecycle son compartidos. Solo varían distribución, capacidades habilitadas y derechos.
 
 **Estado:** adopción documental de los contratos compartidos; no acredita runtime implementado ni pruebas de conformidad en Lite.
+
+
+## Estado de implementación — MOD-A1
+
+El repositorio Lite contiene el contrato TypeScript versionado y el validador estricto del manifiesto v1 en `src/module-runtime/contracts/module-manifest.contract.ts`. Esta pieza valida declaraciones JSON y devuelve una copia inmutable; no ejecuta código ni concede capacidades, permisos o entitlements. No existe aún integración con Package Intake, Module Registry o lifecycle. La implementación no está verificada por build/typecheck/tests.
