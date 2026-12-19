@@ -612,7 +612,7 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 
 ### Nota cruzada — navegación de plataforma en Bee Cuore V2 (19-12-2026)
 
-- Cuore V2 corrigió la integración de su ámbito de plataforma para que Super Admin, administrador de la empresa raíz y Tenant compartan la misma shell, navegación y Template Runtime. La navegación se deriva de los manifests activos y se filtra por scope/rol validado.
+- Cuore V2 corrigió la integración de su ámbito de plataforma para que Super Admin, administrador de la empresa raíz y Tenant compartan la misma shell y Template Runtime. **Nota histórica superada (19-12-2026):** el árbol de navegación de producto se trasladó a `BEE_APPLICATION_NAVIGATION`, fuera de los manifests; esta decisión no cambia la independencia del renderer SSR de Lite.
 - Bee Cuore Lite no incorpora scope de plataforma ni modifica su implementación standalone. Conserva sus propios manifests, renderer SSR y browser runtime independientes; esta diferencia es intencional y no constituye una divergencia de templates o de contrato visual.
 - Esta nota no marca tareas de código Lite como completadas ni cambia los estados de implementación Lite.
 
