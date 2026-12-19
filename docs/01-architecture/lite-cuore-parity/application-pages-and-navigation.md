@@ -64,7 +64,7 @@ El menú admite entradas de navegación y grupos jerárquicos:
 
 En esta primera entrega el menú contiene exclusivamente Dashboard y Settings → General/Idiomas. No se declaran como entradas aprobadas todavía Miembros, Sitio público, Plantillas, Empresa raíz ni Empresas cliente. Sus implementaciones o rutas existentes no se borran por esta decisión; quedan fuera del menú inicial hasta que se aprueben sus fichas de página, permisos y alcance.
 
-La gestión de paquetes visuales no forma parte de General ni de Idiomas. Si se expone en el futuro, tendrá su propia ficha y ruta explícita; no se reutilizará el grupo Settings como destino ambiguo.
+La gestión de paquetes visuales no forma parte de General ni de Idiomas. Lite conserva la pantalla heredada fuera del menú inicial en `/dashboard/settings/templates`; Cuore no añade una pantalla equivalente en esta entrega. Esa ruta heredada no se considera una página aprobada del catálogo inicial y deberá recibir su propia ficha antes de incorporarse al menú. No se reutilizará el grupo Settings como destino ambiguo.
 
 ## 6. Diferencias de edición
 
