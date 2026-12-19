@@ -53,7 +53,7 @@ export function renderTemplateSurface(options: SurfaceRenderOptions): string {
     : `/assets/templates/${encodeURIComponent(manifest.id)}/${encodeURIComponent(options.stylesheet)}?v=${encodeURIComponent(manifest.version)}`;
   const navigation = renderCompositionToHtml({
     componentId: "bee-ui-navigation-menu",
-    props: { items: options.navigation ?? manifest.navigation, variant: navigationVariant, activeHref: options.activeHref ?? "/" }
+    props: { items: options.navigation ?? [], variant: navigationVariant, activeHref: options.activeHref ?? "/" }
   }, manifest);
   const brand = escapeHtml(options.brand ?? "Bee Cuore");
   const templateSelector = options.templateSelector
