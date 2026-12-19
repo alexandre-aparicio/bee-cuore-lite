@@ -10,6 +10,7 @@ La implementación Lite es independiente de Bee Cuore. Este directorio contiene 
 - [Adopción Lite de Fase 2](../phase-2-bootstrap-identity-tenancy-adoption.md).
 - [Auditoría estática de paridad](./phase-1-static-parity-audit.md).
 - [Diferencias aprobadas entre ediciones](./phase-1-approved-edition-differences.md).
+- [Catálogo inicial de páginas y navegación](./application-pages-and-navigation.md).
 
 Los documentos de adopción por área se encuentran en `docs/01-architecture/`:
 - [Bee UI y accesibilidad](../phase-1-bee-ui-accessibility-adoption.md).
