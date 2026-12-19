@@ -631,6 +631,7 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 | NAV-06 | Resolver ruta activa y destino de `/dashboard/settings`. | HECHO | HECHO | Cuore canonicaliza Settings a General y marca el enlace activo. Lite redirige el grupo Settings a General y marca el enlace activo en SSR. La antigua pantalla de gestión de templates Lite se conserva fuera del menú en `/dashboard/settings/templates`. |
 | NAV-07 | Verificar navegación, render y accesibilidad en ejecución. | NO VERIFICADO | NO VERIFICADO | No se han ejecutado build, typecheck, tests, HTTP ni navegador. La revisión de este cambio es estática; no declarar validación visual o dinámica. |
 | NAV-08 | Navegar entre páginas del menú sin recarga completa, preservando shell y runtime. | HECHO estáticamente | HECHO estáticamente | Cuore: el componente Angular intercepta clics primarios internos, actualiza History API y emite popstate para sincronizar la ruta sin destruir la aplicación. Lite: el browser runtime obtiene la superficie SSR y sustituye solo el main, actualiza título/activo/History API y conserva shell, skin y runtime. Fallback a navegación completa solo ante destinos/respuestas no válidos o error. Verificación dinámica incluida en NAV-07 y pendiente. |
+| NAV-09 | Dropdown de usuario como componente neutral; visibilidad por template y skin CSS independiente en Aura, Aura Unstyled y Obsidian. | NO HECHO — adopción independiente pendiente | NO HECHO | La implementación Angular de Cuore no se comparte con Lite. Lite requiere componente/renderer SSR y browser runtime propios, con el mismo contrato e integración independiente. |
 
 **Límite de alcance:** esta entrega no implementa opciones de General ni gestión de idiomas, selector de idioma, traducciones de contenido ni configuración persistida. Tampoco crea variantes por Aura, Aura Unstyled u Obsidian ni modifica sus skins. La shell conserva el ciclo de vida visual existente; las páginas y el árbol de navegación no dependen del manifest activo.
 
@@ -739,3 +740,10 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - MOD-D1–MOD-D6 bloquean un lifecycle durable y recuperación segura.
 - MOD-E1–MOD-E5 bloquean la operación y administración completa.
 - NAV-13 no se marca HECHO hasta que el resolver consuma snapshots originados por el runtime real; NAV-14/NAV-15/NAV-19 conservan sus propios criterios.
+
+### NAV-09 — Dropdown de usuario neutral (19-12-2026)
+
+- NO HECHO en Lite. Cuore V2 incorpora un componente Angular independiente; no se reutiliza su implementación.
+- Pendiente: definir el contrato SSR propio de Lite, renderizar el dropdown desde su registry y conectar el browser runtime para apertura/cierre, Escape, clic exterior y emisión de la acción al host.
+- La visibilidad y el skin deberán configurarse en los paquetes Lite Aura, Aura Unstyled y Obsidian sin mover autorización ni lógica de navegación a los templates.
+- No se ejecutan builds, typechecks, tests, HTTP ni navegador.
