@@ -619,6 +619,8 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 
 ## NAV — Catálogo inicial de páginas y navegación de aplicación (19-12-2026)
 
+> **Nota de precedencia:** las evidencias históricas anteriores que describen las entradas del menú como datos procedentes de manifests reflejan el diseño anterior y quedan supersedidas por NAV-01/NAV-02. El menú actual se genera desde el registro de páginas de la aplicación.
+
 | ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
 |---|---|---|---|---|
 | NAV-01 | Mantener la navegación de producto fuera de los manifests de templates. | HECHO | HECHO | Cuore: `apps/web/src/app/navigation/application-navigation.ts`. Lite: `src/application/application-navigation.ts`. El runtime de presentación recibe el árbol de navegación de la aplicación; los manifests no deciden qué páginas de negocio aparecen. |
