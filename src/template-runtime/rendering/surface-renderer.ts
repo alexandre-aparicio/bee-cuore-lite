@@ -1,11 +1,12 @@
-import type { TemplateManifest, TemplateNavigationItem } from "../contracts/manifest.contract.js";
+import type { TemplateManifest } from "../contracts/manifest.contract.js";
+import type { BeeApplicationNavigationItem } from "../../shared/navigation.js";
 import { renderCompositionToHtml } from "./composition-renderer.js";
 
 export interface SurfaceRenderOptions {
   readonly surface: "dashboard" | "public";
   readonly pageId?: string;
   readonly manifest: TemplateManifest;
-  readonly navigation?: readonly TemplateNavigationItem[];
+  readonly navigation?: readonly BeeApplicationNavigationItem[];
   readonly navigationVariant?: "sidebar" | "horizontal" | "compact";
   readonly activeHref?: string;
   readonly stylesheet: string;
