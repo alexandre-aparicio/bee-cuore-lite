@@ -615,3 +615,19 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - Cuore V2 corrigió la integración de su ámbito de plataforma para que Super Admin, administrador de la empresa raíz y Tenant compartan la misma shell, navegación y Template Runtime. La navegación se deriva de los manifests activos y se filtra por scope/rol validado.
 - Bee Cuore Lite no incorpora scope de plataforma ni modifica su implementación standalone. Conserva sus propios manifests, renderer SSR y browser runtime independientes; esta diferencia es intencional y no constituye una divergencia de templates o de contrato visual.
 - Esta nota no marca tareas de código Lite como completadas ni cambia los estados de implementación Lite.
+
+
+## NAV — Catálogo inicial de páginas y navegación de aplicación (19-12-2026)
+
+| ID | Requisito | Cuore V2 | Lite | Evidencia / criterio |
+|---|---|---|---|---|
+| NAV-01 | Mantener la navegación de producto fuera de los manifests de templates. | HECHO | HECHO | Cuore: `apps/web/src/app/navigation/application-navigation.ts`. Lite: `src/application/application-navigation.ts`. El runtime de presentación recibe el árbol de navegación de la aplicación; los manifests no deciden qué páginas de negocio aparecen. |
+| NAV-02 | Admitir grupos y subenlaces en el contrato neutral `bee-ui-navigation-menu`. | HECHO | HECHO | Tipo jerárquico, validación recursiva con IDs únicos, rutas internas seguras, límite de profundidad y cantidad, renderer Angular y renderer SSR Lite independientes. |
+| NAV-03 | Mantener `/dashboard` como página vacía compuesta mediante `bee-ui-page`. | HECHO | HECHO | Cuore: `BeeUiDashboardPageComponent` usa `BeeUiCompositionOutlet` con raíz `bee-ui-page` sin hijos. Lite: la ruta Dashboard renderiza la misma raíz neutral sin cabecera, texto, tarjetas ni datos de ejemplo. |
+| NAV-04 | Crear General e Idiomas como páginas vacías, reales y protegidas por sesión. | HECHO | HECHO | Rutas `/dashboard/settings/general` y `/dashboard/settings/languages`, IDs estables `settings-general` y `settings-languages`, ambas compuestas solo por `bee-ui-page`. Cuore resuelve las páginas en su root autenticado; Lite registra rutas SSR con sesión Tenant. |
+| NAV-05 | Mostrar exclusivamente Dashboard y Settings → General/Idiomas en el menú inicial. | HECHO | HECHO | Grupo Settings sin ruta propia; enlaces General e Idiomas. El grupo no concede permisos. Entradas provisionales o de otras funciones no forman parte del mapa inicial. |
+| NAV-06 | Resolver ruta activa y destino de `/dashboard/settings`. | HECHO | HECHO | Cuore canonicaliza Settings a General y marca el enlace activo. Lite redirige el grupo Settings a General y marca el enlace activo en SSR. La antigua pantalla de gestión de templates Lite se conserva fuera del menú en `/dashboard/settings/templates`. |
+| NAV-07 | Verificar navegación, render y accesibilidad en ejecución. | NO VERIFICADO | NO VERIFICADO | No se han ejecutado build, typecheck, tests, HTTP ni navegador. La revisión de este cambio es estática; no declarar validación visual o dinámica. |
+
+**Límite de alcance:** esta entrega no implementa opciones de General ni gestión de idiomas, selector de idioma, traducciones de contenido ni configuración persistida. Tampoco crea variantes por Aura, Aura Unstyled u Obsidian ni modifica sus skins. La shell conserva el ciclo de vida visual existente; las páginas y el árbol de navegación no dependen del manifest activo.
+
