@@ -115,8 +115,6 @@ export function registerTemplateRoutes(
       try {
         html = renderTemplateSurface({
           surface: "dashboard",
-        navigation: LITE_APPLICATION_NAVIGATION,
-        navigationVariant: "sidebar",
           pageId,
           navigation: LITE_APPLICATION_NAVIGATION,
           navigationVariant: "sidebar",
