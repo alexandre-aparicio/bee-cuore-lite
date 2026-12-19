@@ -102,3 +102,10 @@ Antes de añadir una página:
 ## 8. Verificación pendiente
 
 La revisión de código puede acreditar wiring estático, pero no el resultado visual ni el comportamiento de navegación. Build, typecheck, tests, HTTP, navegador, Actions y despliegues no se ejecutan sin autorización expresa.
+
+
+## Componente reutilizable de apariencia — NAV-10 (paridad Cuore/Lite)
+
+La especificación común define `bee-ui-theme-toggle` como componente neutral: recibe `mode` (`light`/`dark`) y emite `toggleRequested`; el host conserva el estado y conecta su servicio de apariencia. Cuore V2 ya lo implementa y Aura lo habilita con CSS scoped propio.
+
+**Lite: NO HECHO.** Esta edición debe crear su propio componente, contrato de renderer SSR y conexión con su browser runtime; no importa ni comparte el componente Angular de Cuore. El skin Aura de Lite podrá decidir mostrarlo y definir sus estilos cuando esa implementación independiente esté conectada.
