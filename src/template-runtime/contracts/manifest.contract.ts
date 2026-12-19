@@ -3,8 +3,9 @@ import type { TemplateComponentContract } from "./component.contract.js";
 export interface TemplateNavigationItem {
   readonly id: string;
   readonly label: string;
-  readonly href: string;
+  readonly href?: string;
   readonly icon?: string;
+  readonly children?: readonly TemplateNavigationItem[];
 }
 
 export interface TemplateManifest {
