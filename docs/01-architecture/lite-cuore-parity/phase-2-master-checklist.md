@@ -13,7 +13,7 @@
 
 - Rama de referencia Cuore: alexandre-aparicio/bee-cuore, v2.
 - Rama de referencia Lite: alexandre-aparicio/bee-cuore-lite, main.
-- Baseline histórica de Fase 2: Cuore V2 6b8aeb61836436f0e91bd679ef5c6d492f5f2b24; Lite 4db45b1cfb8f68dd1b170189d29a3770f7d7952d. Auditoría de alineación 21-12-2026: Cuore V2 919588b39882871cf8bc82d4b951d8f77d8a2bcb; Lite main dbd45834ea8867af7b0e2e7a1afa8bc84a93def3.
+- Baseline histórica de Fase 2: Cuore V2 6b8aeb61836436f0e91bd679ef5c6d492f5f2b24; Lite 4db45b1cfb8f68dd1b170189d29a3770f7d7952d. Auditoría de alineación 21-12-2026 (última lectura): Cuore V2 18c6e8753d7c55ddea6166756047f1d914a3b0e1; Lite main 713ec992afb7ca081265616c67de1e6233f21ef5.
 - Alcance: Fase 2 — identidad persistida de instalación, Edition Profile, bootstrap, cuentas, credenciales, sesiones, memberships, tenancy, contexto de ejecución y resolución pública asociada.
 - Fase normativa: phase-2-bootstrap-identity-tenancy.md en Cuore V2; phase-2-bootstrap-identity-tenancy-adoption.md en Lite.
 - Regla de desarrollo: dos repositorios y dos implementaciones independientes. Se comparten criterios y contratos, no el core físico ni el runtime.
