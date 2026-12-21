@@ -819,3 +819,21 @@ La instalación actual de paquetes Lite acepta manifest + CSS por API y ZIP data
 - Fase 1 continúa **PARCIAL** en ambas ediciones. Esta rama Lite ya incluye scope CSS al body, parser ZIP data-only v1 y endpoint Owner/Admin; todavía no permite componentes propios dentro del ZIP, no almacena el archivo ZIP original, y no incluye UI ZIP en Settings → General, assets ni locales.
 - Estados de Fases 0–8: consultar el [TODO maestro global](https://github.com/alexandre-aparicio/Bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-8-master-checklist.md). Los estados se mantienen: 0 PARCIAL, 1 PARCIAL, 2 PARCIAL, 3 PARCIAL, 4 NO HECHO, 5 NO HECHO, 6 PARCIAL, 7 NO HECHO, 8 NO HECHO.
 - Gates dinámicos NO VERIFICADOS. Location BLOQUEADA.
+
+## Seguimiento de Platform Integrations + Module Runtime — Cuore V2 (21-12-2026)
+
+- Esta sección registra la evolución del trabajo transversal, **no traslada implementación a Lite**.
+- **Decisión mantenida:** Bee Cuore Lite es standalone y conserva su propio Core, Integration Runtime y Module Runtime. No importa ni comparte código de Cuore.
+- **HEAD Lite consultado:** `9311a7023f1975ebe27f0fe08b6667791fc25590`.
+- **HEAD Cuore V2 de referencia:** `b9f66e9dddba8d0fd1c8fe62a6b37adaa941476e`.
+- Documento de arquitectura de la implementación Cuore: `docs/01-architecture/platform-module-integration-implementation.md` en el repositorio Bee Cuore.
+
+| Entregable | Estado Lite | Motivo |
+|---|---|---|
+| Platform OAuth independiente | **NO HECHO** | Lite no tiene identidad Platform/Super Admin ni conexiones de instalación Platform. No se debe simular un tenant. |
+| Grants Platform→module | **NO HECHO** | No existe ámbito Platform en Lite; cualquier futuro modelo debe respetar el Tenant único/Owner y el lifecycle propio. |
+| Delegación Platform→Tenant y cuotas | **NO HECHO** | No existe la topología multitenant Platform→Tenant en Lite. No aplica copiar la delegación de Cuore. |
+| Loader/sandbox de módulos | **NO HECHO** | Lite no comparte Module Runtime de Cuore. Requiere diseño e implementación independiente si se aprueba su runtime de módulos. |
+| Módulo demo firmado con provider | **NO HECHO** | No existe en Lite el flujo Platform grant/delegation ni el executor de Cuore; no se copia el fixture como runtime funcional. |
+
+**Regla:** estos estados no son un defecto de paridad: reflejan la diferencia aprobada entre SaaS multitenant Cuore y Lite standalone. Si se decide habilitar integraciones/módulos en Lite, se definirá un flujo propio con Tenant único, Owner y aislamiento independiente. No se ejecutan builds/tests/typechecks/deploys ni se modifica el Core Lite como parte de esta intervención.
