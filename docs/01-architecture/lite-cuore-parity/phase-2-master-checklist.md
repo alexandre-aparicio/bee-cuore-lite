@@ -13,7 +13,7 @@
 
 - Rama de referencia Cuore: alexandre-aparicio/bee-cuore, v2.
 - Rama de referencia Lite: alexandre-aparicio/bee-cuore-lite, main.
-- Baseline auditada: Cuore V2 6b8aeb61836436f0e91bd679ef5c6d492f5f2b24; Lite 4db45b1cfb8f68dd1b170189d29a3770f7d7952d.
+- Baseline histórica de Fase 2: Cuore V2 6b8aeb61836436f0e91bd679ef5c6d492f5f2b24; Lite 4db45b1cfb8f68dd1b170189d29a3770f7d7952d. Auditoría de alineación 21-12-2026: Cuore V2 919588b39882871cf8bc82d4b951d8f77d8a2bcb; Lite main dbd45834ea8867af7b0e2e7a1afa8bc84a93def3.
 - Alcance: Fase 2 — identidad persistida de instalación, Edition Profile, bootstrap, cuentas, credenciales, sesiones, memberships, tenancy, contexto de ejecución y resolución pública asociada.
 - Fase normativa: phase-2-bootstrap-identity-tenancy.md en Cuore V2; phase-2-bootstrap-identity-tenancy-adoption.md en Lite.
 - Regla de desarrollo: dos repositorios y dos implementaciones independientes. Se comparten criterios y contratos, no el core físico ni el runtime.
@@ -317,3 +317,18 @@ La Fase 2 solo se cierra cuando:
 - **Documentación:** `phase-2-credential-authority.md` creada idéntica en ambos repositorios y enlazada como evidencia de CRED.
 - **Paridad:** ambas ediciones tienen las mismas garantías estáticas en Credential Authority; los almacenes y runtimes permanecen independientes. Lite no implementa recuperación de Platform/Super Admin.
 - **Verificación:** inspección estática de authorities, rutas y wiring. No se ejecutaron build, typecheck, tests, MongoDB, concurrencia, HTTP, navegador ni despliegues.
+
+
+## 30. Reconciliación de fase y evidencias — 21-12-2026
+
+- **HEAD Cuore inspeccionado:** `919588b39882871cf8bc82d4b951d8f77d8a2bcb`.
+- **HEAD Lite inspeccionado:** `dbd45834ea8867af7b0e2e7a1afa8bc84a93def3`.
+- **SES-05:** permanece NO HECHO en ambas ediciones. No se encontró refresh rotation atómica, detección de reutilización y revocación de familia; la sesión actual usa tokens opacos persistidos por hash y revocación por sesión/principal/Tenant.
+- **CRED-02:** permanece PARCIAL. El token de recuperación se genera y persiste hasheado con expiración/límites/consumo, pero falta delivery adapter, endpoints públicos anti-enumeración/confirmación y revocación de sesiones tras reset.
+- **CTX-02..04:** permanecen PARCIALES hasta inventariar y conectar todos los emisores/consumidores (HTTP, operaciones administrativas, workers/jobs, eventos y MCP). La existencia de `ExecutionContext` no acredita propagación universal.
+- **PUB-01..03:** permanecen PARCIALES en Cuore hasta verificar autoridad de hostname, fast path, proyección pública y caché sin fan-out. No se ejecutó medición HTTP.
+- **SEC-01:** MFA de plataforma está conectado para operaciones protegidas, pero el cierre requiere revisar anti-replay, recuperación, rotación y cobertura de todas las operaciones sensibles.
+- **DOC-02..05:** siguen PARCIALES; esta actualización fija HEADs y evidencia de los gaps identificados, pero no sustituye el inventario exhaustivo de authorities, rutas y ownership.
+- **GOV-07 / LOC-01 / CTX-06:** siguen BLOQUEADOS por la decisión expresa de no implementar Location sin aprobación. No crear modelo, colección, authority, API, UI, membership, scope ni transferencia.
+- **VER-02..08:** NO VERIFICADO; no se ejecutaron build, typecheck, tests, concurrencia, HTTP, navegador, Actions ni despliegues.
+- **Resultado:** Fase 2 continúa PARCIAL en ambas ediciones. No se modifica código de identidad/sesión en esta reconciliación; se mantiene el orden de cierre antes de iniciar la implementación de Fase 3.
