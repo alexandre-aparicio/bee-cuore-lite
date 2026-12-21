@@ -825,7 +825,7 @@ La instalación actual de paquetes Lite acepta manifest + CSS por API y ZIP data
 - Esta sección registra la evolución del trabajo transversal, **no traslada implementación a Lite**.
 - **Decisión mantenida:** Bee Cuore Lite es standalone y conserva su propio Core, Integration Runtime y Module Runtime. No importa ni comparte código de Cuore.
 - **HEAD Lite consultado:** `9311a7023f1975ebe27f0fe08b6667791fc25590`.
-- **HEAD Cuore V2 de referencia:** `d7264149a25c6170a220a2f4b64087f7c1eab33a`.
+- **HEAD Cuore V2 de referencia:** `a95770ffc23dbec74e99f099bccc3c409f324621`.
 - Documento de arquitectura de la implementación Cuore: `docs/01-architecture/platform-module-integration-implementation.md` en el repositorio Bee Cuore.
 
 | Entregable | Estado Lite | Motivo |
