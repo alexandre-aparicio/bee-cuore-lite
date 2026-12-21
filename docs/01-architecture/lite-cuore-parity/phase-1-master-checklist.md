@@ -772,7 +772,7 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 
 ## Backlog de extensibilidad de templates ZIP — Lite (21-12-2026)
 
-La instalación actual de paquetes Lite acepta manifest + una hoja CSS mediante la API propia. No acepta todavía ZIP, componentes propios, assets ni locales. La implementación debe ser independiente de Cuore.
+La instalación actual de paquetes Lite acepta manifest + CSS por API y ZIP data-only mediante parser/endpoint propios. El ZIP v1 exige manifest + CSS + registry JSON vacío; componentes propios, assets y locales siguen pendientes. La implementación debe ser independiente de Cuore.
 
 | ID | Requisito | Estado Lite | Evidencia / brecha |
 |---|---|---|---|
@@ -782,11 +782,11 @@ La instalación actual de paquetes Lite acepta manifest + una hoja CSS mediante 
 | TPL-EXT-04 | Definición declarativa segura de componentes propios compuestos con Bee UI. | NO HECHO | El paquete Lite solo puede referenciar IDs existentes del catálogo Core Bee UI. |
 | TPL-EXT-05 | Renderer Angular de componentes propios. | NO APLICA | Lite no usa Angular; su renderer propio es SSR/browser. |
 | TPL-EXT-06 | Renderer SSR de componentes propios desde registry dinámico. | NO HECHO | `composition-renderer.ts` solo resuelve Bee UI Core; no expande definiciones propias instaladas. |
-| TPL-EXT-07 | Formato ZIP versionado y extracción segura. | NO HECHO | No existe parser ZIP en Lite. |
-| TPL-EXT-08 | Validación integral de manifest, componentes, slots, composición, CSS, assets, locales y rutas del ZIP. | NO HECHO | No hay flujo ZIP ni contrato de assets/locales para paquetes. |
-| TPL-EXT-09 | Almacenamiento inmutable del paquete completo, hashes, firma, publisher y rollback. | PARCIAL | Manifest+CSS se persisten inmutables con SHA-256/SRI y lifecycle/rollback; no se almacena el ZIP ni hay firma/publisher verificable. |
+| TPL-EXT-07 | Formato ZIP versionado y extracción segura. | HECHO estáticamente — parser ZIP v1 acotado | `template-package-zip.parser.ts`: central directory/EOCD, límites de tamaño/ratio, rutas seguras, CRC32, STORE/DEFLATE, comparación de cabeceras local/central, rechaza ZIP64, multidisco, cifrado, data descriptors, symlinks y entradas extra. Fuzzing/ejecución NO VERIFICADOS. |
+| TPL-EXT-08 | Validación integral de manifest, componentes, slots, composición, CSS, assets, locales y rutas del ZIP. | PARCIAL | Parser exige exactamente manifest, CSS y registry JSON vacío; `LiteTemplatePackageAuthority.install()` valida manifest/componentes Bee UI y CSS scoped. Custom components, assets y locales no se admiten. |
+| TPL-EXT-09 | Almacenamiento inmutable del paquete completo, hashes, firma, publisher y rollback. | PARCIAL | Manifest+CSS se persisten inmutables con SHA-256/SRI y lifecycle/rollback; se calcula y conserva archiveSha256 al instalar ZIP, pero no se almacena el ZIP original ni hay firma/publisher verificable. |
 | TPL-EXT-10 | Assets/locales aislados, CSS scoped y URLs versionadas con integridad. | PARCIAL | CSS de paquete tiene hash/SRI y URL por ID/versión. Se corrigió el scope del root desde `html` a `body` y el validador ya no permite un ancestro global `html`; assets/locales y SRI por asset pendientes. |
-| TPL-EXT-11 | Endpoints y UI de administración para subir ZIP, validar, instalar, activar, desactivar, actualizar, rollback y retirar. | PARCIAL | API de Lite permite instalar manifest+CSS y lifecycle. Falta upload ZIP, reporte de validación y UI propia en Settings General. |
+| TPL-EXT-11 | Endpoints y UI de administración para subir ZIP, validar, instalar, activar, desactivar, actualizar, rollback y retirar. | PARCIAL | `POST /tenant/template-packages/install-zip` requiere Tenant session, Owner/Admin y same-origin en mutaciones. UI integrada en Settings → General, reporte de validación, actualización y rollback UI pendientes. |
 | TPL-EXT-12 | Fixture ZIP externo con componente propio que se renderice en Aura, Aura Unstyled y Obsidian. | NO HECHO | No existe fixture ZIP Lite ni componente propio registrable/renderizable. |
 | TPL-EXT-13 | Canal separado para componentes con lógica ejecutable, si se autoriza. | NO HECHO | Mantener prohibición de JS arbitrario en ZIP; cualquier futura ejecución requiere diseño de aislamiento y aprobación. |
 | TPL-EXT-14 | Paridad contractual independiente con Cuore. | PARCIAL | Hay contratos visuales equivalentes y package lifecycle propio; falta ZIP, componentes propios y assets/locales. No copiar código Cuore. |
@@ -794,10 +794,21 @@ La instalación actual de paquetes Lite acepta manifest + una hoja CSS mediante 
 
 ### Orden de cierre Lite
 
-1. Parser ZIP independiente y límites/validación del archivo.
+1. Parser ZIP independiente y límites/validación del archivo — implementado estáticamente; fuzzing pendiente.
 2. Contrato declarativo y registry de componentes propios.
 3. Expansión SSR y catálogo browser/runtime.
 4. Persistencia inmutable del ZIP/artefactos y lifecycle/rollback coherentes.
-5. API Owner/Admin y sección integrada en Settings → General.
+5. API Owner/Admin ZIP — endpoint implementado; sección integrada en Settings → General pendiente.
 6. Fixture ZIP y matriz estática de los tres templates.
 7. Gates dinámicos solo tras autorización explícita.
+
+
+## ZIP v1 Lite — implementación estática — 21-12-2026
+
+- HEAD previo: `bd894cf62f818cb58f1c2b4088834eeec538bedb`.
+- Nuevo parser independiente: `src/template-runtime/packages/template-package-zip.parser.ts`.
+- Nuevo endpoint: `POST /tenant/template-packages/install-zip`, con verificación de same-origin para cookies, sesión Tenant, autorización Owner/Admin, límite HTTP, base64 canónico y validación estricta del archivo.
+- Formato admitido: exactamente `bee-template.json`, `styles/template.css` y `components/registry.json` (array vacío en esta versión). Se acepta STORE/DEFLATE; se rechazan ZIP64, multidisco, cifrado, data descriptors, rutas ambiguas/traversal, symlinks/archivos especiales, entradas duplicadas, tamaños/ratios excedidos y CRC incorrecto.
+- Se conserva `archiveSha256` como metadata del artefacto; el ZIP original no se almacena. Firma/publisher y assets/locales no están implementados.
+- **No declarar paquete externo con custom components:** la registry JSON debe estar vacía hasta implementar contrato, registro y renderer SSR/browser propios de Lite.
+- No se ejecutaron builds, typechecks, tests, fuzzing, HTTP ni navegador.
