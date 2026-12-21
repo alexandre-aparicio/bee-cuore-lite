@@ -1,7 +1,7 @@
 # FIX LITE — Plan de cierre de paridad funcional con Bee Cuore V2
 
 
-> **Seguimiento obligatorio:** el estado operativo y el orden de trabajo de Fase 1 se rigen por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md). Antes de continuar, actualizarlo y no marcar como hecho nada que no tenga código y evidencia.
+> **Seguimiento obligatorio:** el orden global de trabajo Fases 0–8 se rige por el [TODO maestro de auditoría e implementación](https://github.com/alexandre-aparicio/Bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-8-master-checklist.md). El estado detallado de Fase 1 se rige por el [TODO maestro de Fase 1](./lite-cuore-parity/phase-1-master-checklist.md), y Fase 2 por su [TODO maestro](./lite-cuore-parity/phase-2-master-checklist.md). Antes de continuar, actualizar los TODO aplicables y no marcar como hecho nada que no tenga código y evidencia.
 
 - **Estado:** activo; primer bloque de correcciones iniciado.
 - **Rama de Lite:** `main`.
@@ -161,3 +161,12 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - Lite: `docs/01-architecture/v2-architecture-alignment.md`, `docs/01-architecture/tenant-model.md`, `docs/01-architecture/identity-and-accounts.md`, `docs/01-architecture/phase-1-template-css-runtime-parity.md`.
 - Seguridad de origen/proxy: [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 - Seguridad de sesión/cookies: [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+
+## Auditoría de alineación global — 21-12-2026
+
+- Lite main inspeccionado en `031ae839f9f3f52675437a8192c76d0bb8289df3`; conserva su composition root, Core y Template Runtime propios.
+- `src/module-runtime/contracts/module-manifest.contract.ts` contiene únicamente el contrato/validador declarativo. Su propio comentario aclara que no importa código, no concede permisos, no verifica firmas, no resuelve entitlements ni activa módulos. MOD-A1 sigue PARCIAL y no conectado al Module Registry.
+- No se encontró un Bee MCP Runtime universal, Query Runtime universal ni Event/Job Runtime universal en el inventario inicial de `src/`. Se auditarán exhaustivamente al entrar en Fases 4, 5 y 7; no se presume inexistencia de consumers legacy por ausencia de un directorio con ese nombre.
+- El parser ZIP corregido en Cuore no se copia a Lite. La instalación ZIP de templates en Lite continúa NO HECHA según el TODO Fase 1; la paridad se resolverá mediante implementación propia, no compartiendo código.
+- No se ejecutaron builds, typechecks, tests, Actions, HTTP, navegador ni despliegues.

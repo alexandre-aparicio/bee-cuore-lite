@@ -750,3 +750,12 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - No se ejecutan builds, typechecks, tests, HTTP ni navegador.
 
 | NAV-11 | Plegado compacto del menú lateral desde la cabecera de Aura; conservar iconos y submenús accesibles. | NO HECHO — implementación independiente pendiente | NO APLICA — feature visual solicitada solo para Aura Cuore en esta entrega | Cuore implementa `bee-ui-sidebar-toggle`, estado del host y modo compacto de navegación con flyout; Aura lo habilita y define el skin. Lite no importa componentes Angular de Cuore y aún no implementa el equivalente SSR/browser. |
+
+
+## Auditoría de alineación global — 21-12-2026
+
+- HEAD Lite main inspeccionado: `031ae839f9f3f52675437a8192c76d0bb8289df3`.
+- El inventario confirma implementación independiente de Core, Template Runtime SSR/browser y Module Manifest Validator.
+- No se ha adoptado en Lite la instalación ZIP de templates de Cuore; los requisitos TPL-EXT permanecen NO HECHO donde el checklist así lo indica.
+- MOD-A1 permanece PARCIAL: contrato/validador aislado sin Package Intake ni Module Registry.
+- Los gates de build, typecheck, tests, HTTP, navegador y despliegue permanecen NO VERIFICADOS y no se ejecutaron.
