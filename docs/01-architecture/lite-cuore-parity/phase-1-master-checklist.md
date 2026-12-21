@@ -768,3 +768,36 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - **Validador:** los selectores de paquetes instalados solo pueden estar anclados al root class o a un selector del propio `body`; se elimina la excepción que permitía prefijos `html` o un ancestro global antes del root class.
 - **Alcance:** no cambia la arquitectura de Lite ni importa código de Cuore. El CSS sigue limitado a reglas de estilos; los assets adicionales y el instalador ZIP de Lite siguen pendientes. CSS-10 de Tenant conserva su validación independiente y requiere una auditoría de runtime posterior.
 - **Estado:** corrección conectada estáticamente en Lite. Build, typecheck, SSR, navegador y aislamiento visual NO VERIFICADOS; no se ejecutaron.
+
+
+## Backlog de extensibilidad de templates ZIP — Lite (21-12-2026)
+
+La instalación actual de paquetes Lite acepta manifest + una hoja CSS mediante la API propia. No acepta todavía ZIP, componentes propios, assets ni locales. La implementación debe ser independiente de Cuore.
+
+| ID | Requisito | Estado Lite | Evidencia / brecha |
+|---|---|---|---|
+| TPL-EXT-01 | Auditoría de capacidad real de paquetes y componentes externos. | HECHO — auditoría estática | `LiteTemplatePackageAuthority.install()` admite manifest + CSS y limita los componentes al catálogo Bee UI instalado. No existe ZIP ni renderer de componentes propios. |
+| TPL-EXT-02 | Contrato versionado de componente propio namespaced, props, slots, eventos, accesibilidad y renderer declarativo. | NO HECHO | No existe contrato propio equivalente conectado en Lite. |
+| TPL-EXT-03 | Registro dinámico de componentes de paquete, validación de referencias, profundidad y ciclos. | NO HECHO | No existe registry de componentes propios en Lite. |
+| TPL-EXT-04 | Definición declarativa segura de componentes propios compuestos con Bee UI. | NO HECHO | El paquete Lite solo puede referenciar IDs existentes del catálogo Core Bee UI. |
+| TPL-EXT-05 | Renderer Angular de componentes propios. | NO APLICA | Lite no usa Angular; su renderer propio es SSR/browser. |
+| TPL-EXT-06 | Renderer SSR de componentes propios desde registry dinámico. | NO HECHO | `composition-renderer.ts` solo resuelve Bee UI Core; no expande definiciones propias instaladas. |
+| TPL-EXT-07 | Formato ZIP versionado y extracción segura. | NO HECHO | No existe parser ZIP en Lite. |
+| TPL-EXT-08 | Validación integral de manifest, componentes, slots, composición, CSS, assets, locales y rutas del ZIP. | NO HECHO | No hay flujo ZIP ni contrato de assets/locales para paquetes. |
+| TPL-EXT-09 | Almacenamiento inmutable del paquete completo, hashes, firma, publisher y rollback. | PARCIAL | Manifest+CSS se persisten inmutables con SHA-256/SRI y lifecycle/rollback; no se almacena el ZIP ni hay firma/publisher verificable. |
+| TPL-EXT-10 | Assets/locales aislados, CSS scoped y URLs versionadas con integridad. | PARCIAL | CSS de paquete tiene hash/SRI y URL por ID/versión. Se corrigió el scope del root desde `html` a `body` y el validador ya no permite un ancestro global `html`; assets/locales y SRI por asset pendientes. |
+| TPL-EXT-11 | Endpoints y UI de administración para subir ZIP, validar, instalar, activar, desactivar, actualizar, rollback y retirar. | PARCIAL | API de Lite permite instalar manifest+CSS y lifecycle. Falta upload ZIP, reporte de validación y UI propia en Settings General. |
+| TPL-EXT-12 | Fixture ZIP externo con componente propio que se renderice en Aura, Aura Unstyled y Obsidian. | NO HECHO | No existe fixture ZIP Lite ni componente propio registrable/renderizable. |
+| TPL-EXT-13 | Canal separado para componentes con lógica ejecutable, si se autoriza. | NO HECHO | Mantener prohibición de JS arbitrario en ZIP; cualquier futura ejecución requiere diseño de aislamiento y aprobación. |
+| TPL-EXT-14 | Paridad contractual independiente con Cuore. | PARCIAL | Hay contratos visuales equivalentes y package lifecycle propio; falta ZIP, componentes propios y assets/locales. No copiar código Cuore. |
+| TPL-EXT-15 | Verificación de seguridad, build, tests, HTTP, SSR, navegador, accesibilidad y rendimiento. | NO VERIFICADO | No se han ejecutado gates dinámicos; autorización explícita necesaria. |
+
+### Orden de cierre Lite
+
+1. Parser ZIP independiente y límites/validación del archivo.
+2. Contrato declarativo y registry de componentes propios.
+3. Expansión SSR y catálogo browser/runtime.
+4. Persistencia inmutable del ZIP/artefactos y lifecycle/rollback coherentes.
+5. API Owner/Admin y sección integrada en Settings → General.
+6. Fixture ZIP y matriz estática de los tres templates.
+7. Gates dinámicos solo tras autorización explícita.
