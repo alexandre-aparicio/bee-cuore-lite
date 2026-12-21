@@ -7,7 +7,7 @@
   --bee-ui-card-padding: 1.5rem; --bee-ui-shadow-card: 0 12px 32px rgb(0 0 0 / 20%);
 }
 
-html[data-bee-active-mode="light"].bee-template-obsidian {
+body[data-bee-active-mode="light"].bee-template-obsidian {
   --bee-ui-page: #f8fafc; --bee-ui-surface: #ffffff; --bee-ui-input: #ffffff;
   --bee-ui-text: #0f172a; --bee-ui-muted: #64748b; --bee-ui-border: #e2e8f0;
   --bee-ui-accent: #6d5dfc; --bee-ui-focus: #5145d8; --bee-ui-danger-border: #fecaca;

@@ -6,7 +6,7 @@
   --bee-ui-card-padding: 1rem; --bee-ui-shadow-card: none;
 }
 
-html[data-bee-active-mode="dark"].bee-template-aura-unstyled {
+body[data-bee-active-mode="dark"].bee-template-aura-unstyled {
   --bee-ui-page: #111827; --bee-ui-surface: #1f2937; --bee-ui-input: #111827;
   --bee-ui-text: #f9fafb; --bee-ui-muted: #9ca3af; --bee-ui-border: #4b5563;
   --bee-ui-accent: #d1d5db; --bee-ui-focus: #9ca3af; --bee-ui-nav-active: #374151;

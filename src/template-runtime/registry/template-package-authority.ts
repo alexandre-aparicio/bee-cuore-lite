@@ -80,7 +80,7 @@ function validateStylesheet(templateId: string, css: string): void {
       const exactRootToken = !/^[a-z0-9_-]/.test(suffix);
       const anchoredAtRoot = rootPosition === 0
         || /[ >+~]$/.test(prefix)
-        || ((prefix.startsWith("html") || prefix.startsWith("body")) && !/[ >+~]/.test(prefix));
+        || (prefix.startsWith("body") && !/[ >+~]/.test(prefix));
       return !exactRootToken || !anchoredAtRoot;
     })) throw new Error("Every template CSS selector must be scoped to its generated root class");
   }

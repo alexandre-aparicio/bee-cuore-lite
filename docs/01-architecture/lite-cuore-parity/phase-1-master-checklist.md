@@ -759,3 +759,12 @@ Evidencia histórica de implementación de miembros en Cuore: el componente usa 
 - No se ha adoptado en Lite la instalación ZIP de templates de Cuore; los requisitos TPL-EXT permanecen NO HECHO donde el checklist así lo indica.
 - MOD-A1 permanece PARCIAL: contrato/validador aislado sin Package Intake ni Module Registry.
 - Los gates de build, typecheck, tests, HTTP, navegador y despliegue permanecen NO VERIFICADOS y no se ejecutaron.
+
+
+## Corrección de aislamiento del root CSS en Lite — 21-12-2026
+
+- **Hallazgo:** el renderer SSR colocaba `.bee-template-{id}` en `<html>` y el runtime browser también gestionaba la clase en `document.documentElement`. Esto permitía que un stylesheet del paquete afectara al elemento raíz global del documento, aunque los selectores contuvieran el prefijo.
+- **Corrección:** el renderer inicializa la clase y el modo en `<body>`; el runtime añade/retira la clase en `document.body` y sincroniza allí los atributos de modo. Los tres CSS built-in cambian sus selectores dark/light que apuntaban a `html` para anclarse en `body`.
+- **Validador:** los selectores de paquetes instalados solo pueden estar anclados al root class o a un selector del propio `body`; se elimina la excepción que permitía prefijos `html` o un ancestro global antes del root class.
+- **Alcance:** no cambia la arquitectura de Lite ni importa código de Cuore. El CSS sigue limitado a reglas de estilos; los assets adicionales y el instalador ZIP de Lite siguen pendientes. CSS-10 de Tenant conserva su validación independiente y requiere una auditoría de runtime posterior.
+- **Estado:** corrección conectada estáticamente en Lite. Build, typecheck, SSR, navegador y aislamiento visual NO VERIFICADOS; no se ejecutaron.

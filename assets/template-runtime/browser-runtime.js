@@ -331,7 +331,7 @@ export class BeeLiteTemplateRuntime {
     this.#document.getElementById(PENDING_STYLE_ID)?.remove();
     this.#requestedStylesheetHref = null;
     for (const registered of this.#packages.values()) {
-      this.#document.documentElement.classList.remove(registered.rootClass);
+      this.#document.body?.classList.remove(registered.rootClass);
     }
   }
 
@@ -414,10 +414,10 @@ export class BeeLiteTemplateRuntime {
     if (!template) return;
     for (const registered of this.#packages.values()) {
       if (registered.id !== template.id) {
-        this.#document.documentElement.classList.remove(registered.rootClass);
+        this.#document.body?.classList.remove(registered.rootClass);
       }
     }
-    this.#document.documentElement.classList.add(template.rootClass);
+    this.#document.body?.classList.add(template.rootClass);
   }
 
   #readActiveTemplate() {
@@ -546,8 +546,9 @@ export class BeeLiteTemplateRuntime {
     const body = this.#document.body;
     if (!html) return;
     html.dataset.beeActiveTemplate = this.#activeTemplate;
-    html.dataset.beeActiveMode = this.#mode;
     if (body) {
+      body.dataset.beeActiveTemplate = this.#activeTemplate;
+      body.dataset.beeActiveMode = this.#mode;
       body.dataset.beeDashboardTemplate = this.#activeTemplate;
       body.dataset.beeDashboardMode = this.#mode;
     }
