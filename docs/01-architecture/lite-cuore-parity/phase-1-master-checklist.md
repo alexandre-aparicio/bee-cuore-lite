@@ -812,3 +812,10 @@ La instalación actual de paquetes Lite acepta manifest + CSS por API y ZIP data
 - Se conserva `archiveSha256` como metadata del artefacto; el ZIP original no se almacena. Firma/publisher y assets/locales no están implementados.
 - **No declarar paquete externo con custom components:** la registry JSON debe estar vacía hasta implementar contrato, registro y renderer SSR/browser propios de Lite.
 - No se ejecutaron builds, typechecks, tests, fuzzing, HTTP ni navegador.
+
+
+## Estado del backlog global — actualización 21-12-2026
+
+- Fase 1 continúa **PARCIAL** en ambas ediciones. Esta rama Lite ya incluye scope CSS al body, parser ZIP data-only v1 y endpoint Owner/Admin; todavía no permite componentes propios dentro del ZIP, no almacena el archivo ZIP original, y no incluye UI ZIP en Settings → General, assets ni locales.
+- Estados de Fases 0–8: consultar el [TODO maestro global](https://github.com/alexandre-aparicio/Bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-8-master-checklist.md). Los estados se mantienen: 0 PARCIAL, 1 PARCIAL, 2 PARCIAL, 3 PARCIAL, 4 NO HECHO, 5 NO HECHO, 6 PARCIAL, 7 NO HECHO, 8 NO HECHO.
+- Gates dinámicos NO VERIFICADOS. Location BLOQUEADA.
