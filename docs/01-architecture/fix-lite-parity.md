@@ -172,17 +172,18 @@ Los puntos siguientes son el backlog normativo de Lite. El estado se actualiza �
 - No se ejecutaron builds, typechecks, tests, Actions, HTTP, navegador ni despliegues.
 
 
-## Estado consolidado de los 8 pasos — 21-12-2026
+## Estado consolidado de las Fases 0–8 — 21-12-2026
 
-| Paso | Bloque | Estado Lite | Situación |
+| Fase | Bloque | Estado Lite | Situación |
 |---|---|---|---|
-| 1 | Infraestructura y Docker | **PARCIAL** | Inventario VPS, recursos, backups, restore y rollback pendientes. |
-| 2 | Core, Bee UI y Template Runtime | **PARCIAL** | Scope CSS body y parser ZIP data-only + endpoint Owner/Admin implementados estáticamente; custom components, renderer, assets/locales y UI ZIP en Settings pendientes. |
-| 3 | Bootstrap, identidad y tenancy | **PARCIAL** | Sesiones, recuperación de credenciales y propagación universal de contexto con gaps. Location bloqueada. |
-| 4 | Seguridad y autorización | **PARCIAL** | Base existente; falta demostrar enforcement universal en todos los consumers. |
-| 5 | Persistencia y Query Runtime | **NO HECHO** | Runtime universal y migración de consumers pendientes. |
-| 6 | Event Delivery y Durable Jobs | **NO HECHO** | Outbox/Inbox, jobs durables, dedupe y recuperación pendientes. |
-| 7 | Module Runtime universal | **PARCIAL** | Contrato MOD-A1 declarativo, no conectado al registry/lifecycle universal. |
-| 8 | MCP, AI Providers y módulos transversales | **NO HECHO** | Runtime universal e inventario/migración de consumers pendientes. |
+| 0 | Infraestructura y Docker | **PARCIAL** | Inventario VPS, recursos, backups, restore y rollback pendientes. |
+| 1 | Core, Bee UI y Template Runtime | **PARCIAL** | Scope CSS body y parser ZIP data-only + endpoint Owner/Admin implementados estáticamente; custom components, renderer, assets/locales y UI ZIP en Settings pendientes. |
+| 2 | Bootstrap, identidad y tenancy | **PARCIAL** | Sesiones, recuperación de credenciales y propagación universal de contexto con gaps. Location bloqueada. |
+| 3 | Seguridad y autorización | **PARCIAL** | Base existente; falta demostrar enforcement universal en todos los consumers. |
+| 4 | Persistencia y Query Runtime | **NO HECHO** | Runtime universal y migración de consumers pendientes. |
+| 5 | Event Delivery y Durable Jobs | **NO HECHO** | Outbox/Inbox, jobs durables, dedupe y recuperación pendientes. |
+| 6 | Module Runtime universal | **PARCIAL** | Contrato MOD-A1 declarativo, no conectado al registry/lifecycle universal. |
+| 7 | Bee MCP Runtime y AI Providers | **NO HECHO** | Runtime universal, inventario/migración de consumers, secretos/policy/cuotas pendientes. |
+| 8 | Servicios transversales y módulos funcionales | **NO HECHO** | Inventario owner por owner, contratos y migración de módulos pendientes. |
 
 Referencia de estados de Cuore y criterios de cierre: [TODO maestro global Fases 0–8](https://github.com/alexandre-aparicio/Bee-cuore/blob/v2/docs/01-architecture/lite-cuore-parity/phase-0-8-master-checklist.md). Gates dinámicos no ejecutados; no asumir funcionamiento validado.
