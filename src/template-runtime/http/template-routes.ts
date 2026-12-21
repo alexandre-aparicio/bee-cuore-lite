@@ -7,6 +7,7 @@ import type { MembershipAuthority } from "../../core/membership/membership-autho
 import type { AccountAuthority } from "../../core/identity/account-authority.js";
 import type { LiteTemplatePackageAuthority } from "../registry/template-package-authority.js";
 import type { TemplateManifest } from "../contracts/manifest.contract.js";
+import { parseLiteTemplateZip } from "../packages/template-package-zip.parser.js";
 import { createMemberCursorReference, createMemberReference } from "../../core/membership/member-reference.js";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -298,6 +299,32 @@ export function registerTemplateRoutes(
       return reply.code(201).send(installed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Template package could not be installed";
+      return reply.code(message.includes("already has different content") ? 409 : 422).send({ error: message });
+    }
+  });
+
+  app.post<{ Body: { archiveBase64: string } }>("/tenant/template-packages/install-zip", {
+    bodyLimit: 11 * 1024 * 1024,
+    schema: { body: { type: "object", required: ["archiveBase64"], additionalProperties: false,
+      properties: { archiveBase64: { type: "string", minLength: 1, maxLength: 11 * 1024 * 1024 } } } }
+  }, async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    if (!isSameOriginCookieMutation(request)) return reply.code(403).send({ error: "Same-origin request required" });
+    const context = await resolveTenantContext(request.headers.authorization, request.headers.cookie);
+    if (!context) return reply.code(401).send({ error: "Lite Tenant authentication required" });
+    try {
+      await tenantTemplates.assertCanManage(context);
+      const encoded = request.body.archiveBase64;
+      if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+        return reply.code(400).send({ error: "Template ZIP must be valid base64" });
+      }
+      const archive = Buffer.from(encoded, "base64");
+      if (archive.toString("base64") !== encoded) return reply.code(400).send({ error: "Template ZIP base64 is not canonical" });
+      const parsed = parseLiteTemplateZip(archive);
+      const installed = await packages.install(parsed.manifest, parsed.css, parsed.archiveSha256);
+      return reply.code(201).send(installed);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Template ZIP could not be installed";
       return reply.code(message.includes("already has different content") ? 409 : 422).send({ error: message });
     }
   });

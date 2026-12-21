@@ -15,6 +15,7 @@ interface PackageArtifactRecord {
   readonly sha256: string;
   readonly integrity: string;
   readonly installedAt: Date;
+  readonly archiveSha256?: string;
 }
 interface LifecycleRecord {
   readonly templateId: string;
@@ -201,10 +202,11 @@ export class LiteTemplatePackageAuthority {
     }
   }
 
-  async install(manifest: TemplateManifest, css: string): Promise<{ id: string; version: string; sha256: string; status: string }> {
+  async install(manifest: TemplateManifest, css: string, archiveSha256?: string): Promise<{ id: string; version: string; sha256: string; archiveSha256?: string; status: string }> {
     this.registry.validateManifest(manifest);
     if (BUILTIN_IDS.has(manifest.id)) throw new Error("Built-in template IDs are reserved");
     validateStylesheet(manifest.id, css);
+    if (archiveSha256 !== undefined && !/^[a-f0-9]{64}$/.test(archiveSha256)) throw new Error("Template archive digest is invalid");
     if (!Array.isArray(manifest.components) || manifest.components.some(component =>
       !component.id.startsWith("bee-ui-") || !CORE_COMPONENT_IDS.has(component.id)
     )) throw new Error("Packages may only use the installed Bee UI component catalog");
@@ -228,12 +230,12 @@ export class LiteTemplatePackageAuthority {
         this.registry.setStatus(manifest.id, manifest.version, "installed");
       }
       await this.lifecycle.updateOne({ templateId: manifest.id, version: manifest.version }, { $set: { status: "installed", updatedAt: new Date() } }, { upsert: true });
-      return { id: manifest.id, version: manifest.version, sha256, status: "installed" };
+      return { id: manifest.id, version: manifest.version, sha256, ...(archiveSha256 ? { archiveSha256 } : {}), status: "installed" };
     }
     const now = new Date();
     const record: PackageArtifactRecord = {
       templateId: manifest.id, version: manifest.version,
-      manifest: structuredClone(manifest), css, sha256, integrity, installedAt: now
+      manifest: structuredClone(manifest), css, sha256, integrity, ...(archiveSha256 ? { archiveSha256 } : {}), installedAt: now
     };
     await this.artifacts.insertOne(record);
     try {
@@ -256,7 +258,7 @@ export class LiteTemplatePackageAuthority {
       this.registry.remove(manifest.id, manifest.version);
       throw error;
     }
-    return { id: manifest.id, version: manifest.version, sha256, status: "installed" };
+    return { id: manifest.id, version: manifest.version, sha256, ...(archiveSha256 ? { archiveSha256 } : {}), status: "installed" };
   }
 
   async setStatus(id: string, version: string, status: "enabled" | "disabled" | "error"): Promise<void> {
